@@ -6,6 +6,7 @@ import { moveItem } from "@/domain/category";
 import {
   draftChanged,
   draftIds,
+  savedSignature,
   startingPicks,
   type HomeSection,
   type HomeSectionItem,
@@ -23,14 +24,17 @@ function draftOf(section: HomeSection): SectionDraft {
 /**
  * The editable copy of one «Bosh sahifa» section: the mode and the ordered picks. «Qo‘lda» starts
  * from what customers see now (the saved picks, or the automatic choice cut to the limit); going
- * back to «Avtomatik» keeps the list in memory until the page reloads. A newer server section (the
- * route refresh after a save, or another admin's change) replaces the draft.
+ * back to «Avtomatik» keeps the list in memory until the page reloads. A change of what is saved
+ * (this card's save, or another admin's) replaces the draft; another card's save does not.
  */
 export function useSectionDraft(section: HomeSection) {
-  const [source, setSource] = useState(section);
+  // Keyed on what is saved, not on the object: saving another card refreshes the route and hands
+  // every card a new object, which must not wipe this card's unsaved edits.
+  const signature = savedSignature(section);
+  const [source, setSource] = useState(signature);
   const [draft, setDraft] = useState(() => draftOf(section));
-  if (section !== source) {
-    setSource(section);
+  if (signature !== source) {
+    setSource(signature);
     setDraft(draftOf(section));
   }
   const full = draft.picks.length >= section.limit;

@@ -151,3 +151,25 @@ test("a product off promo is refused for «Aksiyada», with its name", async ({ 
   await expect(promo.locator("[data-section-error]")).toContainText("aksiyada emas.");
   await expect(toast(page, "Saqlanmadi")).toBeVisible();
 });
+
+test("saving one section keeps another section's unsaved edits", async ({ page }) => {
+  await openPage(page);
+  const categories = card(page, "categories");
+  await mode(categories, "Qo‘lda");
+  const rows = categories.locator("[data-pick-list] [data-pick]");
+  const before = await rows.count();
+  expect(before).toBeGreaterThan(1);
+  const last = (await rows.last().locator("span.truncate").textContent())!.trim();
+  await categories.getByRole("button", { name: `«${last}» — olib tashlash` }).click();
+  await expect(rows).toHaveCount(before - 1);
+
+  const spotlight = card(page, "spotlight");
+  await mode(spotlight, "Qo‘lda");
+  await save(page, spotlight, "«Asosiy karusel» saqlandi");
+  await expect(spotlight.getByText("Qo‘lda tanlangan")).toBeVisible();
+
+  // The refresh after that save did not reset the other card.
+  await expect(categories.getByRole("radio", { name: "Qo‘lda" })).toBeChecked();
+  await expect(rows).toHaveCount(before - 1);
+  await expect(categories.getByRole("button", { name: "Bekor qilish" })).toBeVisible();
+});

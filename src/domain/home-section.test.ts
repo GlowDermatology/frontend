@@ -5,6 +5,7 @@ import {
   draftIds,
   homeSectionKind,
   isHomeSectionKey,
+  savedSignature,
   startingPicks,
   type HomeSection,
 } from "./home-section";
@@ -41,5 +42,15 @@ describe("home sections", () => {
     expect(draftChanged(section(false), { manual: false, picks: [item("5")] })).toBe(false);
     expect(draftIds({ manual: true, picks: [item("1"), item("3")] })).toEqual(["1", "3"]);
     expect(draftIds({ manual: false, picks: [item("1")] })).toEqual([]);
+  });
+
+  it("signs what is saved, so a refreshed copy of the same section keeps a draft", () => {
+    const saved = section(true);
+    const refreshed: HomeSection = { ...saved, automatic: [] };
+    expect(savedSignature(refreshed)).toBe(savedSignature(saved));
+    expect(savedSignature({ ...saved, picks: [item("1"), item("3")] })).not.toBe(
+      savedSignature(saved),
+    );
+    expect(savedSignature(section(false))).toBe("automatic:");
   });
 });

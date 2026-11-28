@@ -60,6 +60,15 @@ export function startingPicks(section: HomeSection): HomeSectionItem[] {
   return source.slice(0, section.limit).map((item) => ({ ...item }));
 }
 
+/**
+ * What is saved, as one comparable value (the mode and the pick ids in order). A route refresh
+ * hands every section a new object; only a change of this value (a save, another admin's change)
+ * may replace a draft being edited.
+ */
+export function savedSignature(section: Pick<HomeSection, "manual" | "picks">): string {
+  return `${section.manual ? "manual" : "automatic"}:${section.picks.map((item) => item.id).join(",")}`;
+}
+
 /** Whether a draft differs from what is saved (the mode, or the ids and their order). */
 export function draftChanged(
   section: HomeSection,

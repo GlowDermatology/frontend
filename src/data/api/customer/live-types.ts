@@ -15,7 +15,7 @@ export type ApiRailKey = Schemas["HomeRailKeyEnum"];
 
 /** `GET home/` (cached 60 s by the API). */
 export type ApiHome = Omit<Schemas["Home"], "spotlight" | "rails"> & {
-  spotlight: Array<{ reason: ApiSpotlightReason; product: ApiCustomerProductCard }>;
+  spotlight: Array<{ reason: ApiSpotlightReason | null; product: ApiCustomerProductCard }>;
   rails: Array<{ key: ApiRailKey; items: ApiCustomerProductCard[] }>;
 };
 

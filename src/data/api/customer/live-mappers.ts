@@ -101,7 +101,8 @@ export function mapHome(api: ApiHome, mediaHosts: ReadonlyArray<string>): ShopHo
   const spotlight: Array<ShopHome["spotlight"][number]> = [];
   const seen = new Set<number>();
   for (const entry of Array.isArray(api.spotlight) ? api.spotlight : []) {
-    if (!entry || !REASONS.has(entry.reason)) continue;
+    // `null`: a frame staff picked that has none of the reasons; an unknown reason drops the frame.
+    if (!entry || (entry.reason !== null && !REASONS.has(entry.reason))) continue;
     const [product] = cards([entry.product], mediaHosts);
     if (!product || seen.has(product.id)) continue;
     seen.add(product.id);
@@ -130,9 +131,25 @@ export function mapHome(api: ApiHome, mediaHosts: ReadonlyArray<string>): ShopHo
     },
     spotlight,
     rails,
+    categories: pickedList(api.categories, (value): value is string => {
+      return typeof value === "string" && /^[a-z0-9-]{1,140}$/.test(value);
+    }),
+    specialists: pickedList(api.specialists, (value): value is number => {
+      return typeof value === "number" && Number.isInteger(value) && value > 0;
+    }),
     cashback: mapCashbackPolicy(api.cashback),
     feedCursor: feedCursorOf(api.feed_cursor),
   };
+}
+
+/**
+ * A hand-picked list of `home/` (`categories`, `specialists`): its valid entries once each, in
+ * order; `null` (automatic) when the field is absent, not a list, or has nothing valid left.
+ */
+export function pickedList<T>(value: unknown, valid: (entry: unknown) => entry is T): T[] | null {
+  if (!Array.isArray(value)) return null;
+  const entries = [...new Set(value.filter(valid))];
+  return entries.length > 0 ? entries : null;
 }
 
 /** A cursor is passed back to the API as it came; anything odd ends the feed. */

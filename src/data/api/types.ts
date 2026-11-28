@@ -294,6 +294,9 @@ export type ApiDeliveryIssuesQuery = NonNullable<
 /* Product scenes (admin contract §2.20, backend f39170f) */
 export type ApiSceneStatus = Schemas["SceneStatus"];
 export type ApiSceneTemplates = Schemas["SceneTemplates"];
+export type ApiHomeSections = Schemas["HomeSections"];
+export type ApiHomeSection = Schemas["HomeSection"];
+export type ApiHomeSectionItem = Schemas["HomeSectionItem"];
 export type ApiSceneTemplate = Schemas["SceneTemplate"];
 export type ApiSceneJob = Schemas["SceneJob"];
 export type ApiSceneJobCreate = Schemas["SceneJobCreateRequest"];

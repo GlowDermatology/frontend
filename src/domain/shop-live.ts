@@ -37,12 +37,21 @@ export interface ShopHome {
   contentLanguage: ContentLanguage | null;
   onlineSalesEnabled: boolean;
   stats: ShopHomeStats;
-  spotlight: ReadonlyArray<{ reason: SpotlightReason; product: ShopProductCard }>;
+  /** `reason` is `null` on a frame staff picked that has none of the reasons (no chip). */
+  spotlight: ReadonlyArray<{ reason: SpotlightReason | null; product: ShopProductCard }>;
   rails: ReadonlyArray<{ key: RailKey; items: ReadonlyArray<ShopProductCard> }>;
+  /**
+   * The category slugs staff picked for «Nimadan boshlaymiz?», in order; `null` = automatic (every
+   * active category, as the catalog lists them). Admin «Bosh sahifa».
+   */
+  categories: ReadonlyArray<string> | null;
+  /** The specialist ids staff picked for the landing, in order; `null` = every listed specialist. */
+  specialists: ReadonlyArray<number> | null;
   cashback: ShopCashbackPolicy | null;
   /**
    * The feed cursor right after the `new` rail's last product: the landing's
-   * unfiltered «Kashf eting» feed starts there so it never repeats the rail.
+   * unfiltered «Kashf eting» feed starts there so it never repeats the rail;
+   * `null` = start at the newest (no products, or a hand-filled `new` rail).
    */
   feedCursor: string | null;
 }

@@ -42,6 +42,7 @@ import { CategoryCard } from "../components/category-card";
 import { Container, Eyebrow, textLink } from "../components/layout-primitives";
 import { SpecialistPortrait } from "../components/specialist-card";
 import { getShopDictionary, type ShopDictionary } from "../content";
+import { curated } from "../home/curated";
 import { DiscoverFeed } from "../home/discover-feed";
 import {
   LiveCardSkeleton,
@@ -519,8 +520,13 @@ const MIN_CATEGORIES = 3;
 
 async function Categories({ locale, dict }: { locale: Locale; dict: ShopDictionary }) {
   const copy = homeCopy[locale].categories;
-  const categories = await settle(getCategories(locale), [], "categories");
-  if (categories.length < MIN_CATEGORIES) return null;
+  const [all, home] = await Promise.all([
+    settle(getCategories(locale), [], "categories"),
+    readHome(locale),
+  ]);
+  // Staff's picks (admin «Bosh sahifa») in their order, or every category.
+  const { rows: categories, picked } = curated(all, home?.categories ?? null, (row) => row.slug);
+  if (!picked && categories.length < MIN_CATEGORIES) return null;
   return (
     <section aria-labelledby="categories-title" className={sectionGap}>
       <Container>
@@ -762,11 +768,14 @@ function SpecialistRow({
 
 async function Specialists({ locale, dict }: { locale: Locale; dict: ShopDictionary }) {
   const copy = homeCopy[locale].specialists;
-  const [specialists, availability, now] = await Promise.all([
+  const [listed, availability, now, home] = await Promise.all([
     settle(getSpecialists(locale), [], "specialists"),
     settle(getAvailability(locale), null, "availability"),
     requestNow(),
+    readHome(locale),
   ]);
+  // Staff's picks (admin «Bosh sahifa») in their order, or every listed specialist.
+  const { rows: specialists } = curated(listed, home?.specialists ?? null, (row) => row.id);
   if (specialists.length === 0) return null;
   return (
     <section

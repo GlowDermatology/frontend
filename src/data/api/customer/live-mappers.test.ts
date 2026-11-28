@@ -54,6 +54,8 @@ function home(extra: Partial<ApiHome> = {}): ApiHome {
         { from_amount: 30_000_000, to_amount: null, percent: "3.00" },
       ],
     },
+    categories: null,
+    specialists: null,
     feed_cursor: "MjAyNi0xMS0wMlQwMDowMDowMCswNTowMHwxMg",
     ...extra,
   };
@@ -109,6 +111,35 @@ describe("live landing mappers", () => {
     expect(mapped.spotlight.map((entry) => entry.product.id)).toEqual([5]);
     expect(mapped.rails).toHaveLength(1);
     expect(mapped.rails[0]!.items.map((item) => item.id)).toEqual([6]);
+  });
+
+  it("keeps a picked spotlight frame without a reason (no chip)", () => {
+    const mapped = mapHome(
+      home({
+        spotlight: [
+          { reason: null, product: card(9) },
+          { reason: "new", product: card(3) },
+        ],
+      }),
+      HOSTS,
+    );
+    expect(mapped.spotlight.map((entry) => [entry.reason, entry.product.id])).toEqual([
+      [null, 9],
+      ["new", 3],
+    ]);
+  });
+
+  it("reads the picked categories and specialists; null, odd or empty lists are automatic", () => {
+    const picked = mapHome(
+      home({ categories: ["oily", "acne", "oily", "Bad Slug!"], specialists: [4, 2, 0, 2] }),
+      HOSTS,
+    );
+    expect(picked.categories).toEqual(["oily", "acne"]);
+    expect(picked.specialists).toEqual([4, 2]);
+    const automatic = mapHome(home(), HOSTS);
+    expect([automatic.categories, automatic.specialists]).toEqual([null, null]);
+    const odd = mapHome(home({ categories: "acne" as never, specialists: [-1] }), HOSTS);
+    expect([odd.categories, odd.specialists]).toEqual([null, null]);
   });
 
   it("keeps the stock count unknown while online sales are off", () => {

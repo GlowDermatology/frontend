@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: d93b270d25af87238ac646d19994f3c9627ca452
- * Generated: 2026-11-28T12:43:43.734Z (openapi-typescript)
+ * Commit: cb8783dc268d03dfcfde825c7353e277692ebf70
+ * Generated: 2026-11-28T14:18:22.095Z (openapi-typescript)
  */
 
 export interface paths {
@@ -925,6 +925,40 @@ export interface paths {
         put?: never;
         /** @description Suspend courier dispatch (until `until`, or until lifted) or resume it; audited `delivery.suspension_updated`. `until` must be in the future (`in_past`); it is ignored when resuming. */
         post: operations["admin_delivery_suspension_update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/home-sections/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every landing section in the page's order (spotlight, the `new`, `promo` and `bestsellers` rails, categories, specialists): its saved picks with their `issue` and what the automatic rule shows now. */
+        get: operations["admin_home_sections_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/home-sections/{key}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Replaces the section's picks (`[]` = automatic again). Checks: at most `limit` ("Ko‘pi bilan {limit} ta."), each once, every id known (`does_not_exist`), and every pick shows on the landing now (`home_pick_unavailable`, one error per pick: hidden, no photo for the spotlight, not on promo for the `promo` rail, an inactive category, an unpublished specialist). Audited as `home_section.saved`. Returns the section. */
+        put: operations["admin_home_sections_update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5779,6 +5813,8 @@ export interface components {
         Home: {
             /** @description The active cashback policy; null = none. */
             cashback: components["schemas"]["HomeCashback"] | null;
+            /** @description The category slugs staff picked for «Nimadan boshlaymiz?», in order (active ones only); null = every active category, as `catalog/categories/` lists them. */
+            categories: string[] | null;
             /**
              * @description The response language (Accept-Language).
              *
@@ -5787,12 +5823,14 @@ export interface components {
              *     * `en` - en
              */
             content_language: components["schemas"]["ContentLanguageEnum"];
-            /** @description The `catalog/feed/` cursor right after the `new` rail's last product (the landing's unfiltered feed starts there, so it does not repeat the rail); null = no products. */
+            /** @description The `catalog/feed/` cursor right after the `new` rail's last product (the landing's unfiltered feed starts there, so it does not repeat the rail); null = start at the newest (no products, or a `new` rail staff filled by hand). */
             feed_cursor: string | null;
             online_sales_enabled: boolean;
-            /** @description `new`, `promo`, `bestsellers` (at least 4 items) in that order; empty rails are left out. */
+            /** @description `new`, `promo`, `bestsellers` (at least 4 items unless staff picked them) in that order; empty rails are left out. A rail staff filled by hand shows their products (still visible, and on promo for `promo`). */
             rails: components["schemas"]["HomeRail"][];
-            /** @description Up to 6 products with an image, each once, taken one per reason in turn (promo, bestseller, low_stock, new), rotated by the Tashkent hour. */
+            /** @description The specialist ids staff picked for the landing, in order (listed ones only); null = every specialist `specialists/` lists. */
+            specialists: number[] | null;
+            /** @description Up to 6 products with an image, each once, taken one per reason in turn (promo, bestseller, low_stock, new), rotated by the Tashkent hour; or the frames staff picked, in their order. */
             spotlight: components["schemas"]["HomeSpotlight"][];
             stats: components["schemas"]["HomeStats"];
         };
@@ -5811,6 +5849,13 @@ export interface components {
             /** @description Up to (exclusive); null = no upper bound. */
             to_amount: number | null;
         };
+        /**
+         * @description * `hidden` - hidden
+         *     * `no_image` - no_image
+         *     * `not_promo` - not_promo
+         * @enum {string}
+         */
+        HomePickIssueEnum: "hidden" | "no_image" | "not_promo";
         HomeRail: {
             items: components["schemas"]["ProductCard"][];
             key: components["schemas"]["HomeRailKeyEnum"];
@@ -5822,9 +5867,61 @@ export interface components {
          * @enum {string}
          */
         HomeRailKeyEnum: "new" | "promo" | "bestsellers";
+        HomeSection: {
+            /** @description What the automatic rule shows now (the starting point of a hand-filled list). */
+            automatic: components["schemas"]["HomeSectionItem"][];
+            key: components["schemas"]["HomeSectionKeyEnum"];
+            /** @description The most picks the section takes. */
+            limit: number;
+            /** @description Staff filled it by hand; false = automatic. */
+            manual: boolean;
+            /** @description The saved picks in order; empty when automatic. */
+            picks: components["schemas"]["HomeSectionItem"][];
+        };
+        HomeSectionItem: {
+            /** @description Product or specialist id as a string; the category slug. */
+            id: string;
+            /** @description 400 px WebP variant; null = no picture. */
+            image_url: string | null;
+            /**
+             * @description Why a pick does not show on the landing now (it is skipped); null = it shows.
+             *
+             *     * `hidden` - hidden
+             *     * `no_image` - no_image
+             *     * `not_promo` - not_promo
+             */
+            issue: (components["schemas"]["HomePickIssueEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description The Uzbek name. */
+            name: string;
+        };
+        /**
+         * @description * `spotlight` - spotlight
+         *     * `new` - new
+         *     * `promo` - promo
+         *     * `bestsellers` - bestsellers
+         *     * `categories` - categories
+         *     * `specialists` - specialists
+         * @enum {string}
+         */
+        HomeSectionKeyEnum: "spotlight" | "new" | "promo" | "bestsellers" | "categories" | "specialists";
+        HomeSections: {
+            results: components["schemas"]["HomeSection"][];
+        };
+        HomeSectionWriteRequest: {
+            /** @description The picks in order (ids as strings, category slugs), at most the section's `limit`; [] = automatic again. */
+            ids: string[];
+        };
         HomeSpotlight: {
             product: components["schemas"]["ProductCard"];
-            reason: components["schemas"]["HomeSpotlightReasonEnum"];
+            /**
+             * @description Why the product is shown; null = a frame staff picked that has none of the reasons.
+             *
+             *     * `promo` - promo
+             *     * `new` - new
+             *     * `bestseller` - bestseller
+             *     * `low_stock` - low_stock
+             */
+            reason: (components["schemas"]["HomeSpotlightReasonEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         /**
          * @description * `promo` - promo
@@ -13488,6 +13585,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Suspension"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_home_sections_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeSections"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_home_sections_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated UUID; replays return the stored response with `Idempotent-Replayed: true`. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description The section. */
+                key: "bestsellers" | "categories" | "new" | "promo" | "specialists" | "spotlight";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeSectionWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeSection"];
                 };
             };
             400: {

@@ -21,6 +21,7 @@ export {
   parseExportFormat,
   type ExportFormat,
 } from "./export";
+export { mapHomeSection, mapHomeSectionItem } from "./home-sections";
 export { mapJob } from "./jobs";
 export {
   lastChangeNote,

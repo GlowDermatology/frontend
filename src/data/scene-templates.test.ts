@@ -32,7 +32,7 @@ vi.mock("./api/client", () => ({
 import { ApiError } from "./api/errors";
 import { mapSceneTemplate } from "./api/mappers/scenes";
 import type { ApiSceneTemplate } from "./api/types";
-import { getSceneTemplates } from "./mock/scenes";
+import { getSceneJob, getSceneTemplates } from "./mock/scenes";
 import { makeTemplateReference, saveSceneTemplateEdits } from "./scene-templates.actions";
 
 const KEY = "6f1c2a0e-9b8d-4c37-8a1e-2f3b4c5d6e7f";
@@ -53,6 +53,26 @@ const API_TEMPLATE: ApiSceneTemplate = {
   text: "oq marmar",
   enabled: true,
   saved_by_staff: true,
+};
+
+const API_JOB = {
+  id: 41,
+  product_id: null,
+  source_image_id: null,
+  kind: "template",
+  template: { key: "staff-1a2b", name: "Stol", custom_text: null, saved_template_id: null },
+  state: "queued",
+  outcome: "pending",
+  progress: null,
+  result: null,
+  error: null,
+  warnings: [],
+  accepted_image_id: null,
+  banner: null,
+  created_at: "2026-11-28T08:00:00Z",
+  finished_at: null,
+  expires_at: null,
+  created_by: { id: 1, display_name: "Admin" },
 };
 
 function form(values: Record<string, string | File>): FormData {
@@ -97,8 +117,8 @@ describe("template edits — api mode", () => {
     verifyStaff.mockResolvedValue({ ok: true, mode: "api", token: "t", sid: null });
   });
 
-  it("creates with dotted names, the words and the picture (multipart), then refreshes", async () => {
-    apiFetch.mockResolvedValueOnce(respond(201, API_TEMPLATE));
+  it("creates with dotted names, the words and the picture (multipart): the AI's job", async () => {
+    apiFetch.mockResolvedValueOnce(respond(202, API_JOB));
     const result = await saveSceneTemplateEdits(
       null,
       form({
@@ -111,7 +131,10 @@ describe("template edits — api mode", () => {
       KEY,
       CSRF,
     );
-    expect(result).toMatchObject({ ok: true, data: { id: "9", name: "Stol" } });
+    expect(result).toMatchObject({
+      ok: true,
+      data: { template: null, job: { id: "41", state: "queued" } },
+    });
     const [path, init] = apiFetch.mock.calls[0]!;
     expect(path).toBe("/api/v1/admin/scenes/templates/");
     expect(init).toMatchObject({ method: "POST", idempotencyKey: KEY });
@@ -124,17 +147,22 @@ describe("template edits — api mode", () => {
 
   it("edits with PATCH: hide, remove the picture; maps the server's field errors", async () => {
     apiFetch.mockResolvedValueOnce(respond(200, { ...API_TEMPLATE, enabled: false }));
-    await saveSceneTemplateEdits(
+    const hidden = await saveSceneTemplateEdits(
       "9",
       form({ "name.uz": "Stol", enabled: "false", removeReference: "true" }),
       KEY,
       CSRF,
     );
+    expect(hidden).toMatchObject({ ok: true, data: { template: { id: "9" }, job: null } });
     const [path, init] = apiFetch.mock.calls[0]!;
     expect(path).toBe("/api/v1/admin/scenes/templates/9/");
     expect(init.method).toBe("PATCH");
     expect((init.formData as FormData).get("enabled")).toBe("false");
     expect((init.formData as FormData).get("remove_reference")).toBe("true");
+    apiFetch.mockResolvedValueOnce(respond(202, API_JOB));
+    expect(
+      await saveSceneTemplateEdits("9", form({ text: "kulrang tosh" }), KEY, CSRF),
+    ).toMatchObject({ ok: true, data: { template: null, job: { id: "41" } } });
     apiFetch.mockRejectedValueOnce(
       new ApiError(400, {
         code: "validation_error",
@@ -204,13 +232,19 @@ describe("template edits — mock mode", () => {
       KEY,
       CSRF,
     );
-    expect(created).toMatchObject({
-      ok: true,
-      data: { referenceSource: "upload", savedByStaff: true },
+    // the AI's check is a job, written on its second poll
+    const job = created.ok ? created.data.job : null;
+    expect(job).toMatchObject({ state: "queued" });
+    expect(await getSceneJob(job!.id)).toMatchObject({ state: "running" });
+    const done = await getSceneJob(job!.id);
+    expect(done).toMatchObject({ state: "succeeded" });
+    const id = done!.template!.savedTemplateId!;
+    expect((await getSceneTemplates()).find((template) => template.id === id)).toMatchObject({
+      referenceSource: "upload",
+      savedByStaff: true,
     });
-    const id = created.ok ? created.data.id : "";
     const renamed = await saveSceneTemplateEdits(id, form({ "name.uz": "Oq stol" }), KEY, CSRF);
-    expect(renamed).toMatchObject({ ok: true, data: { name: "Oq stol" } });
+    expect(renamed).toMatchObject({ ok: true, data: { template: { name: "Oq stol" }, job: null } });
     await saveSceneTemplateEdits(id, form({ enabled: "false" }), KEY, CSRF);
     expect((await getSceneTemplates()).some((template) => template.id === id)).toBe(false);
     const refused = await saveSceneTemplateEdits(
@@ -219,6 +253,11 @@ describe("template edits — mock mode", () => {
       KEY,
       CSRF,
     );
-    expect(refused).toMatchObject({ ok: false, fieldErrors: { text: expect.any(String) } });
+    const refusedJob = refused.ok ? refused.data.job : null;
+    await getSceneJob(refusedJob!.id);
+    expect(await getSceneJob(refusedJob!.id)).toMatchObject({
+      state: "failed",
+      error: { code: "scene_custom_refused" },
+    });
   });
 });

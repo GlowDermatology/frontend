@@ -51,6 +51,7 @@ const uz = {
     saving: "AI tekshirmoqda…",
     savingLead: "Tavsif tarjima qilinmoqda va rasm tekshirilmoqda: bir necha soniya.",
     needScene: "Sahnani tasvirlang yoki namuna rasm yuklang.",
+    checkFailed: "AI tekshiruvini yakunlab bo‘lmadi: qayta saqlab ko‘ring.",
   },
   toast: {
     created: "Shablon qo‘shildi",
@@ -110,6 +111,7 @@ export const sceneTemplatesCopy = {
       saving: "AI проверяет…",
       savingLead: "Описание переводится, фото проверяется: несколько секунд.",
       needScene: "Опишите сцену или загрузите образец.",
+      checkFailed: "Проверку AI не удалось завершить: сохраните ещё раз.",
     },
     toast: {
       created: "Шаблон добавлен",
@@ -166,6 +168,7 @@ export const sceneTemplatesCopy = {
       saving: "The AI is checking…",
       savingLead: "Translating the description and checking the picture: a few seconds.",
       needScene: "Describe the scene or upload a reference picture.",
+      checkFailed: "The AI check could not finish: save again.",
     },
     toast: {
       created: "Template added",

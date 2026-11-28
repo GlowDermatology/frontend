@@ -118,29 +118,27 @@ export function apiUseBannerImage(
 /* Templates in the admin (contract §2.20.9). The translation and the screening of a reference run
    in the request: a few seconds, so the writes get a longer timeout. */
 
+/** 202 the `template` job: the worker has the AI check the new template, then saves it. */
 export function apiCreateSceneTemplate(token: string, formData: FormData, idempotencyKey: string) {
-  return apiFetch<ApiSceneTemplate>(`${BASE}/scenes/templates/`, {
+  return apiFetch<ApiSceneJob>(`${BASE}/scenes/templates/`, {
     method: "POST",
     formData,
     token,
     idempotencyKey,
-    timeoutMs: 60_000,
   });
 }
 
+/** 200 the template saved at once, or 202 the `template` job when the AI must check the edit. */
 export function apiPatchSceneTemplate(
   token: string,
   id: string,
   formData: FormData,
   idempotencyKey: string,
 ) {
-  return apiFetch<ApiSceneTemplate>(`${BASE}/scenes/templates/${encodeURIComponent(id)}/`, {
-    method: "PATCH",
-    formData,
-    token,
-    idempotencyKey,
-    timeoutMs: 60_000,
-  });
+  return apiFetch<ApiSceneTemplate | ApiSceneJob>(
+    `${BASE}/scenes/templates/${encodeURIComponent(id)}/`,
+    { method: "PATCH", formData, token, idempotencyKey },
+  );
 }
 
 /** «Rasmini yaratish»: 202 the job making the template's reference from its text. */

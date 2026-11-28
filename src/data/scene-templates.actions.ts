@@ -7,7 +7,7 @@ import {
   CUSTOM_PROMPT_MAX,
   TEMPLATE_NAME_MAX,
   type SceneJob,
-  type SceneTemplate,
+  type SceneTemplateSave,
 } from "@/domain/scene";
 import { getAdminLocale } from "@/lib/i18n/admin-locale";
 
@@ -26,6 +26,7 @@ import {
   apiPatchSceneTemplate,
 } from "./api/scenes";
 import * as mock from "./mock/scenes";
+import type { ApiSceneJob, ApiSceneTemplate } from "./api/types";
 import { imageFileSchemas } from "./products.schema";
 import { dataSource } from "./source";
 import type { ActionResult } from "./types";
@@ -33,9 +34,11 @@ import type { ActionResult } from "./types";
 /**
  * The scene template editor (admin contract §2.20.9): create an AI template or edit one (names,
  * the scene in staff's words, a reference picture of the scene alone, hidden), and «Rasmini
- * yaratish» (a job making the reference from the text, polled with `pollSceneJob`). A save refreshes
- * the route: the dialogs' template lists are server-loaded. The form arrives as `FormData`: `name.uz`,
- * `name.ru`, `name.en`, `text`, the file `reference`, `removeReference`, `enabled`.
+ * yaratish» (a job making the reference from the text, polled with `pollSceneJob`). A save that
+ * needs the AI (a new or changed text, a new picture) answers with a `template` job: the worker
+ * checks it, then saves; the editor polls it with `pollSceneJob`. Any other save is the template.
+ * The form arrives as `FormData`: `name.uz`, `name.ru`, `name.en`, `text`, the file `reference`,
+ * `removeReference`, `enabled`.
  */
 
 const idSchema = z.string().trim().min(1).max(64);
@@ -66,7 +69,7 @@ export async function saveSceneTemplateEdits(
   form: FormData,
   key: string,
   csrf: string,
-): Promise<ActionResult<SceneTemplate>> {
+): Promise<ActionResult<SceneTemplateSave>> {
   const guard = await guardAction(csrf);
   if (!guard.ok) return guard;
   const locale = await getAdminLocale();
@@ -121,21 +124,28 @@ export async function saveSceneTemplateEdits(
     if (values.reference) body.set("reference", values.reference, values.reference.name);
     if (values.removeReference) body.set("remove_reference", "true");
     if (values.enabled !== undefined) body.set("enabled", values.enabled ? "true" : "false");
-    return apiMutation("saveSceneTemplateEdits", async () => {
-      try {
-        const token = sessionToken(guard.session);
-        const { data } =
-          values.id === null
-            ? await apiCreateSceneTemplate(token, body, values.key)
-            : await apiPatchSceneTemplate(token, values.id, body, values.key);
-        const template = mapSceneTemplate(data);
-        return template
-          ? { ok: true, data: template }
-          : { ok: false, error: m.jobNotFound, code: "not_found" };
-      } catch (error) {
-        return toActionResult(error, { remove_reference: "reference" });
-      }
-    });
+    return apiMutation(
+      "saveSceneTemplateEdits",
+      async (): Promise<ActionResult<SceneTemplateSave>> => {
+        try {
+          const token = sessionToken(guard.session);
+          if (values.id === null) {
+            const { data } = await apiCreateSceneTemplate(token, body, values.key);
+            return { ok: true, data: { template: null, job: mapSceneJob(data) } };
+          }
+          const { status, data } = await apiPatchSceneTemplate(token, values.id, body, values.key);
+          if (status === 202) {
+            return { ok: true, data: { template: null, job: mapSceneJob(data as ApiSceneJob) } };
+          }
+          const template = mapSceneTemplate(data as ApiSceneTemplate);
+          return template
+            ? { ok: true, data: { template, job: null } }
+            : { ok: false, error: m.jobNotFound, code: "not_found" };
+        } catch (error) {
+          return toActionResult(error, { remove_reference: "reference" });
+        }
+      },
+    );
   }
   const edit: mock.MockTemplateEdit = {
     ...(values.name ? { name: values.name } : {}),

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -11,22 +12,31 @@ import { PickedImage } from "@/components/ui/picked-image";
 import { useToast } from "@/components/ui/toast";
 import { imageFileProblem, IMAGE_TYPES } from "@/data/products.schema";
 import { saveSceneTemplateEdits } from "@/data/scene-templates.actions";
-import { CUSTOM_PROMPT_MAX, TEMPLATE_NAME_MAX, type SceneTemplate } from "@/domain/scene";
+import {
+  CUSTOM_PROMPT_MAX,
+  TEMPLATE_NAME_MAX,
+  templateSaveField,
+  type SceneJob,
+  type SceneTemplate,
+} from "@/domain/scene";
 import { cn } from "@/lib/cn";
 import { useAdminLocale, useCopy } from "@/lib/i18n/admin-context";
 
 import { runAction } from "../shared/action-client";
 import { useIdempotencyKey } from "../shared/idempotency";
 import { sceneTemplatesCopy } from "./copy";
+import { useSceneJobWatch } from "./use-scene-job-watch";
 import { useTemplateReference } from "./use-template-reference";
 
 /**
  * The scene template editor (admin contract §2.20.9), opened from a card's pen or «Yangi shablon»:
  * the names (uz, ru, en) and, for an AI template, a reference picture of the scene alone (upload,
- * replace, remove, or «Tavsifdan yaratish») and the scene in staff's words. Saving runs the AI's
- * translation and screening in the request (a few seconds: the button says so). «Ro‘yxatdan olib
- * tashlash» hides the template (the ops console turns it back on). A studio template edits its
- * names only (its colours are the console's).
+ * replace, remove, or «Tavsifdan yaratish») and the scene in staff's words. A new or changed
+ * text or picture is checked by the AI on the server's worker (translation, screening): the save
+ * answers with that job and the dialog waits for it (a few seconds: the button says so), then
+ * shows a refusal under its field. Other edits save at once. «Ro‘yxatdan olib tashlash» hides the
+ * template (the ops console turns it back on). A studio template edits its names only (its
+ * colours are the console's).
  */
 
 interface TemplateEditorProps {
@@ -34,8 +44,8 @@ interface TemplateEditorProps {
   onOpenChange: (open: boolean) => void;
   /** The template as listed now (re-read after a refresh); `null` creates an AI template. */
   template: SceneTemplate | null;
-  /** After a save: the template as saved (the caller may pick it). */
-  onSaved?: (template: SceneTemplate) => void;
+  /** After a save: which template was saved (the caller may pick it). */
+  onSaved?: (template: Pick<SceneTemplate, "id" | "kind">) => void;
 }
 
 type Errors = Partial<
@@ -52,6 +62,7 @@ function EditorDialog({ open, onOpenChange, template, onSaved }: TemplateEditorP
   const t = copy.editor;
   const locale = useAdminLocale();
   const toast = useToast();
+  const router = useRouter();
   const idBase = useId();
   const key = useIdempotencyKey();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -64,6 +75,17 @@ function EditorDialog({ open, onOpenChange, template, onSaved }: TemplateEditorP
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [hiding, setHiding] = useState(false);
+  // a save the AI checks: resolved when its job ends
+  const checking = useRef<((job: SceneJob | null, message?: string) => void) | null>(null);
+  const watch = useSceneJobWatch((job, message) => checking.current?.(job, message));
+  const checked = (job: SceneJob) =>
+    new Promise<{ job: SceneJob | null; message?: string }>((resolve) => {
+      checking.current = (finished, message) => {
+        checking.current = null;
+        resolve({ job: finished, message });
+      };
+      watch(job);
+    });
   const reference = useTemplateReference((ok, message) =>
     ok
       ? toast({ tone: "success", title: copy.toast.pictureReady })
@@ -87,41 +109,62 @@ function EditorDialog({ open, onOpenChange, template, onSaved }: TemplateEditorP
   const textChanged = text.trim() !== (template?.text ?? "").trim();
   const canGenerate = !creating && ai && Boolean(template.text) && !textChanged;
 
+  const fail = (fieldErrors: Record<string, string>, message: string) => {
+    const mapped: Errors = {};
+    for (const [path, text] of Object.entries(fieldErrors)) {
+      const field = path.replace(/^(request|values)\./, "");
+      if (field.startsWith("name"))
+        mapped[(field.includes(".") ? field : "name.uz") as "name.uz"] = text;
+      else if (field === "text" || field === "reference") mapped[field] = text;
+      else mapped.form = text;
+    }
+    if (Object.keys(mapped).length === 0) mapped.form = message;
+    setErrors(mapped);
+    return false;
+  };
+
   const save = async (extra?: { enabled: boolean }) => {
     setErrors({});
     const form = new FormData();
-    form.set("name.uz", names.uz);
-    form.set("name.ru", names.ru);
-    form.set("name.en", names.en);
-    if (ai && (creating || textChanged)) form.set("text", text);
-    if (file) form.set("reference", file, file.name);
-    if (removeReference && !file) form.set("removeReference", "true");
-    if (extra) form.set("enabled", extra.enabled ? "true" : "false");
+    if (extra) {
+      form.set("enabled", extra.enabled ? "true" : "false"); // hiding drops the dialog's other edits
+    } else {
+      form.set("name.uz", names.uz);
+      form.set("name.ru", names.ru);
+      form.set("name.en", names.en);
+      if (ai && (creating || textChanged)) form.set("text", text);
+      if (file) form.set("reference", file, file.name);
+      if (removeReference && !file) form.set("removeReference", "true");
+    }
     setSaving(true);
     const result = key.settle(
       await runAction((csrf) => saveSceneTemplateEdits(template?.id ?? null, form, key.key, csrf)),
     );
-    setSaving(false);
     if (!result.ok) {
-      const fieldErrors = result.fieldErrors ?? {};
-      const mapped: Errors = {};
-      for (const [path, message] of Object.entries(fieldErrors)) {
-        const field = path.replace(/^(request|values)\./, "");
-        if (field.startsWith("name"))
-          mapped[(field.includes(".") ? field : "name.uz") as "name.uz"] = message;
-        else if (field === "text" || field === "reference") mapped[field] = message;
-        else mapped.form = message;
+      setSaving(false);
+      return fail(result.fieldErrors ?? {}, result.error);
+    }
+    let saved: Pick<SceneTemplate, "id" | "kind"> & { name?: string };
+    if (result.data.job) {
+      const { job, message } = await checked(result.data.job);
+      setSaving(false);
+      const savedId = job?.state === "succeeded" ? job.template?.savedTemplateId : null;
+      if (!savedId) {
+        const reason = job?.error?.message ?? message ?? t.checkFailed;
+        return fail({ [templateSaveField(job?.error?.code ?? "")]: reason }, reason);
       }
-      if (Object.keys(mapped).length === 0) mapped.form = result.error;
-      setErrors(mapped);
-      return false;
+      router.refresh(); // the dialogs' template lists are server-loaded
+      saved = { id: savedId, kind: "ai_scene", name: names.uz };
+    } else {
+      setSaving(false);
+      saved = result.data.template;
     }
     toast({
       tone: "success",
       title: extra ? copy.toast.hidden : creating ? copy.toast.created : copy.toast.saved,
-      description: result.data.name,
+      description: saved.name,
     });
-    onSaved?.(result.data);
+    onSaved?.({ id: saved.id, kind: saved.kind });
     onOpenChange(false);
     return true;
   };

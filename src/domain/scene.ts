@@ -131,6 +131,21 @@ export function requestOfJob(
   return template ? { kind: template.kind, templateId: template.id } : null;
 }
 
+/**
+ * A template save (§2.20.9): written at once (names, visibility, a removed picture), or a job
+ * whose worker has the AI check the new text or picture and then saves (`job.template
+ * .savedTemplateId` once it succeeded).
+ */
+export type SceneTemplateSave =
+  { template: SceneTemplate; job: null } | { template: null; job: SceneJob };
+
+/** The editor field a failed template save is about (`form`: the dialog's own message). */
+export function templateSaveField(code: string): "text" | "reference" | "form" {
+  if (code === "scene_custom_refused") return "text";
+  if (code.startsWith("template_reference_")) return "reference";
+  return "form";
+}
+
 export function isSceneJobActive(job: Pick<SceneJob, "state">): boolean {
   return job.state === "queued" || job.state === "running";
 }

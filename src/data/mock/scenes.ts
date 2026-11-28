@@ -18,6 +18,7 @@ import {
   type SceneRequest,
   type SceneStatus,
   type SceneTemplate,
+  type SceneTemplateSave,
 } from "@/domain/scene";
 import { refresh } from "next/cache";
 import { copyFor, getAdminLocale } from "@/lib/i18n/admin-locale";
@@ -314,6 +315,7 @@ export async function getSceneJob(id: string): Promise<SceneJob | null> {
   await delay(200);
   if (isMockBannerJob(id)) return getBannerImageJob(id);
   if (isMockReferenceJob(id)) return getReferenceJob(id);
+  if (isMockTemplateSaveJob(id)) return getTemplateSaveJob(id);
   const request = decode(id);
   if (!request) return null;
   const polled = (polls.get(id) ?? 1) + 1;
@@ -490,14 +492,65 @@ function refusedText(text: string): boolean {
   return PEOPLE.test(text);
 }
 
+/* A save the AI checks (a new or changed text, a new picture) is a `template` job, as with the
+   backend: it is written on its second poll, or fails there with the refusal. */
+
+const TEMPLATE_SAVE_PREFIX = "mock-template-save-";
+const templateSaves = new Map<
+  string,
+  { apply: () => Promise<ActionResult<SceneTemplate>>; polls: number; job: SceneJob | null }
+>();
+
+export const isMockTemplateSaveJob = (id: string) => id.startsWith(TEMPLATE_SAVE_PREFIX);
+
+function templateSaveJob(
+  id: string,
+  state: SceneJob["state"],
+  outcome: { savedTemplateId?: string; error?: { code: string; message: string } } = {},
+): SceneJob {
+  return {
+    ...referenceJob(id, state),
+    template: outcome.savedTemplateId
+      ? { key: "", name: "", customText: null, savedTemplateId: outcome.savedTemplateId }
+      : null,
+    error: outcome.error ?? null,
+  };
+}
+
+function queueTemplateSave(apply: () => Promise<ActionResult<SceneTemplate>>): SceneTemplateSave {
+  const id = `${TEMPLATE_SAVE_PREFIX}${templateSaves.size + 1}`;
+  templateSaves.set(id, { apply, polls: 0, job: null });
+  return { template: null, job: templateSaveJob(id, "queued") };
+}
+
+export async function getTemplateSaveJob(id: string): Promise<SceneJob | null> {
+  const entry = templateSaves.get(id);
+  if (!entry) return null;
+  entry.polls += 1;
+  if (entry.job) return entry.job;
+  if (entry.polls < 2) return templateSaveJob(id, "running");
+  const result = await entry.apply();
+  entry.job = result.ok
+    ? templateSaveJob(id, "succeeded", { savedTemplateId: result.data.id })
+    : templateSaveJob(id, "failed", {
+        error: { code: result.code ?? "server_error", message: result.error },
+      });
+  return entry.job;
+}
+
+/** A new template: always checked by the AI (it has a text or a picture), so a job. */
 export async function createSceneTemplate(
   edit: MockTemplateEdit,
-): Promise<ActionResult<SceneTemplate>> {
+): Promise<ActionResult<SceneTemplateSave>> {
   await delay(400);
+  return { ok: true, data: queueTemplateSave(() => writeNewTemplate(edit)) };
+}
+
+async function writeNewTemplate(edit: MockTemplateEdit): Promise<ActionResult<SceneTemplate>> {
   const m = await copyFor(sceneDataCopy);
   const text = edit.text ?? "";
   if (refusedText(text)) {
-    return { ok: false, error: m.customRefused, fieldErrors: { text: m.customRefused } };
+    return { ok: false, error: m.customRefused, code: "scene_custom_refused" };
   }
   createdCount += 1;
   const name = edit.name ?? { uz: "", ru: "", en: "" };
@@ -520,10 +573,11 @@ export async function createSceneTemplate(
   return { ok: true, data: template };
 }
 
+/** An edit: a new text or picture is a job (the AI checks it); anything else is saved at once. */
 export async function updateSceneTemplate(
   id: string,
   edit: MockTemplateEdit,
-): Promise<ActionResult<SceneTemplate>> {
+): Promise<ActionResult<SceneTemplateSave>> {
   await delay(400);
   const m = await copyFor(sceneDataCopy);
   const current = (await library()).find((template) => template.id === id);
@@ -531,8 +585,23 @@ export async function updateSceneTemplate(
   if (current.kind === "studio" && (edit.text !== undefined || edit.reference)) {
     return { ok: false, error: m.studioColours, fieldErrors: { text: m.studioColours } };
   }
-  if (edit.text !== undefined && refusedText(edit.text)) {
-    return { ok: false, error: m.customRefused, fieldErrors: { text: m.customRefused } };
+  const retexted = Boolean(edit.text) && edit.text !== current.text;
+  if (retexted || edit.reference) {
+    return { ok: true, data: queueTemplateSave(() => writeTemplateEdit(id, edit)) };
+  }
+  const written = await writeTemplateEdit(id, edit);
+  return written.ok ? { ok: true, data: { template: written.data, job: null } } : written;
+}
+
+async function writeTemplateEdit(
+  id: string,
+  edit: MockTemplateEdit,
+): Promise<ActionResult<SceneTemplate>> {
+  const m = await copyFor(sceneDataCopy);
+  const current = (await library()).find((template) => template.id === id);
+  if (!current) return { ok: false, error: m.jobNotFound, code: "not_found" };
+  if (edit.text && refusedText(edit.text)) {
+    return { ok: false, error: m.customRefused, code: "scene_custom_refused" };
   }
   const next: Partial<SceneTemplate> & { hidden?: boolean } = { ...edits.get(id) };
   if (edit.name) next.names = edit.name;

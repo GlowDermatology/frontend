@@ -297,6 +297,13 @@ export type ApiSceneTemplates = Schemas["SceneTemplates"];
 export type ApiHomeSections = Schemas["HomeSections"];
 export type ApiHomeSection = Schemas["HomeSection"];
 export type ApiHomeSectionItem = Schemas["HomeSectionItem"];
+/* Hero slides (admin contract §2.22) */
+export type ApiHeroSlide = Schemas["HeroSlide"];
+export type ApiHeroSlides = Schemas["HeroSlides"];
+export type ApiHeroContent = Schemas["HeroContent"];
+export type ApiHeroSlideProduct = Schemas["HeroSlideProduct"];
+export type ApiHeroSlideCreate = Schemas["HeroSlideCreateRequest"];
+export type ApiHeroSlidePatch = Schemas["PatchedHeroSlidePatchRequest"];
 export type ApiSceneTemplate = Schemas["SceneTemplate"];
 export type ApiSceneJob = Schemas["SceneJob"];
 export type ApiSceneJobCreate = Schemas["SceneJobCreateRequest"];

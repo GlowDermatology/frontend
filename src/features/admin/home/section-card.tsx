@@ -88,6 +88,16 @@ export function SectionCard({ section }: { section: HomeSection }) {
         </Badge>
       </header>
 
+      {section.key === "spotlight" ? (
+        <p
+          className="m-0 flex items-start gap-1.5 text-body-sm text-ink-muted"
+          data-spotlight-note=""
+        >
+          <Icon name="info" size={16} className="mt-px shrink-0" />
+          {copy.page.spotlightNote}
+        </p>
+      ) : null}
+
       <SegmentedControl<Mode>
         label={copy.mode.label(text.title)}
         value={draft.manual ? "manual" : "automatic"}

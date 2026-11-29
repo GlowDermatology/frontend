@@ -7,5 +7,5 @@ import { HomeView } from "./home-view";
 export async function HomeContent() {
   await requireStaff();
   const sections = await getHomeSections();
-  return <HomeView sections={sections} siteHref="/" />;
+  return <HomeView sections={sections} siteHref="/" slidesHref="/admin/home/slides" />;
 }

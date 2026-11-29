@@ -154,6 +154,13 @@ const nextConfig: NextConfig = {
       // chunk by chunk; nginx honours this header and stops buffering.
       { source: "/:path*", headers: [{ key: "X-Accel-Buffering", value: "no" }] },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // The hero slide editor draws its live preview in an <iframe> of this bare admin page, so the
+      // storefront's viewport media queries apply: this one page may be framed by its own origin
+      // (the later match wins over `DENY` above); nothing else may be framed at all.
+      {
+        source: "/admin/home/slides/preview",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
       // The e-mailed password link page (DESIGN §E): no Referer to anything it loads or links
       // (the proxy sets the same on its answers and on the redirect that strips the token).
       {

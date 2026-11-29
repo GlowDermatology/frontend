@@ -20,6 +20,9 @@ const uz = {
     title: "Bosh sahifa",
     lead: "Har bo‘lim avtomatik to‘ldiriladi. «Qo‘lda» tanlasangiz, saytda aynan siz tanlagan narsalar shu tartibda chiqadi. Saqlangan o‘zgarish saytda darhol ko‘rinadi.",
     open: "Saytda ko‘rish",
+    slides: "Karusel slaydlari",
+    spotlightNote:
+      "E’lon qilingan karusel slaydlari bo‘lsa, saytda shu tanlov o‘rniga ular ko‘rsatiladi.",
   },
   sections: {
     spotlight: {
@@ -101,6 +104,9 @@ export const homeSectionsCopy = {
       title: "Главная страница",
       lead: "Каждый раздел заполняется автоматически. Выберите «Вручную» — и на сайте будет ровно то, что вы выбрали, в этом порядке. Сохранённое изменение сразу видно на сайте.",
       open: "Открыть на сайте",
+      slides: "Слайды карусели",
+      spotlightNote:
+        "Если есть опубликованные слайды карусели, на сайте вместо этой подборки показываются они.",
     },
     sections: {
       spotlight: {
@@ -178,6 +184,9 @@ export const homeSectionsCopy = {
       title: "Home page",
       lead: "Every section fills itself. Choose «Manual» and the website shows exactly what you picked, in that order. A saved change shows on the website at once.",
       open: "View on the website",
+      slides: "Carousel slides",
+      spotlightNote:
+        "When carousel slides are published, the website shows them instead of these picks.",
     },
     sections: {
       spotlight: {

@@ -22,6 +22,7 @@ export {
   type ExportFormat,
 } from "./export";
 export { mapHomeSection, mapHomeSectionItem } from "./home-sections";
+export { heroSlidePatchBody, mapHeroSlide, type HeroSlideChanges } from "./hero-slides";
 export { mapJob } from "./jobs";
 export {
   lastChangeNote,

@@ -100,8 +100,14 @@ test("a hand-filled carousel shows on the website at once, in its order", async 
   await expect(section.getByText("Qo‘lda tanlangan")).toBeVisible();
 
   await page.goto("/");
-  const first = page.locator("[data-spot] li").first();
-  await expect(first.getByRole("link", { name: second })).toBeVisible();
+  // The hero shows the picks unless staff published promotional slides, which come first («Karusel
+  // slaydlari»); then the picks are what it falls back to.
+  const hero = page.locator("[data-hero]");
+  await expect(hero).toBeVisible();
+  if ((await hero.locator('[data-hero-slide][data-media="picture"]').count()) === 0) {
+    const first = hero.locator(".gd-hero-item").first();
+    await expect(first.getByRole("link", { name: second })).toBeVisible();
+  }
 });
 
 test("picked categories replace «Nimadan boshlaymiz?», in their order", async ({ page }) => {

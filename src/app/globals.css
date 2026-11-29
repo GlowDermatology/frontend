@@ -842,7 +842,8 @@ html:has([data-auth-layout]) {
 @media (min-width: 37.5rem) {
   .gd-hero-slide {
     display: block;
-    aspect-ratio: 3 / 2;
+    /* 3:2 in one column; the page sets 5:4 where the carousel stands beside the headline. */
+    aspect-ratio: var(--gd-hero-aspect, 3 / 2);
     container-type: size;
   }
   .gd-hero-media {
@@ -989,11 +990,6 @@ html:has([data-auth-layout]) {
   }
   .gd-hero-slide[data-layout="spotlight"] .gd-hero-actions {
     justify-content: flex-end;
-  }
-}
-@media (min-width: 72rem) {
-  .gd-hero-slide {
-    aspect-ratio: 5 / 4;
   }
 }
 /* Below 600 px a 5:4 picture is cropped to 4:5 around its product. */

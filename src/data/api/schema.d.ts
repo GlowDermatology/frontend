@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: 92ff7d88b9924643c2a321ba5c44cc3c8b0616fb
- * Generated: 2026-11-28T21:13:55.836Z (openapi-typescript)
+ * Commit: b138210a0c83ee88ef6f70a2c879f1c3a9a4550a
+ * Generated: 2026-11-29T09:17:13.058Z (openapi-typescript)
  */
 
 export interface paths {
@@ -925,6 +925,94 @@ export interface paths {
         put?: never;
         /** @description Suspend courier dispatch (until `until`, or until lifted) or resume it; audited `delivery.suspension_updated`. `until` must be in the future (`in_past`); it is ignored when resuming. */
         post: operations["admin_delivery_suspension_update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hero-slides/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The landing's hero slides: the working list (drafts and published ones) in the carousel's order, or the archive. Each has the copy staff edit (`draft`), the copy the website shows (`live`), `has_changes`, and whether it is on the landing now (`showing`, else `issue`). */
+        get: operations["admin_hero_slides_list"];
+        put?: never;
+        /** @description A draft slide for a product, last in the order (several slides may show one product). */
+        post: operations["admin_hero_slides_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hero-slides/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_hero_slides_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Deletes a draft or archived slide with its pictures. 409 `hero_slide_published`. */
+        delete: operations["admin_hero_slides_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Edits the draft copy (`headline`, `subtitle`, `badge`: leaves merged; `benefits`: the list replaced, at most 3; `layout`, `tone`, `overlay`) and the slide's own `product_id`, `starts_at` and `ends_at` (these apply at once). A published slide keeps showing its live copy until `publish`. 400 `ends_at` `invalid` when it is not after `starts_at`. */
+        patch: operations["admin_hero_slides_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/hero-slides/{id}/{action}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description `publish`: the draft becomes what the website shows (400 `image` / `headline.uz` `required` without the 5:4 picture or the Uzbek headline; 409 `hero_slide_archived`). `unpublish`: off the website, the draft kept (409 `hero_slide_not_published`). `discard`: the draft goes back to the live copy (409 `hero_slide_not_published`). `archive`: off the website and out of the working list. `restore`: an archived slide is a draft again, last in the order. */
+        post: operations["admin_hero_slides_action_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hero-slides/{id}/picture/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The draft's picture of a `shape` (multipart: the file part `image`, `shape`, optional `crop`): `desktop` is 5:4 (stored up to 2000 px wide), `mobile` 4:5 (up to 1200 px). The upload is checked like every image (JPEG, PNG or WebP up to 5 MB), cut to the exact shape (`crop`, or its middle) and stored as WebP. 400 `image` `crop_too_small` when the kept part is under 1000 px (desktop) or 640 px (mobile) wide, `crop` `invalid_crop` for a crop outside the photo or of another shape. */
+        put: operations["admin_hero_slides_picture_update"];
+        post?: never;
+        /** @description Removes the draft's picture of a `shape` (the live copy keeps its own until `publish`). */
+        delete: operations["admin_hero_slides_picture_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hero-slides/order/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The order of the working list: every slide that is not archived, each once (`mismatch`). */
+        put: operations["admin_hero_slides_order_update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5810,6 +5898,150 @@ export interface components {
          * @enum {string}
          */
         HealthStatusEnum: "ok" | "error";
+        HeroBenefit: {
+            icon: components["schemas"]["IconEnum"];
+            /** @description A benefit with no Uzbek text is dropped. */
+            text: components["schemas"]["HeroTexts48"];
+        };
+        HeroBenefitRequest: {
+            icon: components["schemas"]["IconEnum"];
+            /** @description A benefit with no Uzbek text is dropped. */
+            text: components["schemas"]["HeroTexts48Request"];
+        };
+        HeroContent: {
+            badge: components["schemas"]["HeroTexts24"];
+            benefits: components["schemas"]["HeroBenefit"][];
+            headline: components["schemas"]["HeroTexts60"];
+            image_height: number | null;
+            image_mobile_height: number | null;
+            /** @description The 4:5 phone picture, if any. */
+            image_mobile_url: string | null;
+            image_mobile_width: number | null;
+            /** @description The 5:4 picture; null = none yet. */
+            image_url: string | null;
+            image_width: number | null;
+            layout: components["schemas"]["LayoutEnum"];
+            overlay: number;
+            subtitle: components["schemas"]["HeroTexts120"];
+            tone: components["schemas"]["ToneEnum"];
+        };
+        /** @description The form of ``PUT hero-slides/{id}/picture/`` (multipart); the view reads the file part ``image``. */
+        HeroPictureRequest: {
+            /** @description [x, y, width, height], shares of the photo; omitted = middle. */
+            crop?: number[];
+            shape: components["schemas"]["ShapeEnum"];
+        };
+        HeroSlide: {
+            /** Format: date-time */
+            created_at: string;
+            created_by: string | null;
+            /** @description The copy staff edit. */
+            draft: components["schemas"]["HeroContent"];
+            /** Format: date-time */
+            ends_at: string | null;
+            /** @description The draft differs from what the website shows. */
+            has_changes: boolean;
+            id: number;
+            /**
+             * @description Why a published slide is not on the landing now; null otherwise.
+             *
+             *     * `scheduled` - scheduled
+             *     * `ended` - ended
+             *     * `product_hidden` - product_hidden
+             */
+            issue: (components["schemas"]["HeroSlideIssueEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description The copy the website shows; null = never published. */
+            live: components["schemas"]["HeroContent"] | null;
+            position: number;
+            product: components["schemas"]["HeroSlideProduct"];
+            /** Format: date-time */
+            published_at: string | null;
+            /** @description On the landing now. */
+            showing: boolean;
+            /** Format: date-time */
+            starts_at: string | null;
+            status: components["schemas"]["HeroSlideStatusEnum"];
+            /** Format: date-time */
+            updated_at: string;
+            updated_by: string | null;
+        };
+        HeroSlideCreateRequest: {
+            layout?: components["schemas"]["LayoutEnum"];
+            product_id: number;
+            tone?: components["schemas"]["ToneEnum"];
+        };
+        /**
+         * @description * `scheduled` - scheduled
+         *     * `ended` - ended
+         *     * `product_hidden` - product_hidden
+         * @enum {string}
+         */
+        HeroSlideIssueEnum: "scheduled" | "ended" | "product_hidden";
+        HeroSlideOrderRequest: {
+            ids: number[];
+        };
+        HeroSlideProduct: {
+            /** @description The product as customers see it now (the preview's price and stock). */
+            card: components["schemas"]["ProductCard"] | null;
+            id: number;
+            /** @description 400 px WebP variant. */
+            image_url: string | null;
+            /** @description The Uzbek name. */
+            name: string;
+            price: number;
+            /** @description Customers can see the product now. */
+            visible: boolean;
+        };
+        HeroSlides: {
+            results: components["schemas"]["HeroSlide"][];
+        };
+        /**
+         * @description * `draft` - draft
+         *     * `published` - published
+         *     * `archived` - archived
+         * @enum {string}
+         */
+        HeroSlideStatusEnum: "draft" | "published" | "archived";
+        HeroTexts24: {
+            en?: string;
+            ru?: string;
+            uz?: string;
+        };
+        HeroTexts24Request: {
+            en?: string;
+            ru?: string;
+            uz?: string;
+        };
+        HeroTexts48: {
+            en?: string;
+            ru?: string;
+            uz?: string;
+        };
+        HeroTexts48Request: {
+            en?: string;
+            ru?: string;
+            uz?: string;
+        };
+        HeroTexts60: {
+            en?: string;
+            ru?: string;
+            uz?: string;
+        };
+        HeroTexts60Request: {
+            en?: string;
+            ru?: string;
+            uz?: string;
+        };
+        HeroTexts120: {
+            en?: string;
+            ru?: string;
+            uz?: string;
+        };
+        HeroTexts120Request: {
+            en?: string;
+            ru?: string;
+            uz?: string;
+        };
         Home: {
             /** @description The active cashback policy; null = none. */
             cashback: components["schemas"]["HomeCashback"] | null;
@@ -5825,6 +6057,8 @@ export interface components {
             content_language: components["schemas"]["ContentLanguageEnum"];
             /** @description The `catalog/feed/` cursor right after the `new` rail's last product (the landing's unfiltered feed starts there, so it does not repeat the rail); null = start at the newest (no products, or a `new` rail staff filled by hand). */
             feed_cursor: string | null;
+            /** @description The promotional slides staff published that show now (inside their dates, their product visible), in order, at most 8. The website's hero shows them; empty = it shows `spotlight`. */
+            hero: components["schemas"]["HomeHeroSlide"][];
             online_sales_enabled: boolean;
             /** @description `new`, `promo`, `bestsellers` (at least 4 items unless staff picked them) in that order; empty rails are left out. A rail staff filled by hand shows their products (still visible, and on promo for `promo`). */
             rails: components["schemas"]["HomeRail"][];
@@ -5848,6 +6082,40 @@ export interface components {
             percent: string;
             /** @description Up to (exclusive); null = no upper bound. */
             to_amount: number | null;
+        };
+        HomeHeroBenefit: {
+            icon: components["schemas"]["IconEnum"];
+            text: string;
+        };
+        HomeHeroSlide: {
+            badge: string;
+            /** @description Up to 3. */
+            benefits: components["schemas"]["HomeHeroBenefit"][];
+            headline: string;
+            id: number;
+            image_height: number;
+            image_mobile_height: number | null;
+            /** @description Its 4:5 composition for phones; null = show `image_url` cropped. */
+            image_mobile_url: string | null;
+            image_mobile_width: number | null;
+            /** @description The 5:4 picture (WebP, up to 2000 px wide): no text in it. */
+            image_url: string;
+            image_width: number;
+            /**
+             * @description Where the text sits and where the picture's product is.
+             *
+             *     * `editorial_left` - editorial_left
+             *     * `editorial_right` - editorial_right
+             *     * `spotlight` - spotlight
+             *     * `clinical` - clinical
+             */
+            layout: components["schemas"]["LayoutEnum"];
+            /** @description 0-100: how strong the veil behind the text is. */
+            overlay: number;
+            /** @description The product as it is now: price, promotion, stock. */
+            product: components["schemas"]["ProductCard"];
+            subtitle: string;
+            tone: components["schemas"]["ToneEnum"];
         };
         /**
          * @description * `hidden` - hidden
@@ -6025,6 +6293,22 @@ export interface components {
             ru: string;
             uz: string;
         };
+        /**
+         * @description * `droplet` - droplet
+         *     * `leaf` - leaf
+         *     * `shield` - shield
+         *     * `sparkles` - sparkles
+         *     * `sun` - sun
+         *     * `moon` - moon
+         *     * `feather` - feather
+         *     * `flask` - flask
+         *     * `heart` - heart
+         *     * `clock` - clock
+         *     * `layers` - layers
+         *     * `wind` - wind
+         * @enum {string}
+         */
+        IconEnum: "droplet" | "leaf" | "shield" | "sparkles" | "sun" | "moon" | "feather" | "flask" | "heart" | "clock" | "layers" | "wind";
         /** @description Body of ``PUT banners/order/``. */
         IdOrderRequest: {
             ids: number[];
@@ -6173,6 +6457,14 @@ export interface components {
             new_price: number | null;
             old_price: number | null;
         };
+        /**
+         * @description * `editorial_left` - editorial_left
+         *     * `editorial_right` - editorial_right
+         *     * `spotlight` - spotlight
+         *     * `clinical` - clinical
+         * @enum {string}
+         */
+        LayoutEnum: "editorial_left" | "editorial_right" | "spotlight" | "clinical";
         /** @description Contract §2.6 ``LedgerEntry``. */
         LedgerEntry: {
             readonly actor: components["schemas"]["Actor"] | null;
@@ -7157,6 +7449,24 @@ export interface components {
         };
         PatchedCustomerCartQuantityRequest: {
             quantity?: number;
+        };
+        /**
+         * @description ``PATCH hero-slides/{id}/``: every key optional. ``headline`` / ``subtitle`` / ``badge`` leaves are
+         *     merged, ``benefits`` replaces the list, a ``null`` date clears it.
+         */
+        PatchedHeroSlidePatchRequest: {
+            badge?: components["schemas"]["HeroTexts24Request"];
+            benefits?: components["schemas"]["HeroBenefitRequest"][];
+            /** Format: date-time */
+            ends_at?: string | null;
+            headline?: components["schemas"]["HeroTexts60Request"];
+            layout?: components["schemas"]["LayoutEnum"];
+            overlay?: number;
+            product_id?: number;
+            /** Format: date-time */
+            starts_at?: string | null;
+            subtitle?: components["schemas"]["HeroTexts120Request"];
+            tone?: components["schemas"]["ToneEnum"];
         };
         /** @description Body of ``PATCH products/{id}/images/{image_id}/``: ``{alt: {uz?, ru?, en?}}``. */
         PatchedImagePatchRequest: {
@@ -8301,6 +8611,12 @@ export interface components {
             terms_version: string;
             verification_token: string;
         };
+        /**
+         * @description * `desktop` - desktop
+         *     * `mobile` - mobile
+         * @enum {string}
+         */
+        ShapeEnum: "desktop" | "mobile";
         Shipment: components["schemas"]["ShipmentNotRequired"] | components["schemas"]["ShipmentNotCreated"] | components["schemas"]["ShipmentFailed"] | components["schemas"]["ShipmentCreated"];
         ShipmentCreated: {
             /**
@@ -8941,6 +9257,12 @@ export interface components {
          * @enum {string}
          */
         TimelineTypeEnum: "order_created" | "payment_confirmed" | "payment_failed" | "shipment_created" | "handed_to_courier" | "delivered" | "cancelled" | "refund_in_progress" | "refund_succeeded" | "delivery_failed" | "shipment_returned";
+        /**
+         * @description * `espresso` - espresso
+         *     * `ivory` - ivory
+         * @enum {string}
+         */
+        ToneEnum: "espresso" | "ivory";
         TransitionRequest: {
             status: components["schemas"]["OrderStatusEnum"];
         };
@@ -13586,6 +13908,735 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Suspension"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_hero_slides_list: {
+        parameters: {
+            query?: {
+                /** @description true = the archive instead of the working list. */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroSlides"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_hero_slides_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated UUID; when sent, a retry with the same body returns the stored 2xx response with `Idempotent-Replayed: true` and another body answers 422 `idempotency_key_reused`. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeroSlideCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroSlide"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_hero_slides_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroSlide"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_hero_slides_destroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated UUID; when sent, a retry with the same body returns the stored 2xx response with `Idempotent-Replayed: true` and another body answers 422 `idempotency_key_reused`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_hero_slides_partial_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated UUID; when sent, a retry with the same body returns the stored 2xx response with `Idempotent-Replayed: true` and another body answers 422 `idempotency_key_reused`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedHeroSlidePatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroSlide"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_hero_slides_action_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated UUID; when sent, a retry with the same body returns the stored 2xx response with `Idempotent-Replayed: true` and another body answers 422 `idempotency_key_reused`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                action: "archive" | "discard" | "publish" | "restore" | "unpublish";
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroSlide"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_hero_slides_picture_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated UUID; when sent, a retry with the same body returns the stored 2xx response with `Idempotent-Replayed: true` and another body answers 422 `idempotency_key_reused`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["HeroPictureRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroSlide"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_hero_slides_picture_destroy: {
+        parameters: {
+            query: {
+                shape: "desktop" | "mobile";
+            };
+            header?: {
+                /** @description Optional client-generated UUID; when sent, a retry with the same body returns the stored 2xx response with `Idempotent-Replayed: true` and another body answers 422 `idempotency_key_reused`. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroSlide"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_hero_slides_order_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated UUID; when sent, a retry with the same body returns the stored 2xx response with `Idempotent-Replayed: true` and another body answers 422 `idempotency_key_reused`. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeroSlideOrderRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroSlides"];
                 };
             };
             400: {

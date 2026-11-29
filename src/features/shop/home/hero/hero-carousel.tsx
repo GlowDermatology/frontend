@@ -249,7 +249,7 @@ export function HeroCarousel({
                   aria-label={labels.goTo[position]}
                   aria-current={active ? "true" : undefined}
                   onClick={() => go(position)}
-                  className="gd-hero-dot group flex h-6 items-center justify-center px-1"
+                  className="gd-hero-dot group flex h-6 min-w-6 items-center justify-center px-1"
                 >
                   <span
                     className={cn(

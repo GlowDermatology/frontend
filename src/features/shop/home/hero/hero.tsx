@@ -3,16 +3,15 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import type { HeroSlide } from "@/domain/hero";
 import { stockState } from "@/domain/shop";
-import { cn } from "@/lib/cn";
-import { formatPrice } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/locales";
 
 import { AddToCart } from "../../components/add-to-cart";
 import { homeCopy } from "../../copy/home";
 import { shopPath } from "../../routing/routes";
-import { cashbackLabel, stockLine, type CashbackRates } from "../live-card";
+import type { CashbackRates } from "../live-card";
 import { HeroCarousel } from "./hero-carousel";
-import { HeroSlideView, type HeroSlidePrice } from "./hero-slide";
+import { HeroSlideView } from "./hero-slide";
+import { slidePrice } from "./slide-price";
 
 /**
  * The landing's hero carousel: the slides rendered on the server (price, stock and cashback read from
@@ -20,36 +19,6 @@ import { HeroSlideView, type HeroSlidePrice } from "./hero-slide";
  */
 
 const pad = (value: number) => String(value).padStart(2, "0");
-
-/** The price block of a slide, from the product as the storefront reads it. */
-export function slidePrice(
-  slide: HeroSlide,
-  locale: Locale,
-  onlineSalesEnabled: boolean,
-  cashback: CashbackRates,
-): HeroSlidePrice {
-  const copy = homeCopy[locale];
-  const { product } = slide;
-  const earn = cashbackLabel(product.price, product.promo, cashback, locale);
-  const line = stockLine(product, locale);
-  return {
-    price: formatPrice(product.price, locale),
-    old: product.oldPrice
-      ? { text: formatPrice(product.oldPrice, locale), label: copy.card.oldPrice }
-      : null,
-    notes: [
-      earn,
-      onlineSalesEnabled ? (
-        <span key="stock" className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className={cn("size-1.5 rounded-full", line.dot)} />
-          {line.text}
-        </span>
-      ) : (
-        copy.stage.askInStore
-      ),
-    ].filter(Boolean),
-  };
-}
 
 export function HeroShowcase({
   locale,

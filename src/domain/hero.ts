@@ -84,6 +84,9 @@ export function isHeroBenefitIcon(value: unknown): value is HeroBenefitIcon {
   return (HERO_BENEFIT_ICONS as ReadonlyArray<unknown>).includes(value);
 }
 
+/** How many slides the carousel shows at most. */
+export const HERO_SLIDES_MAX = 8;
+
 export function clampOverlay(value: number): number {
   return Number.isFinite(value)
     ? Math.min(100, Math.max(0, Math.round(value)))

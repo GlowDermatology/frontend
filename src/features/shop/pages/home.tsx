@@ -17,7 +17,7 @@ import {
 import { getAvailability, getClinics, getFeedPage, getHome } from "@/data/shop/live";
 import { requestNow } from "@/data/now";
 import { toPin } from "@/domain/geo-pin";
-import { spotlightSlide } from "@/domain/hero";
+import { spotlightSlide, type HeroSlide } from "@/domain/hero";
 import {
   specialistLocations,
   type ShopBanner,
@@ -317,7 +317,7 @@ function HeroIntro({
 
 /** The hero's two columns: one column up to 72rem, then the headline beside the carousel. */
 const heroGrid =
-  "grid items-center gap-[clamp(24px,3.6vw,56px)] nav:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]";
+  "grid items-center gap-[clamp(24px,3.6vw,56px)] nav:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] nav:[--gd-hero-aspect:5/4]";
 
 async function Hero({ locale }: { locale: Locale }) {
   const [home, settings, categories] = await Promise.all([
@@ -326,19 +326,23 @@ async function Hero({ locale }: { locale: Locale }) {
     settle(getCategories(locale), [], "categories"),
   ]);
   const online = salesOn(home, settings);
-  let frames: Array<{ reason: SpotlightReason | null; product: ShopProductCard }> = home
-    ? [...home.spotlight]
-    : [];
-  if (frames.length === 0) {
-    // No `home/` yet (or no spotlight): the featured selection, without a reason badge.
-    const featured = await settle(getFeaturedProducts(locale, 6), [], "featured products");
-    frames = featured.map((product) => ({ reason: product.promo ? "promo" : null, product }));
+  // The promotional slides staff published; with none, the spotlight products as slides.
+  let slides: ReadonlyArray<HeroSlide> = home?.hero ?? [];
+  if (slides.length === 0) {
+    let frames: Array<{ reason: SpotlightReason | null; product: ShopProductCard }> = home
+      ? [...home.spotlight]
+      : [];
+    if (frames.length === 0) {
+      // No `home/` yet (or no spotlight): the featured selection, without a reason badge.
+      const featured = await settle(getFeaturedProducts(locale, 6), [], "featured products");
+      frames = featured.map((product) => ({ reason: product.promo ? "promo" : null, product }));
+    }
+    const labels = {
+      reasons: homeCopy[locale].stage.reasons,
+      volume: (volume: string) => localizeVolume(volume, locale),
+    };
+    slides = frames.slice(0, SPOTLIGHT_MAX).map((frame) => spotlightSlide(frame, labels));
   }
-  const labels = {
-    reasons: homeCopy[locale].stage.reasons,
-    volume: (volume: string) => localizeVolume(volume, locale),
-  };
-  const slides = frames.slice(0, SPOTLIGHT_MAX).map((frame) => spotlightSlide(frame, labels));
   const chips = [...categories]
     .filter((category) => category.productCount > 0)
     .sort((a, b) => b.productCount - a.productCount)

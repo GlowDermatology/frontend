@@ -6,6 +6,7 @@
  * so‘m; percentages are numbers (1.5 = 1.5 %); datetimes are ISO strings.
  */
 
+import type { HeroSlide } from "./hero";
 import type { ContentLanguage, ShopProductCard } from "./shop";
 
 export type SpotlightReason = "promo" | "new" | "bestseller" | "low_stock";
@@ -37,6 +38,11 @@ export interface ShopHome {
   contentLanguage: ContentLanguage | null;
   onlineSalesEnabled: boolean;
   stats: ShopHomeStats;
+  /**
+   * The promotional slides staff published that show now (admin «Bosh sahifa» → «Karusel»), in order;
+   * empty = the hero shows the `spotlight` products (also from an API that does not send `hero` yet).
+   */
+  hero: ReadonlyArray<HeroSlide>;
   /** `reason` is `null` on a frame staff picked that has none of the reasons (no chip). */
   spotlight: ReadonlyArray<{ reason: SpotlightReason | null; product: ShopProductCard }>;
   rails: ReadonlyArray<{ key: RailKey; items: ReadonlyArray<ShopProductCard> }>;

@@ -8,6 +8,7 @@ import {
   mapCashbackPolicy,
   mapClinics,
   mapFeedPage,
+  mapHeroSlides,
   mapHome,
   percentOf,
 } from "./live-mappers";
@@ -37,6 +38,7 @@ function home(extra: Partial<ApiHome> = {}): ApiHome {
     content_language: "uz",
     online_sales_enabled: true,
     stats: { products: 241, products_in_stock: 234, categories: 5, specialists: 3, clinics: 1 },
+    hero: [],
     spotlight: [
       { reason: "bestseller", product: card(1) },
       { reason: "promo", product: card(2, { promo: true }) },
@@ -276,5 +278,80 @@ describe("live landing mappers", () => {
       specialistCount: 3,
     });
     expect(clinics[1]).toMatchObject({ todayHours: null, openNow: false, phone: null });
+  });
+});
+
+describe("mapHeroSlides", () => {
+  const HOSTS = ["media.example.uz"];
+  const slide = (extra: Record<string, unknown> = {}) => ({
+    id: 7,
+    image_url: "https://media.example.uz/hero/7/a.webp",
+    image_width: 2000,
+    image_height: 1600,
+    image_mobile_url: "https://media.example.uz/hero/7/b.webp",
+    image_mobile_width: 1200,
+    image_mobile_height: 1500,
+    layout: "editorial_right",
+    tone: "ivory",
+    overlay: 55,
+    badge: " Yangi ",
+    headline: " Keracnyl Serum ",
+    subtitle: "",
+    benefits: [
+      { icon: "droplet", text: "Yengil tekstura" },
+      { icon: "rocket", text: "an icon the site cannot draw" },
+      { icon: "leaf", text: "  " },
+    ],
+    product: card(5),
+    ...extra,
+  });
+
+  it("maps a slide with its pictures, looks, texts and the product's card", () => {
+    const [mapped] = mapHeroSlides([slide()], HOSTS);
+    expect(mapped).toMatchObject({
+      key: "slide-7",
+      layout: "editorial_right",
+      tone: "ivory",
+      overlay: 55,
+      desktop: { src: "https://media.example.uz/hero/7/a.webp", width: 2000, height: 1600 },
+      mobile: { src: "https://media.example.uz/hero/7/b.webp", width: 1200, height: 1500 },
+      badge: "Yangi",
+      headline: "Keracnyl Serum",
+      subtitle: null,
+      benefits: [{ icon: "droplet", text: "Yengil tekstura" }],
+    });
+    expect(mapped?.product.id).toBe(5);
+  });
+
+  it("has no phone picture when the API sends none, or one from another host", () => {
+    const none = { image_mobile_url: null, image_mobile_width: null, image_mobile_height: null };
+    expect(mapHeroSlides([slide(none)], HOSTS)[0]?.mobile).toBeNull();
+    const foreign = { image_mobile_url: "https://evil.example/x.webp" };
+    expect(mapHeroSlides([slide(foreign)], HOSTS)[0]?.mobile).toBeNull();
+  });
+
+  it("drops a slide it could not draw and keeps the rest", () => {
+    const slides = mapHeroSlides(
+      [
+        slide({ id: 1, image_url: "https://evil.example/x.webp" }),
+        slide({ id: 2, layout: "diagonal" }),
+        slide({ id: 3, tone: "neon" }),
+        slide({ id: 4, headline: "  " }),
+        slide({ id: 5, product: null }),
+        slide({ id: 6, image_width: 0 }),
+        null,
+        slide({ id: 8 }),
+        slide({ id: 8 }),
+      ],
+      HOSTS,
+    );
+    expect(slides.map((entry) => entry.key)).toEqual(["slide-8"]);
+  });
+
+  it("shows at most eight and gives none for an API without the field", () => {
+    const many = Array.from({ length: 11 }, (_, index) => slide({ id: index + 1 }));
+    expect(mapHeroSlides(many, HOSTS)).toHaveLength(8);
+    expect(mapHeroSlides(undefined, HOSTS)).toEqual([]);
+    expect(mapHome({ ...home(), hero: undefined } as unknown as ApiHome, HOSTS).hero).toEqual([]);
   });
 });

@@ -1,3 +1,13 @@
+import {
+  HERO_BENEFITS_MAX,
+  HERO_SLIDES_MAX,
+  clampOverlay,
+  isHeroBenefitIcon,
+  isHeroLayout,
+  isHeroTone,
+  type HeroImage,
+  type HeroSlide,
+} from "@/domain/hero";
 import type { ShopProductCard } from "@/domain/shop";
 import type {
   RailKey,
@@ -16,7 +26,7 @@ import type {
   ApiHome,
   ApiSpecialistAvailability,
 } from "./live-types";
-import { contentLanguageOf, mapProductCard } from "./mappers";
+import { contentLanguageOf, mapProductCard, optimizable } from "./mappers";
 
 /**
  * Live landing endpoints → view models (pure; unit-tested). Every reader is
@@ -96,6 +106,65 @@ export function mapCashbackPolicy(api: ApiHome["cashback"]): ShopCashbackPolicy 
   };
 }
 
+function picture(
+  url: unknown,
+  width: unknown,
+  height: unknown,
+  mediaHosts: ReadonlyArray<string>,
+): HeroImage | null {
+  const src = optimizable(url, mediaHosts);
+  const sized = typeof width === "number" && typeof height === "number" && width > 0 && height > 0;
+  return src && sized ? { src, width: Math.trunc(width), height: Math.trunc(height) } : null;
+}
+
+/**
+ * `home/` `hero`: the published slides, each with its product's card as it is now. A slide is kept only
+ * when it can be drawn: a 5:4 picture from a media host, a known layout and tone, a headline and a
+ * product card. Anything else is dropped (the rest still show); an API without `hero` gives none, so the
+ * hero then shows the spotlight.
+ */
+export function mapHeroSlides(items: unknown, mediaHosts: ReadonlyArray<string>): HeroSlide[] {
+  if (!Array.isArray(items)) return [];
+  const slides: HeroSlide[] = [];
+  const seen = new Set<number>();
+  for (const item of items as Array<Partial<ApiHome["hero"][number]> | null>) {
+    if (slides.length >= HERO_SLIDES_MAX) break;
+    if (!item || typeof item.id !== "number" || seen.has(item.id)) continue;
+    const desktop = picture(item.image_url, item.image_width, item.image_height, mediaHosts);
+    const headline = text(item.headline);
+    const [product] = cards([item.product], mediaHosts);
+    if (!desktop || !headline || !product) continue;
+    if (!isHeroLayout(item.layout) || !isHeroTone(item.tone)) continue;
+    seen.add(item.id);
+    const benefits = (Array.isArray(item.benefits) ? item.benefits : []).flatMap((benefit) => {
+      const line = text(benefit?.text);
+      return benefit && isHeroBenefitIcon(benefit.icon) && line
+        ? [{ icon: benefit.icon, text: line }]
+        : [];
+    });
+    slides.push({
+      key: `slide-${item.id}`,
+      product,
+      layout: item.layout,
+      tone: item.tone,
+      overlay: clampOverlay(Number(item.overlay)),
+      desktop,
+      mobile: picture(
+        item.image_mobile_url,
+        item.image_mobile_width,
+        item.image_mobile_height,
+        mediaHosts,
+      ),
+      badge: text(item.badge) || null,
+      brand: product.brand,
+      headline,
+      subtitle: text(item.subtitle) || null,
+      benefits: benefits.slice(0, HERO_BENEFITS_MAX),
+    });
+  }
+  return slides;
+}
+
 export function mapHome(api: ApiHome, mediaHosts: ReadonlyArray<string>): ShopHome {
   const stats = api.stats ?? ({} as Partial<ApiHome["stats"]>);
   const spotlight: Array<ShopHome["spotlight"][number]> = [];
@@ -129,6 +198,7 @@ export function mapHome(api: ApiHome, mediaHosts: ReadonlyArray<string>): ShopHo
       specialists: count(stats.specialists),
       clinics: count(stats.clinics),
     },
+    hero: mapHeroSlides(api.hero, mediaHosts),
     spotlight,
     rails,
     categories: pickedList(api.categories, (value): value is string => {

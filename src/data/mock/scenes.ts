@@ -25,6 +25,7 @@ import { copyFor, getAdminLocale } from "@/lib/i18n/admin-locale";
 
 import { referenceNow } from "../config";
 import { discardBannerImage, getBannerImageJob, isMockBannerJob } from "./banner-images";
+import { discardHeroPictureJob, getHeroPictureJob, isMockHeroPictureJob } from "./hero-ai";
 import { MAX_IMAGES } from "../products.schema";
 import type { ActionResult } from "../types";
 import { delay } from "./delay";
@@ -313,6 +314,7 @@ export async function startSceneJob(
 
 export async function getSceneJob(id: string): Promise<SceneJob | null> {
   await delay(200);
+  if (isMockHeroPictureJob(id)) return getHeroPictureJob(id);
   if (isMockBannerJob(id)) return getBannerImageJob(id);
   if (isMockReferenceJob(id)) return getReferenceJob(id);
   if (isMockTemplateSaveJob(id)) return getTemplateSaveJob(id);
@@ -428,6 +430,7 @@ export async function acceptSceneJob(
 
 export async function discardSceneJob(id: string): Promise<ActionResult<SceneJob>> {
   await delay(150);
+  if (isMockHeroPictureJob(id)) return discardHeroPictureJob(id);
   if (isMockBannerJob(id)) return discardBannerImage(id);
   const m = await copyFor(sceneDataCopy);
   const found = await peek(id);

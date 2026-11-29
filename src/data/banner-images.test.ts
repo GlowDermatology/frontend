@@ -61,6 +61,7 @@ const API_JOB: ApiSceneJob = {
   },
   error: null,
   warnings: [],
+  hero: null,
   accepted_image_id: null,
   banner: {
     mode: "products",

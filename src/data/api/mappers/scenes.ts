@@ -7,6 +7,7 @@ import {
 } from "@/domain/crop";
 import type {
   SceneCandidate,
+  SceneHeroInfo,
   SceneJob,
   SceneKind,
   SceneOutcome,
@@ -136,6 +137,7 @@ export function mapSceneJob(api: ApiSceneJob): SceneJob {
     warnings: (api.warnings ?? []).filter((warning) => typeof warning === "string"),
     acceptedImageId: optionalId(api.accepted_image_id),
     banner: mapBannerInfo(api.banner),
+    hero: mapHeroInfo(api.hero),
     createdAt: api.created_at,
     finishedAt: api.finished_at ?? null,
     expiresAt: api.expires_at ?? null,
@@ -159,5 +161,16 @@ export function mapBannerInfo(value: ApiSceneJob["banner"] | undefined): SceneBa
     failedProduct: mapBannerProduct(value.failed_product),
     webCrop: isCropTuple(value.web_crop) ? value.web_crop : BANNER_WEB_CROP,
     acceptedBannerId: optionalId(value.accepted_banner_id),
+  };
+}
+
+/** `SceneJob.hero` (kind `hero` only): the slide, the shape and the layout it was composed for. */
+export function mapHeroInfo(value: ApiSceneJob["hero"] | undefined): SceneHeroInfo | null {
+  if (!value || (value.shape !== "desktop" && value.shape !== "mobile")) return null;
+  return {
+    slideId: optionalId(value.slide_id),
+    shape: value.shape,
+    layout: String(value.layout ?? ""),
+    imageId: optionalId(value.image_id),
   };
 }

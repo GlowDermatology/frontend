@@ -5,6 +5,8 @@ import type {
   ApiBannerImageCreate,
   ApiBannerImageUse,
   ApiBannerImageUseResult,
+  ApiHeroPictureCreate,
+  ApiHeroPictureUseResult,
   ApiSceneTemplate,
   ApiSceneTemplateSave,
   ApiSceneAccept,
@@ -113,6 +115,30 @@ export function apiUseBannerImage(
     `${BASE}/scenes/jobs/${encodeURIComponent(id)}/banner/`,
     { method: "POST", body, token, idempotencyKey },
   );
+}
+
+/** A hero slide's AI picture (§2.22): 202 a new job, 200 the one being made for that slide and shape. */
+export function apiStartHeroPicture(
+  token: string,
+  body: ApiHeroPictureCreate,
+  idempotencyKey: string,
+) {
+  return apiFetch<ApiSceneJob>(`${BASE}/scenes/hero-pictures/`, {
+    method: "POST",
+    body,
+    token,
+    idempotencyKey,
+  });
+}
+
+/** A finished hero picture → the slide's draft picture of its shape. */
+export function apiUseHeroPicture(token: string, id: string, idempotencyKey: string) {
+  return apiFetch<ApiHeroPictureUseResult>(`${BASE}/scenes/jobs/${encodeURIComponent(id)}/hero/`, {
+    method: "POST",
+    body: {},
+    token,
+    idempotencyKey,
+  });
 }
 
 /* Templates in the admin (contract §2.20.9). The translation and the screening of a reference run

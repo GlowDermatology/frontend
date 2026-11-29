@@ -23,6 +23,7 @@ import { copyFor } from "@/lib/i18n/admin-locale";
 import { referenceNow } from "../config";
 import type { ActionResult } from "../types";
 import { delay } from "./delay";
+import { acceptHeroTextJob, getHeroTextJob, isMockHeroTextJob } from "./hero-ai";
 import { getProduct } from "./products.queries";
 
 /**
@@ -294,6 +295,7 @@ export async function startAssistantJob(
 
 export async function getAssistantJob(id: string): Promise<AssistantJob | null> {
   await delay(300);
+  if (isMockHeroTextJob(id)) return getHeroTextJob(id);
   const request = decode(id);
   const saved = request ? await getProduct(request.p) : null;
   if (!request || !saved) return null;
@@ -306,6 +308,7 @@ export async function acceptAssistantJob(
   keys: ReadonlyArray<string>,
 ): Promise<ActionResult<AssistantJob>> {
   await delay(150);
+  if (isMockHeroTextJob(id)) return acceptHeroTextJob(id, keys);
   const m = await copyFor(catalogDataCopy);
   const job = await getAssistantJob(id);
   if (!job) return { ok: false, error: m.jobNotFound, code: "not_found" };

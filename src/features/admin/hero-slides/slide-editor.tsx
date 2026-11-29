@@ -54,14 +54,28 @@ import { useCopy } from "@/lib/i18n/admin-context";
 import { useLocalized } from "@/lib/i18n/admin-hooks";
 import { localized, type LocalizedOf } from "@/lib/i18n/localized";
 
+import type { SceneTemplate } from "@/domain/scene";
+
 import { ProductPicker } from "../banners/product-picker";
 import { runAction } from "../shared/action-client";
 import { useIdempotencyKey } from "../shared/idempotency";
+import { AiTextReview } from "./ai-text-review";
 import { heroSlidesCopy, type HeroSlidesCopy } from "./copy";
 import { LayoutPicker } from "./layout-picker";
 import { PictureField } from "./picture-field";
 import { SlidePreview } from "./slide-preview";
 import { STATE_TONE } from "./slide-state";
+import { useHeroTextAi } from "./use-hero-text-ai";
+
+/** What the AI may do in the editor, from the status reads (`assistant/status/`, `scenes/status/`). */
+export interface SlideEditorAi {
+  /** The AI assistant is switched on: «AI bilan yozish». */
+  texts: boolean;
+  /** Scenes and AI scenes are switched on: «AI bilan yaratish». */
+  pictures: boolean;
+  /** The AI scene templates. */
+  templates: ReadonlyArray<SceneTemplate>;
+}
 
 /**
  * The editor's own form shape, one schema per admin language: the texts per language, the benefits,
@@ -209,12 +223,14 @@ export function SlideEditor({
   onClose,
   onSlide,
   onCloseAutoFocus,
+  ai,
 }: {
   slide: AdminHeroSlide;
   onClose: () => void;
   onSlide: (slide: AdminHeroSlide) => void;
   /** Where focus goes when what opened the editor is gone (the new-slide dialog). */
   onCloseAutoFocus?: (event: Event) => void;
+  ai: SlideEditorAi;
 }) {
   // React Hook Form re-registers fields during render; the compiler's
   // memoisation of `register(...)` calls would skip that (see ProductEditor).
@@ -241,6 +257,8 @@ export function SlideEditor({
     handleSubmit,
     setError,
     reset,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<FormValues>({ resolver, defaultValues: fromSlide(slide), shouldFocusError: false });
   const benefits = useFieldArray({ control, name: "benefits" });
@@ -253,6 +271,28 @@ export function SlideEditor({
     beforeReveal: (target) => {
       const language = target.closest("[data-lang]")?.getAttribute("data-lang");
       if (language) setTextLanguage(language as HeroLanguage);
+    },
+  });
+
+  // «AI bilan yozish»: the suggestions the person takes go into this form, never into the slide.
+  const textAi = useHeroTextAi({
+    slideId: slide.id,
+    enabled: ai.texts,
+    getValues: () => {
+      const form = getValues();
+      return {
+        headline: form.headline,
+        subtitle: form.subtitle,
+        badge: form.badge,
+        benefits: form.benefits,
+      };
+    },
+    setValues: (next) => {
+      const options = { shouldDirty: true, shouldValidate: true };
+      setValue("headline", next.headline, options);
+      setValue("subtitle", next.subtitle, options);
+      setValue("badge", next.badge, options);
+      benefits.replace(next.benefits);
     },
   });
 
@@ -394,6 +434,15 @@ export function SlideEditor({
     (errors.benefits as { message?: string } | undefined)?.message ??
     errors.benefits?.root?.message;
   const productChanged = watched.productId !== slide.product.id;
+  // Both AI calls read the saved slide: its product's data, and the layout the picture is made for.
+  const pictureAi = {
+    available: ai.pictures,
+    templates: ai.templates,
+    blocked:
+      productChanged || watched.layout !== slide.draft.layout ? copy.ai.picture.saveFirst : null,
+    productId: slide.product.id,
+    layout: slide.draft.layout,
+  };
 
   const textField = (
     field: "headline" | "subtitle" | "badge",
@@ -592,6 +641,7 @@ export function SlideEditor({
               disabled={working}
               onSlide={onSlide}
               onErrorClear={() => setPictureError(null)}
+              ai={pictureAi}
             />
             <PictureField
               slideId={slide.id}
@@ -599,6 +649,7 @@ export function SlideEditor({
               image={slide.draft.imageMobile}
               disabled={working}
               onSlide={onSlide}
+              ai={pictureAi}
             />
           </section>
 
@@ -614,6 +665,56 @@ export function SlideEditor({
                 onChange={setTextLanguage}
                 options={HERO_LANGUAGES.map((value) => ({ value, label: languageName(value) }))}
               />
+            </div>
+            <div className="flex flex-col gap-2 rounded-md bg-surface px-3 py-3" data-ai-text="">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-ai-text-start=""
+                  busy={textAi.running}
+                  disabledReason={
+                    !ai.texts ? copy.ai.text.off : productChanged ? copy.ai.text.saveFirst : waiting
+                  }
+                  onClick={() => textAi.start()}
+                >
+                  <Icon name="sparkles" size={16} className="text-gold-ink" />
+                  {textAi.running ? copy.ai.text.running : copy.ai.text.button}
+                </Button>
+                {textAi.pending && !textAi.reviewing ? (
+                  <Button variant="ghost" size="sm" onClick={textAi.openReview}>
+                    {copy.ai.text.open}
+                  </Button>
+                ) : null}
+              </div>
+              <p className="m-0 text-caption font-normal text-ink-muted">{copy.ai.text.hint}</p>
+              <p
+                role="status"
+                aria-live="polite"
+                className={cn(
+                  "m-0 text-caption font-semibold text-ink",
+                  !textAi.running && !(textAi.pending && !textAi.reviewing) && "sr-only",
+                )}
+              >
+                {textAi.running
+                  ? copy.ai.text.running
+                  : textAi.pending && !textAi.reviewing
+                    ? copy.ai.text.ready
+                    : ""}
+              </p>
+              {textAi.error && !textAi.reviewing ? (
+                <p
+                  role="alert"
+                  data-ai-text-error=""
+                  className="m-0 flex items-start gap-1.5 text-body-sm font-semibold text-ink"
+                >
+                  <Icon name="alert-circle" size={16} className="mt-px shrink-0 text-danger" />
+                  <span>
+                    <span className="sr-only">{copy.ai.text.failed}: </span>
+                    {textAi.error}
+                  </span>
+                </p>
+              ) : null}
             </div>
             {HERO_LANGUAGES.map((language) => (
               <div
@@ -853,6 +954,8 @@ export function SlideEditor({
               : copy.actions.publish}
         </Button>
       </div>
+
+      {ai.texts ? <AiTextReview ai={textAi} /> : null}
 
       <AlertDialog
         open={confirm === "discard"}

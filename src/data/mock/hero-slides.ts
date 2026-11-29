@@ -318,6 +318,22 @@ export async function setHeroSlidePicture(
   return touch(row);
 }
 
+/** The demo's AI picture used for a slide (`mock/hero-ai.ts`): its draft picture of that shape. */
+export function putMockHeroPicture(id: string, shape: HeroImageShape): AdminHeroSlide | null {
+  const row = find(id);
+  if (!row) return null;
+  if (shape === "desktop") row.draft.image = { ...PICTURES.desktop };
+  else row.draft.imageMobile = { ...PICTURES.mobile };
+  row.updatedAt = now();
+  return view(row);
+}
+
+/** A slide as the demo has it now (`null` when it is gone). */
+export function peekMockHeroSlide(id: string): AdminHeroSlide | null {
+  const row = find(id);
+  return row ? view(row) : null;
+}
+
 export async function removeHeroSlidePicture(id: string, shape: HeroImageShape): Promise<Result> {
   await delay(300);
   const row = find(id);

@@ -729,6 +729,26 @@ export function setAssistantEnabled(enabled: boolean): boolean {
   return shellJson<boolean>(code);
 }
 
+/**
+ * Switches product scenes and AI scenes on or off (`SceneSettings.enabled` / `ai_enabled`, the
+ * singleton row, created when missing); returns the previous values, for restoring them.
+ */
+export function setScenesEnabled(next: { enabled: boolean; aiEnabled: boolean }): {
+  enabled: boolean;
+  aiEnabled: boolean;
+} {
+  const flag = (value: boolean) => (value ? "True" : "False");
+  const code = [
+    "import json",
+    "from glowderma.assistant.models import SceneSettings",
+    "row, _ = SceneSettings.objects.get_or_create(pk=1)",
+    "before = {'enabled': row.enabled, 'aiEnabled': row.ai_enabled}",
+    `SceneSettings.objects.filter(pk=1).update(enabled=${flag(next.enabled)}, ai_enabled=${flag(next.aiEnabled)})`,
+    "print(json.dumps(before))",
+  ].join("\n");
+  return shellJson<{ enabled: boolean; aiEnabled: boolean }>(code);
+}
+
 const AI_PRODUCT_FIELDS = ["uz", "ru", "en"].flatMap((l) => [
   `name_${l}`,
   `short_description_${l}`,

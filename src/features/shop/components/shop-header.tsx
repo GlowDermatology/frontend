@@ -33,13 +33,17 @@ export function ShopHeader({ locale, dict }: { locale: Locale; dict: ShopDiction
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-md backdrop-saturate-150">
       <div
-        className={cn("mx-auto flex max-w-page items-center justify-between gap-4 py-3.5", gutter)}
+        className={cn(
+          // Under 360 px the logo and four 44 px buttons need every pixel: a tighter gap and logo.
+          "mx-auto flex max-w-page items-center justify-between gap-4 py-3.5 max-[359px]:gap-2",
+          gutter,
+        )}
       >
         <Link
           href={shopPath(locale, { kind: "home" })}
           aria-label={dict.header.home}
           className={cn(
-            "font-serif text-[clamp(24px,3vw,30px)] leading-9 font-semibold tracking-[-0.01em] whitespace-nowrap text-ink",
+            "font-serif text-[clamp(24px,3vw,30px)] leading-9 font-semibold tracking-[-0.01em] whitespace-nowrap text-ink max-[359px]:text-[19px]",
             textLink,
           )}
         >
@@ -58,7 +62,7 @@ export function ShopHeader({ locale, dict }: { locale: Locale; dict: ShopDiction
           </ul>
         </nav>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-1 max-[359px]:gap-0 sm:gap-2">
           <HeaderSearch
             action={shopPath(locale, { kind: "catalog" })}
             label={dict.header.searchLabel}

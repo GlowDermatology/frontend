@@ -65,6 +65,16 @@ export function normalizeCustomPrompt(text: string): string {
   return text.split(/\s+/).filter(Boolean).join(" ");
 }
 
+/** A hero picture job's own facts (`SceneJob.hero`, kind `hero`). */
+export interface SceneHeroInfo {
+  slideId: string | null;
+  shape: "desktop" | "mobile";
+  /** The layout the picture was composed for. */
+  layout: string;
+  /** The product photo it was made from. */
+  imageId: string | null;
+}
+
 /** What a succeeded job proposes (`SceneJob.result`). */
 export interface SceneCandidate {
   /** The new 4:5 image; `null` for `fit` (the source itself is cropped). */
@@ -104,6 +114,8 @@ export interface SceneJob {
   acceptedImageId: string | null;
   /** A banner image job's facts (§2.20.8); absent or `null` for a product photo's job. */
   banner?: SceneBannerInfo | null;
+  /** A hero slide picture job's facts (§2.22); absent or `null` for every other job. */
+  hero?: SceneHeroInfo | null;
   createdAt: string;
   finishedAt: string | null;
   expiresAt: string | null;

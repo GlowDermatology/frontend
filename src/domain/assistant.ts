@@ -75,7 +75,8 @@ export interface AssistantJobNotes {
 export interface AssistantJob {
   id: string;
   productId: string | null;
-  mode: AssistantMode | "test";
+  /** `hero`: a hero slide's texts (§2.22, `domain/hero-ai.ts`); `test`: the ops console's. */
+  mode: AssistantMode | "hero" | "test";
   languages: ContentLanguage[];
   keys: string[];
   state: JobState;

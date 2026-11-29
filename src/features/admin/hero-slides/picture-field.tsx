@@ -11,7 +11,8 @@ import { useToast } from "@/components/ui/toast";
 import { removeHeroSlidePicture, setHeroSlidePicture } from "@/data/hero-slides.actions";
 import { IMAGE_TYPES, imageFileProblem } from "@/data/products.schema";
 import { autoCrop, type Crop, type ImageSize } from "@/domain/crop";
-import type { HeroImage } from "@/domain/hero";
+import type { SceneTemplate } from "@/domain/scene";
+import type { HeroImage, HeroLayout } from "@/domain/hero";
 import {
   HERO_SHAPE_RATIO,
   heroCrop,
@@ -22,9 +23,12 @@ import {
 import { cn } from "@/lib/cn";
 import { useAdminLocale, useCopy } from "@/lib/i18n/admin-context";
 
+import { bannersCopy } from "../banners/copy";
 import { runAction } from "../shared/action-client";
 import { useIdempotencyKey } from "../shared/idempotency";
+import { AiPictureDialog } from "./ai-picture-dialog";
 import { heroSlidesCopy } from "./copy";
+import { useHeroPictureJob } from "./use-hero-picture-job";
 
 interface Picked {
   file: File;
@@ -32,6 +36,19 @@ interface Picked {
   url: string;
   size: ImageSize;
   crop: Crop;
+}
+
+/** «AI bilan yaratish» of a picture field: whether it is on, and what the picture is made for. */
+export interface PictureAi {
+  /** Scenes and AI scenes are switched on. */
+  available: boolean;
+  /** AI templates only. */
+  templates: ReadonlyArray<SceneTemplate>;
+  /** Why a picture cannot be made now (unsaved layout or product); `null` when it can. */
+  blocked: string | null;
+  /** The slide's saved product and layout. */
+  productId: string;
+  layout: HeroLayout;
 }
 
 /** The photo's pixel size, read in the browser; `null` when it cannot be decoded. */
@@ -69,6 +86,7 @@ export function PictureField({
   disabled = false,
   onSlide,
   onErrorClear,
+  ai,
 }: {
   slideId: string;
   shape: HeroImageShape;
@@ -78,6 +96,8 @@ export function PictureField({
   /** The slide as the server has it after an upload or a removal. */
   onSlide: (slide: AdminHeroSlide) => void;
   onErrorClear?: () => void;
+  /** Absent: no AI button. */
+  ai?: PictureAi;
 }) {
   const copy = useCopy(heroSlidesCopy);
   const t = copy.picture;
@@ -92,6 +112,10 @@ export function PictureField({
   const [cropError, setCropError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const aiOff = useCopy(bannersCopy).generator;
+  // Mounted with the field (not the dialog): a job left running resumes when the editor opens.
+  const generator = useHeroPictureJob(slideId, shape, Boolean(ai?.available));
+  const [generating, setGenerating] = useState(false);
   const ratio = HERO_SHAPE_RATIO[shape];
   const shown = problem ?? error ?? null;
   const errorId = shown ? `${idBase}-error` : undefined;
@@ -215,6 +239,24 @@ export function PictureField({
               <Icon name="upload" size={16} className="text-gold-ink" />
               {image ? t.replace : t.choose}
             </Button>
+            {ai ? (
+              <Button
+                variant="outline"
+                size="sm"
+                data-picture-generate={shape}
+                disabledReason={
+                  !ai.available
+                    ? aiOff.aiOff
+                    : generator.view === "idle" || generator.view === "failed"
+                      ? (ai.blocked ?? (disabled && copy.editor.closeBusy))
+                      : null
+                }
+                onClick={() => setGenerating(true)}
+              >
+                <Icon name="sparkles" size={16} className="text-gold-ink" />
+                {aiOff.open}
+              </Button>
+            ) : null}
             {image ? (
               <Button
                 variant="ghost"
@@ -231,6 +273,23 @@ export function PictureField({
           {image ? (
             <span className="text-caption font-normal text-ink-muted tabular-nums">
               {t.size(image.width, image.height)}
+            </span>
+          ) : null}
+          {ai?.available ? (
+            <span
+              role="status"
+              aria-live="polite"
+              data-picture-ai={generator.view}
+              className={cn(
+                "text-caption font-semibold text-ink",
+                generator.view !== "running" && generator.view !== "review" && "sr-only",
+              )}
+            >
+              {generator.view === "running"
+                ? copy.ai.picture.running
+                : generator.view === "review"
+                  ? copy.ai.picture.ready
+                  : ""}
             </span>
           ) : null}
           <span id={`${idBase}-hint`} className="text-caption font-normal text-ink-muted">
@@ -260,6 +319,24 @@ export function PictureField({
           <Icon name="alert-circle" size={16} className="mt-px shrink-0 text-danger" />
           {shown}
         </p>
+      ) : null}
+
+      {ai?.available ? (
+        <AiPictureDialog
+          open={generating}
+          onOpenChange={setGenerating}
+          shape={shape}
+          productId={ai.productId}
+          layout={ai.layout}
+          templates={ai.templates}
+          job={generator}
+          onUsed={(slide) => {
+            setProblem(null);
+            onErrorClear?.();
+            onSlide(slide);
+            toast({ tone: "success", title: copy.ai.picture.used, description: t.names[shape] });
+          }}
+        />
       ) : null}
 
       <Dialog

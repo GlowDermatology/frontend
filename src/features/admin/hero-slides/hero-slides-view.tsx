@@ -36,7 +36,7 @@ import { useRowDrag } from "../shared/row-drag";
 import { upsertRow, useOrderedList } from "../shared/use-ordered-list";
 import { heroSlidesCopy, type HeroSlidesCopy } from "./copy";
 import { NewSlideDialog } from "./new-slide-dialog";
-import { SlideEditor } from "./slide-editor";
+import { SlideEditor, type SlideEditorAi } from "./slide-editor";
 import { STATE_TONE } from "./slide-state";
 
 type Tab = "working" | "archive";
@@ -84,11 +84,14 @@ export function HeroSlidesView({
   archived,
   homeHref,
   siteHref,
+  ai,
 }: {
   slides: AdminHeroSlide[];
   archived: AdminHeroSlide[];
   homeHref: Route;
   siteHref: Route;
+  /** What the AI may do in the editor (the assistant's and the scenes' switches). */
+  ai: SlideEditorAi;
 }) {
   const copy = useCopy(heroSlidesCopy);
   const t = copy.list;
@@ -511,6 +514,7 @@ export function HeroSlidesView({
         <SlideEditor
           key={`${editing.id}:${editing.instance}`}
           slide={editingSlide}
+          ai={ai}
           onSlide={absorb}
           onClose={() => setEditing(null)}
           onCloseAutoFocus={(event) => {

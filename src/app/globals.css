@@ -237,7 +237,8 @@ html[data-customer-web][data-theme="dark"] {
   --breakpoint-nav: 72rem;
 
   /* Storefront page width and product imagery ratio. */
-  --container-page: 80rem;
+  /* 1280 px up to a 1600 px window, then 80 % of it up to 1536 px: a wide screen is used, not margined. */
+  --container-page: clamp(80rem, 80vw, 96rem);
   --container-prose: 44rem;
   --aspect-product: 4 / 5;
   --aspect-banner: 2 / 1;

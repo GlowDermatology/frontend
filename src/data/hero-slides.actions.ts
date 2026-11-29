@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { HERO_BENEFIT_ICONS, HERO_LAYOUTS, HERO_TONES } from "@/domain/hero";
+import type { AssistantJob } from "@/domain/assistant";
 import {
   HERO_BADGE_MAX,
   HERO_BENEFIT_MAX,
@@ -15,6 +16,18 @@ import {
   type AdminHeroSlide,
   type HeroSlidePatch,
 } from "@/domain/hero-admin";
+import {
+  HERO_TEXT_PARTS,
+  type HeroPictureRequest,
+  type HeroProductPhoto,
+  type HeroTextPart,
+} from "@/domain/hero-ai";
+import {
+  CUSTOM_PROMPT_MAX,
+  CUSTOM_PROMPT_MIN,
+  normalizeCustomPrompt,
+  type SceneJob,
+} from "@/domain/scene";
 import { getAdminLocale } from "@/lib/i18n/admin-locale";
 import { serverEnv } from "@/lib/env.server";
 
@@ -25,6 +38,7 @@ import {
   idempotencyKeySchemas,
   sessionToken,
 } from "./action-guard";
+import { apiStartHeroText } from "./api/assistant";
 import {
   apiCreateHeroSlide,
   apiDeleteHeroSlide,
@@ -36,9 +50,14 @@ import {
   apiReorderHeroSlides,
 } from "./api/hero-slides";
 import { heroSlidePatchBody, mapHeroSlide, toActionResult } from "./api/mappers";
+import { mapAssistantJob } from "./api/mappers/assistant";
+import { mapSceneJob } from "./api/mappers/scenes";
+import { apiStartHeroPicture, apiUseHeroPicture } from "./api/scenes";
 import type { ApiHeroSlide } from "./api/types";
 import { dataCopy } from "./copy";
+import * as mockAi from "./mock/hero-ai";
 import * as mock from "./mock/hero-slides";
+import { getProduct } from "./products";
 import { imageFileSchemas } from "./products.schema";
 import { shopTags } from "./shop/tags";
 import { dataSource } from "./source";
@@ -393,6 +412,182 @@ export async function reorderHeroSlides(
           .map((slide) => mapHeroSlide(slide, hosts))
           .filter((slide) => slide !== null),
       };
+    } catch (error) {
+      return toActionResult(error);
+    }
+  });
+}
+
+/* --- AI (contract §2.22 «AI texts», «AI pictures») --- */
+
+/** A demo job id is a short counter; an API id is digits. */
+const jobIdSchema = z.string().trim().min(1).max(64);
+
+/**
+ * «AI bilan yozish»: `POST assistant/hero-text/` for a slide with the form's current values. The job
+ * (mode `hero`) is polled with `pollAssistantJob` and its chosen suggestions are recorded with
+ * `acceptAssistantJob`; it writes nothing, so nothing is refreshed or revalidated. The 409s
+ * (`hero_text_no_facts`, `assistant_busy`, `assistant_disabled`, `assistant_not_configured`,
+ * `budget_exceeded`, the daily limit) come back with the server's own message and code.
+ */
+export async function startHeroText(
+  slideId: string,
+  input: { languages: string[]; parts: string[]; current: Record<string, string> },
+  idempotencyKey: string,
+  csrf: string,
+): Promise<ActionResult<AssistantJob>> {
+  const schema = z.object({
+    slideId: idSchema,
+    input: z
+      .object({
+        languages: z.array(z.enum(["uz", "ru", "en"])).max(3),
+        parts: z.array(z.enum(HERO_TEXT_PARTS)).max(HERO_TEXT_PARTS.length),
+        current: z
+          .record(
+            z
+              .string()
+              .regex(/^hero\.[a-z]+\.[a-z0-9]+$/)
+              .max(32),
+            z.string().max(200),
+          )
+          .refine((current) => Object.keys(current).length <= 24),
+      })
+      .strict(),
+    idempotencyKey: await keySchema(),
+  });
+  const ready = await prologue(csrf, schema, { slideId, input, idempotencyKey });
+  if (ready.failure) return ready.failure;
+  const { data: body } = ready;
+  if (!ready.api) {
+    return mockAi.startHeroText({
+      slideId: body.slideId,
+      languages: body.input.languages,
+      parts: body.input.parts as HeroTextPart[],
+      current: body.input.current,
+    });
+  }
+  try {
+    const { data } = await apiStartHeroText(
+      sessionToken(ready.session),
+      {
+        slide_id: Number(body.slideId),
+        ...(body.input.languages.length > 0 ? { languages: body.input.languages } : {}),
+        ...(body.input.parts.length > 0 ? { parts: body.input.parts } : {}),
+        current: body.input.current,
+      },
+      body.idempotencyKey,
+    );
+    return { ok: true, data: mapAssistantJob(data.job) };
+  } catch (error) {
+    return toActionResult(error);
+  }
+}
+
+/** The saved photos of a slide's product, its main one first, for the AI picture dialog. */
+export async function listHeroProductPhotos(
+  productId: string,
+  csrf: string,
+): Promise<ActionResult<HeroProductPhoto[]>> {
+  const ready = await prologue(csrf, z.object({ productId: idSchema }), { productId });
+  if (ready.failure) return ready.failure;
+  if (!ready.api) return { ok: true, data: await mockAi.getHeroProductPhotos(productId) };
+  try {
+    const product = await getProduct(ready.data.productId);
+    const photos = (product?.images ?? []).flatMap((image, index) => {
+      const url = image.src;
+      return url && /^\d+$/.test(image.id) ? [{ id: image.id, url, main: index === 0 }] : [];
+    });
+    return { ok: true, data: photos };
+  } catch (error) {
+    return toActionResult(error);
+  }
+}
+
+/**
+ * «AI bilan yaratish»: `POST scenes/hero-pictures/` — the slide's product from one of its photos in an
+ * AI template's scene or a typed one, composed for the slide's saved layout. Polled with
+ * `pollSceneJob`, dropped with `discardSceneJob`, used with `applyHeroPicture`.
+ */
+export async function startHeroPicture(
+  request: HeroPictureRequest,
+  idempotencyKey: string,
+  csrf: string,
+): Promise<ActionResult<SceneJob>> {
+  const schema = z.object({
+    request: z
+      .object({
+        slideId: idSchema,
+        shape: z.enum(HERO_IMAGE_SHAPES),
+        imageId: idSchema.optional(),
+        templateId: idSchema.optional(),
+        customPrompt: z
+          .string()
+          .transform(normalizeCustomPrompt)
+          .pipe(z.string().min(CUSTOM_PROMPT_MIN).max(CUSTOM_PROMPT_MAX))
+          .optional(),
+      })
+      .strict()
+      .refine((value) => Boolean(value.templateId) !== (value.customPrompt !== undefined), {
+        path: ["templateId"],
+      }),
+    idempotencyKey: await keySchema(),
+  });
+  const ready = await prologue(csrf, schema, { request, idempotencyKey });
+  if (ready.failure) return ready.failure;
+  const body = ready.data.request;
+  if (!ready.api) return mockAi.startHeroPicture(body);
+  try {
+    const { data } = await apiStartHeroPicture(
+      sessionToken(ready.session),
+      {
+        slide_id: Number(body.slideId),
+        shape: body.shape,
+        ...(body.imageId !== undefined ? { image_id: Number(body.imageId) } : {}),
+        ...(body.customPrompt !== undefined
+          ? { custom_prompt: body.customPrompt }
+          : { template_id: Number(body.templateId) }),
+      },
+      ready.data.idempotencyKey,
+    );
+    return { ok: true, data: mapSceneJob(data) };
+  } catch (error) {
+    return toActionResult(error, {
+      image_id: "imageId",
+      template_id: "templateId",
+      custom_prompt: "customPrompt",
+    });
+  }
+}
+
+/**
+ * «Shu rasmni ishlatish»: `POST scenes/jobs/{id}/hero/` makes a finished picture the slide's draft
+ * picture of its shape (the website keeps the live copy until it is published). Answers the slide as
+ * the server has it now.
+ */
+export async function applyHeroPicture(
+  jobId: string,
+  slideId: string,
+  idempotencyKey: string,
+  csrf: string,
+): Promise<Result> {
+  const schema = z.object({
+    jobId: jobIdSchema,
+    slideId: idSchema,
+    idempotencyKey: await keySchema(),
+  });
+  const ready = await prologue(csrf, schema, { jobId, slideId, idempotencyKey });
+  if (ready.failure) return ready.failure;
+  const { data: body, m } = ready;
+  if (!ready.api) return mockAi.applyHeroPicture(body.jobId);
+  if (!idSchema.safeParse(body.jobId).success) {
+    return { ok: false, error: m.invalidForm, code: "not_found" };
+  }
+  return apiMutation("applyHeroPicture", async () => {
+    const token = sessionToken(ready.session);
+    try {
+      await apiUseHeroPicture(token, body.jobId, body.idempotencyKey);
+      updateTag(shopTags.home);
+      return slideResult((await apiGetHeroSlide(token, body.slideId)).data, m.unexpected);
     } catch (error) {
       return toActionResult(error);
     }

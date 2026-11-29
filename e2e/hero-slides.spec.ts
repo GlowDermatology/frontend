@@ -3,6 +3,7 @@ import { deflateSync } from "node:zlib";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { BACKEND_DIR, setAssistantEnabled, setScenesEnabled } from "./backend-shell";
 import { toast, watchPage } from "./helpers";
 
 /**
@@ -85,12 +86,16 @@ async function openList(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Karusel slaydlari" })).toBeVisible();
 }
 
-/** «Yangi slayd» for the first product matching `term`; the editor opens. Returns the slide's id. */
+/** «Yangi slayd» for the first product named like `term`; the editor opens. Returns the slide's id. */
 async function createSlide(page: Page, term: string): Promise<string> {
   await page.getByRole("button", { name: "Yangi slayd" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Yangi slayd" });
   await dialog.getByRole("combobox", { name: "Mahsulot qidirish" }).fill(term);
-  await dialog.getByRole("option").first().click();
+  // The list is filtered a moment after typing: wait for a row that matches.
+  await dialog
+    .getByRole("option", { name: new RegExp(term, "i") })
+    .first()
+    .click();
   await dialog.getByRole("radio", { name: /^Klinik/ }).check({ force: true });
   expect(await axeViolations(page, '[role="dialog"]')).toEqual([]);
   await dialog.getByRole("button", { name: "Yaratish va tahrirlash" }).click();
@@ -135,6 +140,23 @@ async function cleanUp(page: Page) {
 
 test.afterEach(async ({ page }) => {
   await cleanUp(page);
+});
+
+/* The AI specs need the assistant and the AI scenes switched on: through the backend's own settings
+   rows, put back as they were afterwards. Without the shell they run only if both are on already. */
+let assistantWas: boolean | null = null;
+let scenesWere: { enabled: boolean; aiEnabled: boolean } | null = null;
+
+test.beforeAll(() => {
+  if (!BACKEND_DIR) return;
+  assistantWas = setAssistantEnabled(true);
+  scenesWere = setScenesEnabled({ enabled: true, aiEnabled: true });
+});
+
+test.afterAll(() => {
+  if (!BACKEND_DIR) return;
+  if (assistantWas !== null) setAssistantEnabled(assistantWas);
+  if (scenesWere) setScenesEnabled(scenesWere);
 });
 
 test("a slide from draft to the landing and back: picture, headline, preview, publish, discard", async ({
@@ -330,4 +352,161 @@ test("publishing an unfinished draft is refused under the picture and the headli
   const leave = page.getByRole("alertdialog", { name: "Saqlanmagan o‘zgarishlar bor" });
   await leave.getByRole("button", { name: "Saqlamasdan yopish" }).click();
   await expect(dialog).toBeHidden();
+});
+
+test("AI writes the texts: review, apply into the form, save", async ({ page }) => {
+  test.setTimeout(180_000);
+  const watch = watchPage(page);
+  await openList(page);
+  await page.evaluate(() => sessionStorage.clear());
+  // A product with the description the AI writes from.
+  await createSlide(page, "Gialuron");
+  const dialog = editor(page);
+  const start = dialog.locator("[data-ai-text-start]");
+  test.skip(
+    (await start.getAttribute("aria-disabled")) === "true",
+    "the AI assistant is switched off and there is no backend shell to switch it on",
+  );
+  // A text the person wrote is never pre-selected for overwriting.
+  await dialog.getByLabel("Kichik matn (O‘zbekcha)").fill("O‘zim yozgan matn");
+  await start.click();
+  const review = page.getByRole("dialog", { name: "AI taklif qilgan matnlar" });
+  await expect(review).toBeVisible({ timeout: 60_000 });
+  const key = (name: string) => review.locator(`[data-ai-key="${name}"]`);
+  await expect(key("hero.uz.headline").locator("[data-ai-suggested]")).toContainText(
+    "[fake] hero.uz.headline",
+  );
+  await expect(key("hero.uz.headline").getByRole("checkbox")).toBeChecked();
+  await expect(key("hero.ru.benefit1").getByRole("checkbox")).toBeChecked();
+  await expect(key("hero.uz.subtitle").getByRole("checkbox")).not.toBeChecked();
+  await expect(key("hero.uz.subtitle")).toContainText("Maydon to‘ldirilgan");
+  await expect(key("hero.icon.1")).toContainText("Uchqunlar");
+  expect(await axeViolations(page, "[data-ai-text-review]")).toEqual([]);
+
+  // One part written again: the rest of the review stays.
+  await key("hero.en.badge")
+    .getByRole("button", { name: /qayta yozish$/ })
+    .click();
+  await expect(review.locator("[data-ai-text-review]")).toHaveAttribute(
+    "data-ai-text-review",
+    "ready",
+    { timeout: 60_000 },
+  );
+  await expect(key("hero.uz.headline").getByRole("checkbox")).toBeChecked();
+
+  // Leave one suggestion out, apply the rest: the form has them, the slide not yet.
+  await key("hero.uz.badge").getByRole("checkbox").uncheck();
+  await review.getByRole("button", { name: "Qo‘llash" }).click();
+  await expect(review).toBeHidden();
+  await expect(toast(page, /taklif formaga qo‘yildi/)).toBeVisible();
+  await expect(dialog.getByLabel("Sarlavha (O‘zbekcha)")).toHaveValue("[fake] hero.uz.headline");
+  await expect(dialog.getByLabel("Kichik matn (O‘zbekcha)")).toHaveValue("O‘zim yozgan matn");
+  await expect(dialog.getByLabel("Belgi (O‘zbekcha)")).toHaveValue("");
+  await expect(dialog.locator("[data-benefit]")).toHaveCount(3);
+  await expect(dialog.getByLabel("1-afzallik matni (O‘zbekcha)")).toHaveValue(
+    "[fake] hero.uz.benefit1",
+  );
+  await expect(
+    dialog.locator('[data-benefit="0"]').getByRole("radio", { name: "Uchqunlar" }),
+  ).toBeChecked();
+  await dialog.getByRole("radio", { name: "Ruscha" }).check({ force: true });
+  await expect(dialog.getByLabel("Sarlavha (Ruscha)")).toHaveValue("[fake] hero.ru.headline");
+  await expect(preview(page).locator(".gd-hero-headline")).toHaveText("[fake] hero.uz.headline");
+  await expect(dialog.getByText("Saqlanmagan o‘zgarishlar", { exact: true })).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Saqlash" }).click();
+  await expect(toast(page, "Qoralama saqlandi")).toBeVisible({ timeout: 20_000 });
+  await expect(dialog.getByText("Saqlanmagan o‘zgarishlar", { exact: true })).toHaveCount(0);
+  await expect(dialog.getByLabel("Sarlavha (Ruscha)")).toHaveValue("[fake] hero.ru.headline");
+  await dialog.getByRole("button", { name: "Yopish" }).click();
+  await expect(dialog).toBeHidden();
+  watch.assertClean();
+});
+
+test("AI makes the desktop picture: choose, review at 5:4, use it as the draft picture", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const watch = watchPage(page);
+  await openList(page);
+  await page.evaluate(() => sessionStorage.clear());
+  // A studio-like photo (the product whole on a plain background), which the local backend's
+  // offline segmenter can cut out; a photo cut by its edge is refused, as it would be live.
+  await createSlide(page, "Retinolli");
+  const dialog = editor(page);
+  const picture = dialog.locator('[data-picture="desktop"]');
+  const open = picture.locator('[data-picture-generate="desktop"]');
+  test.skip(
+    (await open.getAttribute("aria-disabled")) === "true",
+    "AI scenes are switched off and there is no backend shell to switch them on",
+  );
+  await expect(picture.locator("[data-picture-current]")).toHaveCount(0);
+
+  // An unsaved layout must be saved first: the picture is composed for the saved one.
+  await dialog.getByRole("radio", { name: /^Markazda/ }).check({ force: true });
+  await expect(open).toHaveAttribute("aria-disabled", "true");
+  await dialog.getByRole("button", { name: "Saqlash" }).click();
+  await expect(toast(page, "Qoralama saqlandi")).toBeVisible({ timeout: 20_000 });
+  await expect(open).not.toHaveAttribute("aria-disabled", "true");
+
+  await open.click();
+  const generator = page.getByRole("dialog", { name: "5:4 rasmni AI bilan yaratish" });
+  const view = generator.locator("[data-hero-picture-view]");
+  await expect(view).toHaveAttribute("data-hero-picture-view", "idle");
+  await expect(generator.locator("[data-layout-note]")).toContainText("«Markazda»");
+  // The product's photos, the main one chosen.
+  const photos = generator.getByRole("radiogroup", { name: "Mahsulot rasmi" }).getByRole("radio");
+  await expect(photos.first()).toHaveAttribute("aria-checked", "true");
+  const create = generator.getByRole("button", { name: "Yaratish" });
+  await expect(create).toHaveAttribute("aria-disabled", "true"); // no scene yet
+  await generator
+    .locator('[role="radio"][data-template]:not([data-template="custom"])')
+    .first()
+    .click();
+  expect(await axeViolations(page, "[data-hero-picture-view]")).toEqual([]);
+  await create.click();
+
+  // The job outlives the dialog: closed while it runs, the field says when the picture is ready.
+  await expect(view).not.toHaveAttribute("data-hero-picture-view", "idle");
+  await page.keyboard.press("Escape");
+  await expect(generator).toBeHidden();
+  await expect(picture.locator("[data-picture-ai]")).toHaveAttribute("data-picture-ai", "review", {
+    timeout: 120_000,
+  });
+  await expect(picture).toContainText("AI rasm tayyor");
+  // …and the editor opened again resumes it (the job id is kept for this slide and shape).
+  await dialog.getByRole("button", { name: "Yopish" }).click();
+  await expect(dialog).toBeHidden();
+  await page
+    .locator("tr[data-slide]")
+    .last()
+    .getByRole("button", { name: /— tahrirlash$/ })
+    .click();
+  await expect(dialog).toBeVisible();
+  await expect(picture.locator("[data-picture-ai]")).toHaveAttribute("data-picture-ai", "review", {
+    timeout: 30_000,
+  });
+  await open.click();
+  await expect(view).toHaveAttribute("data-hero-picture-view", "review", { timeout: 30_000 });
+  const result = generator.locator('[data-hero-picture-result="desktop"]');
+  const box = (await result.boundingBox())!;
+  expect(box.width / box.height).toBeCloseTo(5 / 4, 1);
+  const natural = await result.locator("img").evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    return img.naturalWidth / img.naturalHeight;
+  });
+  expect(natural).toBeCloseTo(5 / 4, 1);
+  await expect(generator).toContainText("asl piksellar");
+  expect(await axeViolations(page, "[data-hero-picture-view]")).toEqual([]);
+
+  await generator.getByRole("button", { name: "Shu rasmni ishlatish" }).click();
+  await expect(toast(page, "AI rasm qoralamaga qo‘yildi")).toBeVisible({ timeout: 30_000 });
+  await expect(generator).toBeHidden();
+  await expect(picture.locator("[data-picture-current]")).toBeVisible();
+  await expect(preview(page).locator(".gd-hero-picture img")).toBeVisible();
+  // Still a draft: nothing reached the website.
+  await expect(dialog.locator("[data-slide-status]")).toHaveAttribute("data-slide-status", "draft");
+  await dialog.getByRole("button", { name: "Yopish" }).click();
+  await expect(dialog).toBeHidden();
+  watch.assertClean();
 });

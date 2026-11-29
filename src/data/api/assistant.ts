@@ -8,6 +8,8 @@ import type {
   ApiAssistantJobCreate,
   ApiAssistantStart,
   ApiAssistantStatus,
+  ApiHeroTextCreate,
+  ApiHeroTextStart,
 } from "./types";
 
 /**
@@ -47,4 +49,17 @@ export function apiAcceptAssistantJob(token: string, id: string, body: ApiAssist
     `${BASE}/assistant/jobs/${encodeURIComponent(id)}/accept/`,
     { method: "POST", body, token },
   );
+}
+
+/**
+ * A hero slide's texts (§2.22): 202 a new job (mode `hero`), 200 the hero job still running for the
+ * slide's product. Polled and accepted like every assistant job; it writes nothing.
+ */
+export function apiStartHeroText(token: string, body: ApiHeroTextCreate, idempotencyKey: string) {
+  return apiFetch<ApiHeroTextStart>(`${BASE}/assistant/hero-text/`, {
+    method: "POST",
+    body,
+    token,
+    idempotencyKey,
+  });
 }

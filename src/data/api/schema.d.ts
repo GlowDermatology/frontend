@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: b138210a0c83ee88ef6f70a2c879f1c3a9a4550a
- * Generated: 2026-11-29T09:17:13.058Z (openapi-typescript)
+ * Commit: 561f87100b99c88647a5eec1a3ce419b5b20673f
+ * Generated: 2026-11-29T10:18:51.600Z (openapi-typescript)
  */
 
 export interface paths {
@@ -120,6 +120,23 @@ export interface paths {
         get: operations["admin_appointments_range"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/assistant/hero-text/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Write a hero slide's texts (§2.22) with AI from its product's own data: `headline`, `subtitle`, `badge`, `benefit1`-`benefit3` (`parts`) in the chosen `languages` and one icon per benefit (keys `hero.<lang>.<field>`, `hero.icon.<n>`). 202 a new job (mode `hero`), 200 the one still running for that product. Poll `assistant/jobs/{id}/`; the suggestions are taken into the slide's unsaved form and recorded with `assistant/jobs/{id}/accept/` (the slide is never written by the job). The assistant's own limits and checks apply. 409 `assistant_busy` while another AI job runs for the product, `hero_text_no_facts` when the product has no description, ingredients or directions to write from, `assistant_disabled`, `assistant_not_configured`, `budget_exceeded`. */
+        post: operations["admin_assistant_hero_text_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1762,6 +1779,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/scenes/hero-pictures/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Make a hero slide's picture with AI (§2.22; scenes and AI scenes must be on): the slide's product, from one of its photos (`image_id`, or the main one), in a scene from an AI `template_id` or a `custom_prompt`, composed for the slide's current layout. `shape` `desktop` is 5:4, `mobile` 4:5. The product is never redrawn: its own pixels are pasted back, and the picture has no text in it. 202 a new scene job (kind `hero`), 200 the one still being made for that slide and shape. Poll `scenes/jobs/{id}/`; refusals as the job's `error.code`: `banner_product_photo_unusable`, `scene_source_changed`, `scene_custom_refused`, `scene_product_drift`, `scene_result_rejected`, `hero_slide_unavailable`. 400 `image_id` when the product has no such photo. */
+        post: operations["admin_hero_pictures_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/scenes/jobs/{id}/": {
         parameters: {
             query?: never;
@@ -1822,6 +1856,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["admin_scene_jobs_discard_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/scenes/jobs/{id}/hero/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Use a finished hero picture (kind `hero`, waiting for review): it becomes the slide's draft picture of its shape, stored like an upload. The website keeps showing the live copy until `hero-slides/{id}/publish/`. 409 `scene_job_not_ready` once used, discarded or expired. */
+        post: operations["admin_scene_jobs_hero_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4291,6 +4342,7 @@ export interface components {
              *     * `languages` - languages
              *     * `improve` - improve
              *     * `photos` - photos
+             *     * `hero` - hero
              *     * `test` - test
              * @default fill_missing
              */
@@ -4310,7 +4362,7 @@ export interface components {
         AssistantJobOutcomeEnum: "pending" | "applied" | "partial" | "discarded";
         AssistantJobResult: {
             suggestions: components["schemas"]["AssistantSuggestion"][];
-            /** @description Job-level notes by `code`: `rejected` {key, reason} (reason `too_long`, `unsupported_number`, `unsupported_spf`, `empty`, `pos_label`), `skipped` {key, reason} (the model could not write the key truthfully; short English reason), `unchanged` {key} (the suggestion equals the current value), `dropped` {count}, `extracted` {brand, volume} (photos). */
+            /** @description Job-level notes by `code`: `rejected` {key, reason} (reason `too_long`, `unsupported_number`, `unsupported_spf`, `empty`, `pos_label`, `unknown_icon`), `skipped` {key, reason} (the model could not write the key truthfully; short English reason), `unchanged` {key} (it equals the current value), `dropped` {count}, `extracted` {brand, volume} (photos). */
             warnings: {
                 [key: string]: unknown;
             }[];
@@ -4320,10 +4372,11 @@ export interface components {
          *     * `languages` - languages
          *     * `improve` - improve
          *     * `photos` - photos
+         *     * `hero` - hero
          *     * `test` - test
          * @enum {string}
          */
-        AssistantModeEnum: "fill_missing" | "languages" | "improve" | "photos" | "test";
+        AssistantModeEnum: "fill_missing" | "languages" | "improve" | "photos" | "hero" | "test";
         AssistantStart: {
             job: components["schemas"]["AssistantJob"] | null;
             nothing_to_fill: boolean;
@@ -5925,11 +5978,24 @@ export interface components {
             subtitle: components["schemas"]["HeroTexts120"];
             tone: components["schemas"]["ToneEnum"];
         };
+        HeroPictureCreateRequest: {
+            /** @description The scene in staff's own words, any language, instead of `template_id`. */
+            custom_prompt?: string;
+            /** @description A photo of the slide's product; omitted = main. */
+            image_id?: number | null;
+            shape: components["schemas"]["ShapeEnum"];
+            slide_id: number;
+            /** @description An AI template (required unless `custom_prompt`). */
+            template_id?: number | null;
+        };
         /** @description The form of ``PUT hero-slides/{id}/picture/`` (multipart); the view reads the file part ``image``. */
         HeroPictureRequest: {
             /** @description [x, y, width, height], shares of the photo; omitted = middle. */
             crop?: number[];
             shape: components["schemas"]["ShapeEnum"];
+        };
+        HeroPictureUseResponse: {
+            job: components["schemas"]["SceneJob"];
         };
         HeroSlide: {
             /** Format: date-time */
@@ -6002,6 +6068,18 @@ export interface components {
          * @enum {string}
          */
         HeroSlideStatusEnum: "draft" | "published" | "archived";
+        /** @description ``POST assistant/hero-text/``: the texts of a hero slide (§2.22), for its product. */
+        HeroTextCreateRequest: {
+            /** @description The form's current values by key (`hero.<lang>.<field>`, `hero.icon.<n>`): each suggestion's `current`; a suggestion equal to it is reported as `unchanged`. */
+            current?: {
+                [key: string]: string;
+            };
+            /** @description Languages to write; omitted or empty = all three. */
+            languages?: components["schemas"]["ContentLanguageEnum"][];
+            /** @description What to write (again); omitted or empty = everything. A benefit brings its icon. */
+            parts?: components["schemas"]["PartsEnum"][];
+            slide_id: number;
+        };
         HeroTexts24: {
             en?: string;
             ru?: string;
@@ -6041,6 +6119,9 @@ export interface components {
             en?: string;
             ru?: string;
             uz?: string;
+        };
+        HeroTextStart: {
+            job: components["schemas"]["AssistantJob"];
         };
         Home: {
             /** @description The active cashback policy; null = none. */
@@ -7290,6 +7371,16 @@ export interface components {
             page_size: number;
             results: components["schemas"]["StaffListItem"][];
         };
+        /**
+         * @description * `headline` - headline
+         *     * `subtitle` - subtitle
+         *     * `badge` - badge
+         *     * `benefit1` - benefit1
+         *     * `benefit2` - benefit2
+         *     * `benefit3` - benefit3
+         * @enum {string}
+         */
+        PartsEnum: "headline" | "subtitle" | "badge" | "benefit1" | "benefit2" | "benefit3";
         /** @description ``POST auth/password-token/check/`` (200): whose link it is, for the set-password page. */
         PasswordTokenInfo: {
             /** @description The account's e-mail, masked (`a***@glowderma.uz`). */
@@ -8280,6 +8371,21 @@ export interface components {
             /** @description [x, y, w, h] 0-1 (1:1). */
             square: number[];
         };
+        SceneHero: {
+            /** @description The product photo it was made from. */
+            image_id: number | null;
+            /**
+             * @description The layout the picture is composed for.
+             *
+             *     * `editorial_left` - editorial_left
+             *     * `editorial_right` - editorial_right
+             *     * `spotlight` - spotlight
+             *     * `clinical` - clinical
+             */
+            layout: components["schemas"]["LayoutEnum"];
+            shape: components["schemas"]["ShapeEnum"];
+            slide_id: number | null;
+        };
         /** @description The poller-compatible scene job: ``state`` / ``error`` like ``Job`` (§2.14) and the candidate. */
         SceneJob: {
             accepted_image_id: number | null;
@@ -8292,6 +8398,7 @@ export interface components {
             expires_at: string | null;
             /** Format: date-time */
             finished_at: string | null;
+            readonly hero: components["schemas"]["SceneHero"] | null;
             id: number;
             kind: components["schemas"]["SceneJobKindEnum"];
             outcome: components["schemas"]["SceneJobOutcomeEnum"];
@@ -8326,9 +8433,10 @@ export interface components {
          *     * `preview` - preview
          *     * `banner` - banner
          *     * `template` - template
+         *     * `hero` - hero
          * @enum {string}
          */
-        SceneJobKindEnum: "studio" | "ai_scene" | "fit" | "preview" | "banner" | "template";
+        SceneJobKindEnum: "studio" | "ai_scene" | "fit" | "preview" | "banner" | "template" | "hero";
         /**
          * @description * `pending` - pending
          *     * `accepted` - accepted
@@ -9945,6 +10053,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppointmentRange"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_assistant_hero_text_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeroTextCreateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroTextStart"];
+                };
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroTextStart"];
                 };
             };
             400: {
@@ -18720,6 +18915,93 @@ export interface operations {
             };
         };
     };
+    admin_hero_pictures_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeroPictureCreateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneJob"];
+                };
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneJob"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     admin_scene_jobs_retrieve: {
         parameters: {
             query?: never;
@@ -18976,6 +19258,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SceneJob"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_scene_jobs_hero_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroPictureUseResponse"];
                 };
             };
             400: {

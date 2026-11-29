@@ -17,18 +17,22 @@ import {
 import { getAvailability, getClinics, getFeedPage, getHome } from "@/data/shop/live";
 import { requestNow } from "@/data/now";
 import { toPin } from "@/domain/geo-pin";
+import { spotlightSlide } from "@/domain/hero";
 import {
   specialistLocations,
   type ShopBanner,
+  type ShopProductCard,
   type ShopSettings,
   type ShopSpecialist,
 } from "@/domain/shop";
 import {
+  SPOTLIGHT_MAX,
   earliestSlot,
   type ShopAvailability,
   type ShopClinic,
   type ShopHome as ShopHomeData,
   type ShopNextSlot,
+  type SpotlightReason,
 } from "@/domain/shop-live";
 import { serverEnv } from "@/lib/env.server";
 import { addDays, createFormatter, formatPrice, toLocalIsoDate } from "@/lib/format";
@@ -42,6 +46,7 @@ import { CategoryCard } from "../components/category-card";
 import { Container, Eyebrow, textLink } from "../components/layout-primitives";
 import { SpecialistPortrait } from "../components/specialist-card";
 import { getShopDictionary, type ShopDictionary } from "../content";
+import { localizeVolume } from "../content/volume";
 import { curated } from "../home/curated";
 import { DiscoverFeed } from "../home/discover-feed";
 import {
@@ -53,7 +58,7 @@ import {
   type CashbackRates,
 } from "../home/live-card";
 import { RailTabs } from "../home/rail-tabs";
-import { Showcase, ShowcaseSkeleton, type ShowcaseFrame } from "../home/showcase";
+import { HeroShowcase, HeroShowcaseSkeleton } from "../home/hero/hero";
 import { Ticker, tickerItems } from "../home/ticker";
 import { shopHref, shopPath } from "../routing/routes";
 import { JsonLd } from "../seo/json-ld-script";
@@ -64,7 +69,7 @@ import { settle } from "./settle";
 
 /**
  * The live storefront home (api mode), top to bottom: ticker (above the
- * sticky header), hero with the live showcase, the live strip, categories,
+ * sticky header), hero with the carousel, the live strip, categories,
  * product rails, banners, specialists with their next free slots, cashback,
  * clinics and the «Kashf eting» feed. Every section is its own async Server
  * Component in Suspense with a skeleton of its size, reads its own cached
@@ -239,7 +244,7 @@ function HeroIntro({
   const copy = homeCopy[locale].hero;
   const catalog = shopPath(locale, { kind: "catalog" });
   return (
-    <div className="flex min-w-0 flex-[1_1_420px] flex-col justify-center gap-6 py-2">
+    <div className="flex min-w-0 flex-col justify-center gap-6 py-2">
       <h1
         id="hero-title"
         className="m-0 font-serif text-[clamp(44px,5.7vw,86px)] leading-[0.98] font-semibold tracking-[-0.015em] text-balance text-ink"
@@ -310,6 +315,10 @@ function HeroIntro({
   );
 }
 
+/** The hero's two columns: one column up to 72rem, then the headline beside the carousel. */
+const heroGrid =
+  "grid items-center gap-[clamp(24px,3.6vw,56px)] nav:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]";
+
 async function Hero({ locale }: { locale: Locale }) {
   const [home, settings, categories] = await Promise.all([
     readHome(locale),
@@ -317,22 +326,29 @@ async function Hero({ locale }: { locale: Locale }) {
     settle(getCategories(locale), [], "categories"),
   ]);
   const online = salesOn(home, settings);
-  let frames: ShowcaseFrame[] = home ? [...home.spotlight] : [];
+  let frames: Array<{ reason: SpotlightReason | null; product: ShopProductCard }> = home
+    ? [...home.spotlight]
+    : [];
   if (frames.length === 0) {
-    // No `home/` yet (or no spotlight): the featured selection, without a reason chip.
+    // No `home/` yet (or no spotlight): the featured selection, without a reason badge.
     const featured = await settle(getFeaturedProducts(locale, 6), [], "featured products");
     frames = featured.map((product) => ({ reason: product.promo ? "promo" : null, product }));
   }
+  const labels = {
+    reasons: homeCopy[locale].stage.reasons,
+    volume: (volume: string) => localizeVolume(volume, locale),
+  };
+  const slides = frames.slice(0, SPOTLIGHT_MAX).map((frame) => spotlightSlide(frame, labels));
   const chips = [...categories]
     .filter((category) => category.productCount > 0)
     .sort((a, b) => b.productCount - a.productCount)
     .slice(0, 5);
   return (
-    <Container className="flex flex-wrap items-stretch gap-[clamp(24px,3.6vw,56px)]">
+    <Container className={heroGrid}>
       <HeroIntro locale={locale} chips={chips} />
-      <Showcase
+      <HeroShowcase
         locale={locale}
-        frames={frames}
+        slides={slides}
         onlineSalesEnabled={online}
         cashback={rates(home)}
       />
@@ -342,9 +358,9 @@ async function Hero({ locale }: { locale: Locale }) {
 
 function HeroSkeleton({ locale }: { locale: Locale }) {
   return (
-    <Container className="flex flex-wrap items-stretch gap-[clamp(24px,3.6vw,56px)]">
+    <Container className={heroGrid}>
       <HeroIntro locale={locale} chips={[]} />
-      <ShowcaseSkeleton />
+      <HeroShowcaseSkeleton />
     </Container>
   );
 }

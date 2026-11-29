@@ -577,277 +577,562 @@ html:has([data-auth-layout]) {
 }
 
 /*
- * Storefront home showcase (features/shop/home/showcase.tsx): the spotlight frames share one
- * keyframe set per frame count (2–8, `data-count`), each offset by 6 s (`--gd-spot-i`), so the
- * rotation needs no script: a frame fades in, holds for 6 s and fades out while the next one
- * fades in; `visibility` keeps hidden frames out of the tab order. Its progress tick fills during
- * the same window. Hover, keyboard focus and the pause button (`data-paused`) stop it; under
- * reduced motion only the first frame shows; below 600 px the frames are a scroll-snap row.
+ * Storefront hero carousel (features/shop/home/hero): one slide at a time, cross-faded.
+ *
+ * A slide is three layers. The picture (`.gd-hero-media`) has no text in it. The veil (`.gd-hero-veil`)
+ * is a gradient in the slide's tone, as strong as `--gd-hero-overlay` (0–1), on the side the layout puts
+ * the text. The content (`.gd-hero-content`) is HTML. `data-layout` and `data-tone` come from an allowlist
+ * (domain/hero.ts); nothing else styles a slide.
+ *
+ * Shapes. From 600 px a slide is a frame of a fixed shape that the 5:4 picture fills: 3:2 while the hero is
+ * one column, 5:4 beside the headline (from 72rem). The 3:2 frame cuts 8 % off the top and the bottom, so a
+ * picture keeps its product inside the middle. Below 600 px the picture is a 4:5 frame on top (the phone
+ * composition, or the 5:4 picture cropped around its product) and the content follows it, starting over
+ * the picture's faded foot.
  */
-.gd-spot-tick {
-  transform: scaleX(0);
+.gd-hero-slide {
+  --gd-hero-base: #1c1611;
+  --gd-hero-veil-rgb: 28 22 17;
+  --gd-hero-ink: #fbf5ea;
+  --gd-hero-ink-soft: rgb(251 245 234 / 0.82);
+  --gd-hero-line: rgb(251 245 234 / 0.28);
+  --gd-hero-accent: #e6c598;
+  --gd-hero-on-accent: #241a10;
+  --gd-hero-overlay: 0.7;
+  /* The storefront's own action button (add to cart), in the slide's colours. */
+  --gd-home-action: var(--gd-hero-accent);
+  --gd-home-action-ink: var(--gd-hero-on-accent);
+  --gd-home-action-accent: var(--gd-hero-on-accent);
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--gd-hero-base);
+  color: var(--gd-hero-ink);
+  container-type: inline-size;
+}
+.gd-hero-slide[data-tone="ivory"] {
+  --gd-hero-base: #f4ede2;
+  --gd-hero-veil-rgb: 247 241 231;
+  --gd-hero-ink: #2a2118;
+  --gd-hero-ink-soft: rgb(42 33 24 / 0.8);
+  --gd-hero-line: rgb(42 33 24 / 0.26);
+  --gd-hero-accent: #2a2118;
+  --gd-hero-on-accent: #fbf5ea;
+}
+
+.gd-hero-media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  flex: none;
+  overflow: hidden;
+}
+/* The product's own photo (no promotional picture): a champagne backdrop under it. */
+.gd-hero-slide[data-media="product"] .gd-hero-media {
+  background: radial-gradient(
+    120% 100% at 76% 34%,
+    #d2ba99 0%,
+    #a3886a 40%,
+    #4d3d2f 76%,
+    #1c1611 100%
+  );
+}
+.gd-hero-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gd-hero-ambient {
+  display: none;
+}
+.gd-hero-photo {
+  position: absolute;
+  inset: 0;
+}
+
+.gd-hero-veil {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  aspect-ratio: 4 / 5;
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    rgb(var(--gd-hero-veil-rgb)) 0%,
+    rgb(var(--gd-hero-veil-rgb) / 0.86) 16%,
+    rgb(var(--gd-hero-veil-rgb) / 0.32) 36%,
+    rgb(var(--gd-hero-veil-rgb) / 0) 54%
+  );
+}
+
+.gd-hero-content {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: -22%;
+  padding: 0 20px 20px;
+}
+.gd-hero-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
+  display: inline-flex;
+  min-height: 28px;
+  max-width: calc(100% - 140px);
+  align-items: center;
+  border: 1px solid var(--gd-hero-line);
+  border-radius: 999px;
+  background: rgb(var(--gd-hero-veil-rgb) / 0.42);
+  padding: 3px 14px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+.gd-hero-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.gd-hero-brand {
+  font-family: var(--font-serif);
+  font-size: clamp(16px, 4.6cqw, 22px);
+  line-height: 1.15;
+  color: var(--gd-hero-ink-soft);
+}
+.gd-hero-headline {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 8.6cqw, 40px);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.gd-hero-headline a {
+  color: inherit;
+  text-decoration: none;
+}
+.gd-hero-headline a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.14em;
+}
+.gd-hero-subtitle {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--gd-hero-ink-soft);
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.gd-hero-benefits {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gd-hero-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--gd-hero-ink-soft);
+}
+.gd-hero-benefits li:nth-child(n + 3) {
+  display: none;
+}
+.gd-hero-benefit-icon {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--gd-hero-line);
+  border-radius: 999px;
+  color: var(--gd-hero-ink);
+}
+.gd-hero-buy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.gd-hero-price {
+  font-size: clamp(24px, 6.8cqw, 30px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.gd-hero-old-price {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--gd-hero-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.gd-hero-note {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--gd-hero-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.gd-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.gd-hero-details {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--gd-hero-line);
+  border-radius: 999px;
+  padding: 8px 20px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--gd-hero-ink);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.gd-hero-details:hover {
+  border-color: var(--gd-hero-ink);
+}
+.gd-hero-details[data-primary] {
+  border-color: transparent;
+  background: var(--gd-hero-accent);
+  color: var(--gd-hero-on-accent);
+}
+/* «Added to the cart» opens above the button, so the slide keeps its height. */
+.gd-hero-cart {
+  position: relative;
+}
+.gd-hero-cart [role="status"]:not(.sr-only) {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  width: max(100%, 264px);
+  color: var(--gd-ink);
+}
+
+@media (min-width: 37.5rem) {
+  .gd-hero-slide {
+    display: block;
+    aspect-ratio: 3 / 2;
+    container-type: size;
+  }
+  .gd-hero-media {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+  }
+  .gd-hero-ambient {
+    position: absolute;
+    inset: -14%;
+    display: block;
+    width: 128%;
+    height: 128%;
+    object-fit: cover;
+    opacity: 0.92;
+    filter: blur(44px) saturate(1.15) brightness(0.92);
+  }
+  /* The product's photo keeps its 4:5 shape on the picture's side and fades into the backdrop. */
+  .gd-hero-photo {
+    inset: 0 0 0 auto;
+    aspect-ratio: 4 / 5;
+    height: 100%;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+  }
+  .gd-hero-slide[data-layout="editorial_right"] .gd-hero-photo {
+    inset: 0 auto 0 0;
+    mask-image: linear-gradient(270deg, transparent 0%, #000 34%);
+  }
+  .gd-hero-slide[data-layout="spotlight"] .gd-hero-photo {
+    inset: 0;
+    margin-inline: auto;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  }
+  .gd-hero-veil {
+    inset: 0;
+    aspect-ratio: auto;
+    background: linear-gradient(
+      90deg,
+      rgb(var(--gd-hero-veil-rgb) / calc(0.96 * var(--gd-hero-overlay))) 0%,
+      rgb(var(--gd-hero-veil-rgb) / calc(0.8 * var(--gd-hero-overlay))) 30%,
+      rgb(var(--gd-hero-veil-rgb) / calc(0.34 * var(--gd-hero-overlay))) 52%,
+      rgb(var(--gd-hero-veil-rgb) / 0) 70%
+    );
+  }
+  .gd-hero-slide[data-layout="editorial_right"] .gd-hero-veil {
+    transform: scaleX(-1);
+  }
+  .gd-hero-slide[data-layout="spotlight"] .gd-hero-veil {
+    background: linear-gradient(
+      0deg,
+      rgb(var(--gd-hero-veil-rgb) / calc(0.96 * var(--gd-hero-overlay))) 0%,
+      rgb(var(--gd-hero-veil-rgb) / calc(0.7 * var(--gd-hero-overlay))) 24%,
+      rgb(var(--gd-hero-veil-rgb) / 0) 52%
+    );
+  }
+  .gd-hero-content {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 57%;
+    gap: clamp(8px, 2.4cqh, 16px);
+    margin-top: 0;
+    padding: clamp(60px, 13cqh, 78px) 0 clamp(20px, 5cqh, 32px) clamp(22px, 5cqw, 40px);
+  }
+  .gd-hero-slide[data-layout="editorial_right"] .gd-hero-content {
+    inset: 0 0 0 auto;
+    padding-inline: 0 clamp(22px, 5cqw, 40px);
+  }
+  .gd-hero-badge {
+    top: clamp(18px, 4cqh, 24px);
+    left: clamp(22px, 5cqw, 40px);
+    max-width: 44%;
+    font-size: 14px;
+  }
+  .gd-hero-slide[data-layout="editorial_right"] .gd-hero-badge {
+    left: calc(43% + 0px);
+  }
+  .gd-hero-copy {
+    gap: clamp(6px, 1.6cqh, 12px);
+    margin-block: auto;
+  }
+  .gd-hero-brand {
+    font-size: clamp(16px, 3.1cqw, 23px);
+  }
+  .gd-hero-headline {
+    font-size: clamp(30px, 6.7cqw, 54px);
+  }
+  .gd-hero-subtitle {
+    max-width: 22em;
+    font-size: clamp(14px, 2.5cqw, 18px);
+    line-height: 1.38;
+  }
+  .gd-hero-benefits {
+    display: none;
+    gap: clamp(8px, 1.8cqh, 14px);
+    margin-top: clamp(4px, 1.4cqh, 12px);
+  }
+  .gd-hero-benefits li {
+    max-width: 17em;
+    font-size: clamp(13px, 2.15cqw, 15px);
+  }
+  .gd-hero-buy {
+    margin-top: 0;
+  }
+  .gd-hero-price {
+    font-size: clamp(22px, 4.3cqw, 31px);
+  }
+  @container (min-height: 440px) {
+    .gd-hero-benefits {
+      display: flex;
+    }
+  }
+  @container (min-height: 520px) {
+    .gd-hero-benefits li:nth-child(n + 3) {
+      display: flex;
+    }
+  }
+  /* Spotlight: the product in the middle, a short line of text and the price along the foot. */
+  .gd-hero-slide[data-layout="spotlight"] .gd-hero-content {
+    inset: auto 0 0 0;
+    width: auto;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 0 clamp(22px, 5cqw, 40px) clamp(20px, 5cqh, 32px);
+  }
+  .gd-hero-slide[data-layout="spotlight"] .gd-hero-copy {
+    margin-block: 0;
+    max-width: 54%;
+  }
+  .gd-hero-slide[data-layout="spotlight"] .gd-hero-headline {
+    font-size: clamp(26px, 5.2cqw, 42px);
+  }
+  .gd-hero-slide[data-layout="spotlight"] .gd-hero-subtitle {
+    -webkit-line-clamp: 1;
+  }
+  .gd-hero-slide[data-layout="spotlight"] .gd-hero-benefits {
+    display: none;
+  }
+  .gd-hero-slide[data-layout="spotlight"] .gd-hero-buy {
+    flex: none;
+    align-items: flex-end;
+    text-align: right;
+  }
+  .gd-hero-slide[data-layout="spotlight"] .gd-hero-actions {
+    justify-content: flex-end;
+  }
+}
+@media (min-width: 72rem) {
+  .gd-hero-slide {
+    aspect-ratio: 5 / 4;
+  }
+}
+/* Below 600 px a 5:4 picture is cropped to 4:5 around its product. */
+@media (max-width: 37.4375rem) {
+  .gd-hero-slide[data-layout="editorial_left"] .gd-hero-picture[data-crop] img {
+    object-position: 88% 50%;
+  }
+  .gd-hero-slide[data-layout="editorial_right"] .gd-hero-picture[data-crop] img {
+    object-position: 12% 50%;
+  }
+  .gd-hero-slide[data-layout="clinical"] .gd-hero-picture[data-crop] img {
+    object-position: 88% 50%;
+  }
+}
+
+/* Clinical: the same composition as «editorial left», set in the sans face with a ruled brand line. */
+.gd-hero-slide[data-layout="clinical"] .gd-hero-headline {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.06;
+}
+.gd-hero-slide[data-layout="clinical"] .gd-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.gd-hero-slide[data-layout="clinical"] .gd-hero-brand::before {
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  content: "";
+}
+.gd-hero-slide[data-layout="clinical"] .gd-hero-benefit-icon {
+  border-radius: 10px;
 }
 @media (min-width: 37.5rem) {
-  .gd-spot[data-count] .gd-spot-frame:not(:first-child) {
-    opacity: 0;
-    visibility: hidden;
+  .gd-hero-slide[data-layout="clinical"] .gd-hero-headline {
+    font-size: clamp(26px, 5.4cqw, 44px);
   }
 }
-@media (min-width: 37.5rem) and (prefers-reduced-motion: no-preference) {
-  .gd-spot[data-count] .gd-spot-frame,
-  .gd-spot[data-count] .gd-spot-tick {
-    animation-duration: calc(var(--gd-spot-n) * 6s);
-    /* Shifted by the fade, so the first frame is fully shown at load (it is the LCP). */
-    animation-delay: calc(var(--gd-spot-i) * 6s - 0.7s);
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-    animation-fill-mode: both;
+
+/* The carousel around the slides. */
+.gd-hero-item {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.7s ease,
+    visibility 0s linear 0.7s;
+}
+.gd-hero-item[data-active] {
+  z-index: 1;
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.7s ease;
+}
+.gd-hero {
+  --gd-hero-chrome: #fbf5ea;
+  --gd-hero-chrome-fill: rgb(28 22 17 / 0.4);
+  --gd-hero-chrome-line: rgb(251 245 234 / 0.32);
+}
+.gd-hero[data-tone="ivory"] {
+  --gd-hero-chrome: #2a2118;
+  --gd-hero-chrome-fill: rgb(255 255 255 / 0.55);
+  --gd-hero-chrome-line: rgb(42 33 24 / 0.28);
+}
+.gd-hero-meta {
+  border: 1px solid var(--gd-hero-chrome-line);
+  background: var(--gd-hero-chrome-fill);
+  color: var(--gd-hero-chrome);
+  backdrop-filter: blur(8px);
+}
+.gd-hero-pause {
+  color: var(--gd-hero-chrome);
+}
+.gd-hero-pause:hover {
+  background: var(--gd-hero-chrome-line);
+}
+.gd-hero-arrow {
+  border: 1px solid var(--gd-line);
+  background: var(--gd-surface-raised);
+  color: var(--gd-ink);
+  box-shadow: var(--gd-shadow-sm);
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.gd-hero-arrow:hover {
+  border-color: var(--gd-gold);
+  color: var(--gd-gold-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gd-hero[data-autoplay] .gd-hero-progress {
+    animation: gd-hero-progress var(--gd-hero-interval, 7s) linear both;
   }
-  .gd-spot[data-count="2"] .gd-spot-frame {
-    animation-name: gd-spot-2;
-  }
-  .gd-spot[data-count="2"] .gd-spot-tick {
-    animation-name: gd-spot-tick-2;
-  }
-  .gd-spot[data-count="3"] .gd-spot-frame {
-    animation-name: gd-spot-3;
-  }
-  .gd-spot[data-count="3"] .gd-spot-tick {
-    animation-name: gd-spot-tick-3;
-  }
-  .gd-spot[data-count="4"] .gd-spot-frame {
-    animation-name: gd-spot-4;
-  }
-  .gd-spot[data-count="4"] .gd-spot-tick {
-    animation-name: gd-spot-tick-4;
-  }
-  .gd-spot[data-count="5"] .gd-spot-frame {
-    animation-name: gd-spot-5;
-  }
-  .gd-spot[data-count="5"] .gd-spot-tick {
-    animation-name: gd-spot-tick-5;
-  }
-  .gd-spot[data-count="6"] .gd-spot-frame {
-    animation-name: gd-spot-6;
-  }
-  .gd-spot[data-count="6"] .gd-spot-tick {
-    animation-name: gd-spot-tick-6;
-  }
-  .gd-spot[data-count="7"] .gd-spot-frame {
-    animation-name: gd-spot-7;
-  }
-  .gd-spot[data-count="7"] .gd-spot-tick {
-    animation-name: gd-spot-tick-7;
-  }
-  .gd-spot[data-count="8"] .gd-spot-frame {
-    animation-name: gd-spot-8;
-  }
-  .gd-spot[data-count="8"] .gd-spot-tick {
-    animation-name: gd-spot-tick-8;
-  }
-  .gd-spot:hover .gd-spot-frame,
-  .gd-spot:hover .gd-spot-tick,
-  .gd-spot:focus-within .gd-spot-frame,
-  .gd-spot:focus-within .gd-spot-tick,
-  .gd-spot[data-paused] .gd-spot-frame,
-  .gd-spot[data-paused] .gd-spot-tick {
+  .gd-hero[data-paused] .gd-hero-progress,
+  .gd-hero:has(:focus-visible) .gd-hero-progress {
     animation-play-state: paused;
   }
-}
-@keyframes gd-spot-2 {
-  0% {
-    opacity: 0;
-    visibility: hidden;
+  @media (hover: hover) {
+    .gd-hero:has(.gd-hero-stage:hover) .gd-hero-progress {
+      animation-play-state: paused;
+    }
   }
-  5.833%,
-  50% {
-    opacity: 1;
-    visibility: visible;
+  .gd-hero[data-moved] .gd-hero-item[data-active] .gd-hero-copy,
+  .gd-hero[data-moved] .gd-hero-item[data-active] .gd-hero-buy {
+    animation: gd-hero-rise 0.6s var(--ease-soft) both;
   }
-  55.833%,
-  100% {
-    opacity: 0;
-    visibility: hidden;
+  .gd-hero[data-moved] .gd-hero-item[data-active] .gd-hero-buy {
+    animation-delay: 0.08s;
   }
 }
-@keyframes gd-spot-tick-2 {
-  0% {
+@media (prefers-reduced-motion: reduce) {
+  .gd-hero-item,
+  .gd-hero-item[data-active] {
+    transition: none;
+  }
+}
+@keyframes gd-hero-progress {
+  from {
     transform: scaleX(0);
   }
-  50% {
+  to {
     transform: scaleX(1);
   }
-  50.01%,
-  100% {
-    transform: scaleX(0);
-  }
 }
-@keyframes gd-spot-3 {
-  0% {
+@keyframes gd-hero-rise {
+  from {
     opacity: 0;
-    visibility: hidden;
+    transform: translateY(10px);
   }
-  3.889%,
-  33.333% {
+  to {
     opacity: 1;
-    visibility: visible;
-  }
-  37.222%,
-  100% {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes gd-spot-tick-3 {
-  0% {
-    transform: scaleX(0);
-  }
-  33.333% {
-    transform: scaleX(1);
-  }
-  33.343%,
-  100% {
-    transform: scaleX(0);
-  }
-}
-@keyframes gd-spot-4 {
-  0% {
-    opacity: 0;
-    visibility: hidden;
-  }
-  2.917%,
-  25% {
-    opacity: 1;
-    visibility: visible;
-  }
-  27.917%,
-  100% {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes gd-spot-tick-4 {
-  0% {
-    transform: scaleX(0);
-  }
-  25% {
-    transform: scaleX(1);
-  }
-  25.01%,
-  100% {
-    transform: scaleX(0);
-  }
-}
-@keyframes gd-spot-5 {
-  0% {
-    opacity: 0;
-    visibility: hidden;
-  }
-  2.333%,
-  20% {
-    opacity: 1;
-    visibility: visible;
-  }
-  22.333%,
-  100% {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes gd-spot-tick-5 {
-  0% {
-    transform: scaleX(0);
-  }
-  20% {
-    transform: scaleX(1);
-  }
-  20.01%,
-  100% {
-    transform: scaleX(0);
-  }
-}
-@keyframes gd-spot-6 {
-  0% {
-    opacity: 0;
-    visibility: hidden;
-  }
-  1.944%,
-  16.667% {
-    opacity: 1;
-    visibility: visible;
-  }
-  18.611%,
-  100% {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes gd-spot-tick-6 {
-  0% {
-    transform: scaleX(0);
-  }
-  16.667% {
-    transform: scaleX(1);
-  }
-  16.677%,
-  100% {
-    transform: scaleX(0);
-  }
-}
-@keyframes gd-spot-7 {
-  0% {
-    opacity: 0;
-    visibility: hidden;
-  }
-  1.667%,
-  14.286% {
-    opacity: 1;
-    visibility: visible;
-  }
-  15.952%,
-  100% {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes gd-spot-tick-7 {
-  0% {
-    transform: scaleX(0);
-  }
-  14.286% {
-    transform: scaleX(1);
-  }
-  14.296%,
-  100% {
-    transform: scaleX(0);
-  }
-}
-@keyframes gd-spot-8 {
-  0% {
-    opacity: 0;
-    visibility: hidden;
-  }
-  1.458%,
-  12.5% {
-    opacity: 1;
-    visibility: visible;
-  }
-  13.958%,
-  100% {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-@keyframes gd-spot-tick-8 {
-  0% {
-    transform: scaleX(0);
-  }
-  12.5% {
-    transform: scaleX(1);
-  }
-  12.51%,
-  100% {
-    transform: scaleX(0);
+    transform: none;
   }
 }
 

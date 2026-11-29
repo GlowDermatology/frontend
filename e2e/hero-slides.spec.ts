@@ -410,14 +410,14 @@ test("AI writes the texts: review, apply into the form, save", async ({ page }) 
     dialog.locator('[data-benefit="0"]').getByRole("radio", { name: "Uchqunlar" }),
   ).toBeChecked();
   await dialog.getByRole("radio", { name: "Ruscha" }).check({ force: true });
-  await expect(dialog.getByLabel("Sarlavha (Ruscha)")).toHaveValue("[fake] hero.ru.headline");
+  await expect(dialog.getByLabel("Sarlavha (Ruscha)")).toHaveValue("[тест] hero.ru.headline");
   await expect(preview(page).locator(".gd-hero-headline")).toHaveText("[fake] hero.uz.headline");
   await expect(dialog.getByText("Saqlanmagan o‘zgarishlar", { exact: true })).toBeVisible();
 
   await dialog.getByRole("button", { name: "Saqlash" }).click();
   await expect(toast(page, "Qoralama saqlandi")).toBeVisible({ timeout: 20_000 });
   await expect(dialog.getByText("Saqlanmagan o‘zgarishlar", { exact: true })).toHaveCount(0);
-  await expect(dialog.getByLabel("Sarlavha (Ruscha)")).toHaveValue("[fake] hero.ru.headline");
+  await expect(dialog.getByLabel("Sarlavha (Ruscha)")).toHaveValue("[тест] hero.ru.headline");
   await dialog.getByRole("button", { name: "Yopish" }).click();
   await expect(dialog).toBeHidden();
   watch.assertClean();

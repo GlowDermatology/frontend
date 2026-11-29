@@ -32,6 +32,8 @@ export function heroNoteText(t: HeroSlidesCopy["ai"]["text"]["notes"], note: Ass
   if (note.reason === "unsupported_number") return t.unsupportedNumber;
   if (note.reason === "unsupported_spf") return t.unsupportedSpf;
   if (note.reason === "unknown_icon") return t.unknownIcon;
+  if (note.reason === "wrong_language") return t.wrongLanguage;
+  if (note.reason === "duplicate") return t.duplicate;
   return t.rejected;
 }
 

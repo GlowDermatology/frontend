@@ -125,7 +125,7 @@ test("«Fill empty fields» fills several fields and «Undo all» restores them"
   await openEditor(page);
   await runMenu(page, "Bo‘sh maydonlarni to‘ldirish");
   const banner = page.locator('[data-assistant-banner="filled"]');
-  await expect(banner).toContainText("ta maydonni to‘ldirdi");
+  await expect(banner).toContainText("ta maydonga matn yozdi");
   await expect(page.locator(SHORT)).not.toHaveValue("");
   await banner.getByRole("button", { name: "Hammasini bekor qilish" }).click();
   await expect(page.locator(SHORT)).toHaveValue("");

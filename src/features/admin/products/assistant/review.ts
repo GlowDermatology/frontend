@@ -132,6 +132,8 @@ export function problemText(t: AssistantCopyT, problem: KeyProblem): string {
       if (problem.reason === "pos_label") return t.reasons.posLabel;
       if (problem.reason === "too_long") return t.reasons.tooLong;
       if (problem.reason === "empty") return t.reasons.empty;
+      if (problem.reason === "wrong_language") return t.reasons.wrongLanguage;
+      if (problem.reason === "duplicate") return t.reasons.duplicate;
       return t.reasons.factAdded;
   }
 }

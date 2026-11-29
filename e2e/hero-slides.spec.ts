@@ -228,7 +228,7 @@ test("a slide from draft to the landing and back: picture, headline, preview, pu
         .locator("html")
         .evaluate((node) => node.clientWidth),
     )
-    .toBe(696);
+    .toBe(806);
   expect(await axeViolations(page, '[role="dialog"]')).toEqual([]);
 
   // The window is the slide's own: it is saved with the draft and applies at once.

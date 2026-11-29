@@ -21,7 +21,7 @@ import { cn } from "@/lib/cn";
  * The hero carousel: one slide at a time, cross-faded. The slides are rendered on the server and passed
  * as children; this component only decides which one shows.
  *
- * - Arrows, dots (each a button), ← / → on the keyboard and a swipe on touch screens.
+ * - Arrows beside the counter on the picture, dots (each a button) under it, ← / → on the keyboard and a swipe on touch screens.
  * - It moves on by itself: the active dot fills for `INTERVAL` and its `animationend` shows the next
  *   slide, so there is no timer to keep in step. The fill is paused in CSS while the pointer is over the
  *   stage, while a control has keyboard focus and after «pause» (WCAG 2.2.2); under reduced motion it
@@ -68,21 +68,16 @@ function Arrow({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={cn(
-        // Beside the dots up to 72rem; from there on the stage's edges, at its middle.
-        "gd-hero-arrow flex size-9 shrink-0 items-center justify-center rounded-full",
-        "nav:absolute nav:top-[calc((100%-36px)/2)] nav:z-[4] nav:size-11 nav:-translate-y-1/2",
-        side === "previous" ? "nav:-left-[22px]" : "nav:-right-[22px]",
-      )}
+      className="gd-hero-step flex size-7 items-center justify-center rounded-full"
     >
       <svg
         aria-hidden="true"
-        width="18"
-        height="18"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -206,10 +201,13 @@ export function HeroCarousel({
         </MediaContext.Provider>
 
         {animated ? (
-          <div className="gd-hero-meta absolute top-3.5 right-3.5 z-[4] flex items-center gap-2 rounded-full py-1 pr-1 pl-3 motion-reduce:pr-3 sm:top-[18px] sm:right-[18px]">
-            <span className="text-caption font-bold tracking-[0.1em] tabular-nums">
+          // One quiet control on the picture: ‹ 01 / 04 › and pause. Nothing hangs outside the frame.
+          <div className="gd-hero-meta absolute top-3.5 right-3.5 z-[4] flex items-center gap-0.5 rounded-full p-1 sm:top-[18px] sm:right-[18px]">
+            <Arrow side="previous" label={labels.previous} onClick={() => go(index - 1)} />
+            <span className="min-w-[52px] text-center text-caption font-bold tracking-[0.1em] tabular-nums">
               {labels.counters[index]}
             </span>
+            <Arrow side="next" label={labels.next} onClick={() => go(index + 1)} />
             <button
               type="button"
               aria-pressed={paused}
@@ -237,8 +235,7 @@ export function HeroCarousel({
       </div>
 
       {animated ? (
-        <div className="mt-3 flex h-9 items-center justify-center gap-2 nav:h-6 nav:gap-0">
-          <Arrow side="previous" label={labels.previous} onClick={() => go(index - 1)} />
+        <div className="mt-3 flex h-6 items-center justify-center">
           <div className="flex items-center">
             {slides.map((_, position) => {
               const active = position === index;
@@ -269,7 +266,6 @@ export function HeroCarousel({
               );
             })}
           </div>
-          <Arrow side="next" label={labels.next} onClick={() => go(index + 1)} />
         </div>
       ) : null}
     </section>

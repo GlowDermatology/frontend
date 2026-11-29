@@ -244,24 +244,27 @@ function HeroIntro({
   const copy = homeCopy[locale].hero;
   const catalog = shopPath(locale, { kind: "catalog" });
   return (
-    <div className="flex min-w-0 flex-col justify-center gap-6 py-2">
+    // In one column the carousel comes right after the headline and the lead (`order`), so it is not
+    // pushed under the search and the buttons; beside the carousel this is one column of its own.
+    <div className="contents nav:flex nav:min-w-0 nav:flex-col nav:gap-5 nav:pt-1">
       <h1
         id="hero-title"
-        className="m-0 font-serif text-[clamp(44px,5.7vw,86px)] leading-[0.98] font-semibold tracking-[-0.015em] text-balance text-ink"
+        // Three or four lines beside the carousel in every language (the column is two fifths wide).
+        className="m-0 font-serif text-[clamp(38px,4.15vw,62px)] leading-[1.02] font-semibold tracking-[-0.018em] text-balance text-ink"
       >
         {copy.titleStart}
         <br />
         {copy.titleMiddle}{" "}
         <em className="font-medium text-gold-ink italic">{copy.titleEmphasis}</em>
       </h1>
-      <p className="m-0 max-w-[520px] text-[17px] leading-[27px] text-pretty text-ink-muted">
+      <p className="m-0 -mt-2 max-w-[520px] text-[16px] leading-[25px] text-pretty text-ink-muted nav:mt-0">
         {copy.lead}
       </p>
       <form
         role="search"
         action={catalog}
         method="get"
-        className="flex max-w-[560px] items-center gap-2 rounded-[16px] border border-line-strong bg-surface-raised py-1.5 pr-1.5 pl-[18px] shadow-sm focus-within:border-gold"
+        className="order-4 flex max-w-[560px] items-center gap-2 rounded-[16px] border border-line-strong bg-surface-raised py-1.5 pr-1.5 pl-[18px] shadow-sm focus-within:border-gold"
       >
         <Icon name="search" size={20} className="shrink-0 text-ink-muted" />
         <label htmlFor="hero-search" className="sr-only">
@@ -285,7 +288,7 @@ function HeroIntro({
         </button>
       </form>
       {chips.length ? (
-        <div className="-mt-2 flex flex-wrap items-center gap-2">
+        <div className="order-5 -mt-3 flex flex-wrap items-center gap-2 nav:-mt-2">
           <span className="mr-1 text-caption font-semibold text-ink-muted">{copy.chipsLabel}</span>
           {chips.map((chip) => (
             <Link
@@ -298,7 +301,7 @@ function HeroIntro({
           ))}
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="order-6 flex flex-wrap items-center gap-3">
         <Link href={catalog} className={homeActionStyles()}>
           {copy.catalog}
           <Icon name="arrow-right" size={18} className={homeActionAccent} />
@@ -315,9 +318,12 @@ function HeroIntro({
   );
 }
 
-/** The hero's two columns: one column up to 72rem, then the headline beside the carousel. */
+/**
+ * The hero's two columns: one column up to 72rem, then the introduction (two fifths) beside the carousel
+ * (three fifths), both starting at the same top edge so the carousel is in the first screen.
+ */
 const heroGrid =
-  "grid items-center gap-[clamp(24px,3.6vw,56px)] nav:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] nav:[--gd-hero-aspect:5/4]";
+  "grid grid-cols-[minmax(0,1fr)] items-start gap-[clamp(24px,3vw,48px)] nav:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]";
 
 async function Hero({ locale }: { locale: Locale }) {
   const [home, settings, categories] = await Promise.all([
@@ -350,12 +356,14 @@ async function Hero({ locale }: { locale: Locale }) {
   return (
     <Container className={heroGrid}>
       <HeroIntro locale={locale} chips={chips} />
-      <HeroShowcase
-        locale={locale}
-        slides={slides}
-        onlineSalesEnabled={online}
-        cashback={rates(home)}
-      />
+      <div className="order-3 min-w-0 nav:order-none">
+        <HeroShowcase
+          locale={locale}
+          slides={slides}
+          onlineSalesEnabled={online}
+          cashback={rates(home)}
+        />
+      </div>
     </Container>
   );
 }
@@ -364,7 +372,9 @@ function HeroSkeleton({ locale }: { locale: Locale }) {
   return (
     <Container className={heroGrid}>
       <HeroIntro locale={locale} chips={[]} />
-      <HeroShowcaseSkeleton />
+      <div className="order-3 min-w-0 nav:order-none">
+        <HeroShowcaseSkeleton />
+      </div>
     </Container>
   );
 }

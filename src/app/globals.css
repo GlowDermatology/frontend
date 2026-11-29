@@ -237,8 +237,8 @@ html[data-customer-web][data-theme="dark"] {
   --breakpoint-nav: 72rem;
 
   /* Storefront page width and product imagery ratio. */
-  /* 1280 px up to a 1600 px window, then 80 % of it up to 1536 px: a wide screen is used, not margined. */
-  --container-page: clamp(80rem, 80vw, 96rem);
+  /* The page column: the window minus its gutters, up to 1440 px. */
+  --container-page: 90rem;
   --container-prose: 44rem;
   --aspect-product: 4 / 5;
   --aspect-banner: 2 / 1;
@@ -585,9 +585,9 @@ html:has([data-auth-layout]) {
  * the text. The content (`.gd-hero-content`) is HTML. `data-layout` and `data-tone` come from an allowlist
  * (domain/hero.ts); nothing else styles a slide.
  *
- * Shapes. From 600 px a slide is a frame of a fixed shape that the 5:4 picture fills: 3:2 while the hero is
- * one column, 5:4 beside the headline (from 72rem). The 3:2 frame cuts 8 % off the top and the bottom, so a
- * picture keeps its product inside the middle. Below 600 px the picture is a 4:5 frame on top (the phone
+ * Shapes. From 600 px a slide is a 3:2 frame that the 5:4 picture fills, in one column and beside the
+ * headline alike. The frame cuts 8 % off the picture's top and bottom, so a picture keeps its product inside
+ * the middle. Below 600 px the picture is a 4:5 frame on top (the phone
  * composition, or the 5:4 picture cropped around its product) and the content follows it, starting over
  * the picture's faded foot.
  */
@@ -1068,24 +1068,13 @@ html:has([data-auth-layout]) {
   color: var(--gd-hero-chrome);
   backdrop-filter: blur(8px);
 }
-.gd-hero-pause {
+.gd-hero-pause,
+.gd-hero-step {
   color: var(--gd-hero-chrome);
 }
-.gd-hero-pause:hover {
+.gd-hero-pause:hover,
+.gd-hero-step:hover {
   background: var(--gd-hero-chrome-line);
-}
-.gd-hero-arrow {
-  border: 1px solid var(--gd-line);
-  background: var(--gd-surface-raised);
-  color: var(--gd-ink);
-  box-shadow: var(--gd-shadow-sm);
-  transition:
-    border-color 0.15s,
-    color 0.15s;
-}
-.gd-hero-arrow:hover {
-  border-color: var(--gd-gold);
-  color: var(--gd-gold-ink);
 }
 @media (prefers-reduced-motion: no-preference) {
   .gd-hero[data-autoplay] .gd-hero-progress {

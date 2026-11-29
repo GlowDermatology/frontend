@@ -22,10 +22,9 @@ export interface HeroPhoto {
   ambient: string | null;
 }
 
-// From 100rem the page column grows with the window (`--container-page`), and the frame with it.
-const FRAME_SIZES = "(min-width: 100rem) 46vw, (min-width: 72rem) 720px, 100vw";
-const PHOTO_SIZES =
-  "(min-width: 100rem) 30vw, (min-width: 72rem) 460px, (min-width: 37.5rem) 56vw, 100vw";
+// Beside the introduction the frame is three fifths of the page column (at most 1440 px wide).
+const FRAME_SIZES = "(min-width: 90rem) 810px, (min-width: 72rem) 56vw, 100vw";
+const PHOTO_SIZES = "(min-width: 72rem) 460px, (min-width: 37.5rem) 56vw, 100vw";
 
 export function HeroMedia({
   index,

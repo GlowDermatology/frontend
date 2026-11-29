@@ -102,7 +102,7 @@ export function HeroShowcaseSkeleton() {
         <div className="gd-hero-media" />
       </div>
       {/* The dots' row, so the page does not jump when the slides arrive. */}
-      <div className="mt-3 h-9 nav:h-6" />
+      <div className="mt-3 h-6" />
     </div>
   );
 }

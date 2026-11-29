@@ -5,7 +5,7 @@ import { DropdownMenu } from "radix-ui";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { themeCopy } from "@/components/brand/copy";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { menuContentClass, menuItemClass, menuSeparatorClass } from "@/components/ui/menu";
 import { ThemeSegments, type ThemeLabels } from "@/components/ui/theme-control";
 import { cn } from "@/lib/cn";
@@ -25,7 +25,7 @@ import { LanguageMenuSub } from "./language-switcher";
  */
 
 const iconLink =
-  "relative inline-flex size-11 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-gold-soft data-[state=open]:bg-gold-soft";
+  "relative inline-flex size-11 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-gold-soft data-[state=open]:bg-gold-soft";
 
 const badgeClass =
   "absolute top-1 right-1 min-w-[18px] rounded-full bg-gold px-1 text-center text-[11px] leading-[18px] font-extrabold text-on-gold tabular-nums";
@@ -44,30 +44,34 @@ export function AccountLink({ locale }: { locale: Locale }) {
   const csrfRef = useRef<HTMLInputElement>(null);
   const signedIn = signedInHint && summary?.signedIn !== false;
 
-  const items: ReadonlyArray<{ kind: AccountSection; label: string }> = [
-    { kind: "orders", label: copy.nav.orders },
-    { kind: "appointments", label: copy.nav.appointments },
-    { kind: "cashback", label: copy.nav.cashback },
-    { kind: "account", label: copy.nav.account },
-    { kind: "sessions", label: copy.nav.sessions },
+  // Signed-in devices («sessions») are a security setting: they are reached from the account pages.
+  const items: ReadonlyArray<{ kind: AccountSection; label: string; icon: IconName }> = [
+    { kind: "orders", label: copy.nav.orders, icon: "receipt" },
+    { kind: "appointments", label: copy.nav.appointments, icon: "calendar" },
+    { kind: "cashback", label: copy.nav.cashback, icon: "coins" },
+    { kind: "account", label: copy.nav.account, icon: "sliders" },
   ];
+  const unread = signedIn && summary?.signedIn ? summary.unread : 0;
   const itemClass = menuItemClass;
   const separator = <DropdownMenu.Separator className={menuSeparatorClass} />;
-  const label = signedIn ? copy.header.menuLabel : copy.header.guestMenuLabel;
+  const menuLabel = signedIn ? copy.header.menuLabel : copy.header.guestMenuLabel;
+  // The trigger says when messages wait; opening the menu marks nothing as read.
+  const label = unread > 0 ? `${menuLabel}. ${copy.header.inboxUnread(unread)}` : menuLabel;
 
   return (
     <>
       <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger
           aria-label={label}
-          title={signedIn ? copy.header.signedIn : label}
+          title={signedIn ? copy.header.signedIn : menuLabel}
           className={iconLink}
         >
           <Icon name="user" size={22} />
-          {signedIn ? (
+          {unread > 0 ? (
             <span
               aria-hidden="true"
-              className="absolute right-2.5 bottom-2.5 size-2 rounded-full bg-gold ring-2 ring-surface"
+              data-unread-dot=""
+              className="absolute top-2 right-2 size-2.5 rounded-full bg-gold ring-2 ring-surface"
             />
           ) : null}
         </DropdownMenu.Trigger>
@@ -78,8 +82,8 @@ export function AccountLink({ locale }: { locale: Locale }) {
             align="end"
             sideOffset={8}
             collisionPadding={12}
-            aria-label={label}
-            className={cn(menuContentClass, "min-w-[264px]")}
+            aria-label={menuLabel}
+            className={cn(menuContentClass, "min-w-[280px]")}
           >
             {signedIn ? (
               <>
@@ -92,9 +96,30 @@ export function AccountLink({ locale }: { locale: Locale }) {
                   </span>
                 </DropdownMenu.Label>
                 {separator}
+                <DropdownMenu.Item asChild className={itemClass}>
+                  <Link
+                    href={shopPath(locale, { kind: "inbox" })}
+                    prefetch={false}
+                    aria-label={unread > 0 ? copy.header.inboxUnread(unread) : copy.header.inbox}
+                  >
+                    <Icon name="bell" size={18} className="text-ink-muted" />
+                    {copy.header.inbox}
+                    {unread > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="ml-auto min-w-[22px] rounded-full bg-gold px-1.5 text-center text-[12px] leading-[22px] font-extrabold text-on-gold tabular-nums"
+                      >
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    ) : null}
+                  </Link>
+                </DropdownMenu.Item>
                 {items.map((item) => (
                   <DropdownMenu.Item key={item.kind} asChild className={itemClass}>
-                    <Link href={shopPath(locale, { kind: item.kind })}>{item.label}</Link>
+                    <Link href={shopPath(locale, { kind: item.kind })}>
+                      <Icon name={item.icon} size={18} className="text-ink-muted" />
+                      {item.label}
+                    </Link>
                   </DropdownMenu.Item>
                 ))}
               </>
@@ -178,31 +203,6 @@ export function CartLink({ locale, label }: { locale: Locale; label: string }) {
   );
 }
 
-/** The inbox bell with its unread badge, for signed-in customers only. */
-export function InboxLink({ locale }: { locale: Locale }) {
-  const { summary } = useShopSession();
-  if (!summary?.signedIn) return null;
-  const copy = commonCopy[locale].header;
-  const unread = summary.unread;
-  const name = unread > 0 ? copy.inboxUnread(unread) : copy.inbox;
-  return (
-    <Link
-      href={shopPath(locale, { kind: "inbox" })}
-      prefetch={false}
-      aria-label={name}
-      title={copy.inbox}
-      className={iconLink}
-    >
-      <Icon name="bell" size={22} />
-      {unread > 0 ? (
-        <span aria-hidden="true" className={badgeClass}>
-          {unread > 99 ? "99+" : unread}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
 interface MenuProps {
   links: ReadonlyArray<{ href: string; label: string }>;
   openLabel: string;
@@ -248,7 +248,7 @@ export function ShopMenu({ links, openLabel, closeLabel, language, theme }: Menu
         aria-controls={panelId}
         aria-label={open ? closeLabel : openLabel}
         onClick={() => setOpen((value) => !value)}
-        className="flex size-11 items-center justify-center rounded-md border border-line text-ink transition-colors duration-150 hover:bg-gold-soft"
+        className="flex size-11 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-gold-soft aria-expanded:bg-gold-soft"
       >
         <Icon name={open ? "close" : "menu"} size={20} />
       </button>

@@ -23,7 +23,7 @@ interface ProductCardProps {
 
 /** 2 columns on phones, 3 from 600 px, 4 from 1152 px (the page is at most 1280 px wide). */
 export const PRODUCT_GRID_SIZES =
-  "(min-width: 100rem) 20vw, (min-width: 72rem) 300px, (min-width: 37.5rem) 31vw, 46vw";
+  "(min-width: 90rem) 340px, (min-width: 72rem) 24vw, (min-width: 37.5rem) 31vw, 46vw";
 
 /**
  * A product in a grid: the whole card is one link (photo, name, volume,

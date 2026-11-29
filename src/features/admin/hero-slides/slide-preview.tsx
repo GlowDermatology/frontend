@@ -23,15 +23,15 @@ import {
 
 /**
  * The devices the preview stands for. The frame is this wide in CSS pixels, so the storefront's own
- * viewport rules decide the slide's shape: 5:4 where the carousel stands beside the headline on a
- * computer (`--gd-hero-aspect`), 3:2 in one column on a tablet, and on a phone the page as it is at
- * 390 px (the picture on top, the content under it, the page's gutter around).
+ * viewport rules decide the slide's shape: 3:2 at the width it has beside the headline on a computer
+ * and in one column on a tablet, and on a phone the page as it is at 390 px (the picture on top, the
+ * content under it, the page's gutter around).
  */
 const DEVICES: Record<
   PreviewDevice,
   { width: number; height: number; aspect: string | null; gutter: boolean }
 > = {
-  desktop: { width: 696, height: Math.round((696 * 4) / 5), aspect: "5 / 4", gutter: false },
+  desktop: { width: 806, height: Math.round((806 * 2) / 3), aspect: null, gutter: false },
   tablet: { width: 760, height: Math.round((760 * 2) / 3), aspect: null, gutter: false },
   phone: { width: 390, height: 760, aspect: null, gutter: true },
 };

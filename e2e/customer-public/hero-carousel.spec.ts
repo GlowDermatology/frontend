@@ -117,10 +117,8 @@ test.describe("still (reduced motion)", () => {
       await open(page);
       const slide = active(page).locator(".gd-hero-slide");
       const box = (await slide.boundingBox())!;
-      if (width >= 1152)
-        expect(box.width / box.height).toBeCloseTo(5 / 4, 1); // beside the headline
-      else if (width >= 600)
-        expect(box.width / box.height).toBeCloseTo(3 / 2, 1); // one column
+      if (width >= 600)
+        expect(box.width / box.height).toBeCloseTo(3 / 2, 1); // one column and beside the headline
       else {
         const media = (await slide.locator(".gd-hero-media").boundingBox())!;
         expect(media.width / media.height).toBeCloseTo(4 / 5, 1); // the phone picture
@@ -136,7 +134,22 @@ test.describe("still (reduced motion)", () => {
       expect(fits).toBe(true);
       const section = (await hero(page).boundingBox())!;
       expect(section.x).toBeGreaterThanOrEqual(0);
-      expect(section.x + section.width).toBeLessThanOrEqual(width + 23); // the arrows hang 22 px out
+      expect(section.x + section.width).toBeLessThanOrEqual(width); // nothing hangs outside the frame
+      // The arrows are on the picture, beside the counter.
+      const stage = (await hero(page).locator(".gd-hero-stage").boundingBox())!;
+      for (const name of ["Предыдущий слайд", "Следующий слайд"]) {
+        const arrow = (await hero(page).getByRole("button", { name }).boundingBox())!;
+        expect(arrow.x).toBeGreaterThanOrEqual(stage.x);
+        expect(arrow.x + arrow.width).toBeLessThanOrEqual(stage.x + stage.width);
+      }
+      if (width >= 1152) {
+        // Beside the headline the carousel starts at the headline's top edge, and on a 768 px high
+        // screen its purchase actions are in the first view.
+        const title = (await page.locator("#hero-title").boundingBox())!;
+        expect(Math.abs(title.y - stage.y)).toBeLessThanOrEqual(12);
+        const actions = (await active(page).locator(".gd-hero-actions").boundingBox())!;
+        expect(actions.y + actions.height).toBeLessThanOrEqual(768);
+      }
     });
   }
 });

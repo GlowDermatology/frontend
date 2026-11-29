@@ -6,7 +6,8 @@ import type { ShopDictionary } from "../content";
 import { ProductImage } from "./product-image";
 import { ProductViewer, ViewerTrigger, type ViewerCopy, type ViewerPhoto } from "./product-viewer";
 
-const MAIN_SIZES = "(min-width: 72rem) 640px, (min-width: 37.5rem) 80vw, 100vw";
+const MAIN_SIZES =
+  "(min-width: 100rem) 40vw, (min-width: 72rem) 640px, (min-width: 37.5rem) 80vw, 100vw";
 
 /**
  * Product photos without client JavaScript: a scroll-snap track (swipe on

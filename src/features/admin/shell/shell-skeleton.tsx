@@ -22,49 +22,51 @@ export function ShellSkeleton({ workspace = "admin" }: { workspace?: Workspace }
   const items = admin ? NAV_ITEMS : SPECIALIST_NAV_ITEMS;
   return (
     <div aria-busy="true" className="flex min-h-dvh bg-surface text-ink">
-      <aside className="gd-aside sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r border-line bg-surface-raised lg:block">
-        <div className="flex h-full flex-col gap-5 px-3 py-5">
-          <div className="gd-brand">
-            <div className="gd-rail-fade flex items-baseline gap-2.5 overflow-hidden px-3 pt-1 pr-10 whitespace-nowrap">
-              <span className="font-serif text-title text-ink">Glow Derma</span>
-              {admin ? (
-                <span className="text-overline text-ink-muted uppercase">Admin</span>
-              ) : (
-                <Skeleton className="h-3 w-20 self-center rounded-sm" />
-              )}
-            </div>
-            <span
-              aria-hidden="true"
-              className="gd-brand-mono absolute top-1 left-0 w-[52px] text-center font-serif text-title text-ink"
-            ></span>
-            <Skeleton className="gd-brand-toggle size-9 rounded-md" />
-          </div>
-          <div aria-hidden="true" className="flex flex-col gap-0.5">
-            {items.map((item, index) => (
-              <div
-                key={item.section}
-                className="gd-nav-link flex h-10 items-center gap-3 overflow-hidden px-3"
-              >
-                <Skeleton className="size-5 shrink-0 rounded-sm" />
-                <Skeleton
-                  className={`gd-rail-fade h-3.5 shrink-0 rounded-sm ${ROW_WIDTHS[index % ROW_WIDTHS.length]}`}
-                />
+      <div className="gd-aside sticky top-0 z-30 hidden h-dvh shrink-0 lg:block">
+        <aside className="h-full overflow-hidden border-r border-line bg-surface-raised">
+          <div className="flex h-full flex-col gap-5 px-3 py-5">
+            <div className="gd-brand">
+              <div className="gd-rail-fade flex items-baseline gap-2.5 overflow-hidden px-3 pt-1 whitespace-nowrap">
+                <span className="font-serif text-title text-ink">Glow Derma</span>
+                {admin ? (
+                  <span className="text-body-sm text-ink-muted">Admin</span>
+                ) : (
+                  <Skeleton className="h-3 w-20 self-center rounded-sm" />
+                )}
               </div>
-            ))}
-          </div>
-          <div aria-hidden="true" className="mt-auto flex flex-col gap-3">
-            {admin && <Skeleton className="h-[62px] rounded-md" />}
-            <div className="flex items-center gap-2.5 px-1">
-              <Skeleton className="size-9 rounded-full" />
-              <span className="flex flex-1 flex-col gap-1.5">
-                <Skeleton className="h-3.5 w-24 rounded-sm" />
-                <Skeleton className="h-3 w-16 rounded-sm" />
-              </span>
-              <Skeleton className="size-11 rounded-md" />
+              <span
+                aria-hidden="true"
+                className="gd-brand-mono absolute top-1 left-0 w-[52px] text-center font-serif text-title text-ink"
+              ></span>
+            </div>
+            <div aria-hidden="true" className="flex flex-col gap-0.5">
+              {items.map((item, index) => (
+                <div
+                  key={item.section}
+                  className="gd-nav-link flex h-10 items-center gap-3 overflow-hidden px-3"
+                >
+                  <Skeleton className="size-5 shrink-0 rounded-sm" />
+                  <Skeleton
+                    className={`gd-rail-fade h-3.5 shrink-0 rounded-sm ${ROW_WIDTHS[index % ROW_WIDTHS.length]}`}
+                  />
+                </div>
+              ))}
+            </div>
+            <div aria-hidden="true" className="mt-auto flex flex-col gap-3">
+              {admin && <Skeleton className="h-[62px] rounded-md" />}
+              <div className="flex items-center gap-2.5 px-1">
+                <Skeleton className="size-9 rounded-full" />
+                <span className="flex flex-1 flex-col gap-1.5">
+                  <Skeleton className="h-3.5 w-24 rounded-sm" />
+                  <Skeleton className="h-3 w-16 rounded-sm" />
+                </span>
+                <Skeleton className="size-11 rounded-md" />
+              </div>
             </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+        <Skeleton className="absolute top-[38px] left-full size-8 -translate-x-1/2 -translate-y-1/2 rounded-full" />
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div

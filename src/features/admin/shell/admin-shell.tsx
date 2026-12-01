@@ -10,7 +10,7 @@ import { GlobalSearch } from "./global-search";
 import { IssuesAlert, IssuesAlertFallback } from "./issues-alert";
 import { MobileNav } from "./mobile-nav";
 import { SidebarContent } from "./sidebar";
-import { SIDEBAR_ID } from "./sidebar-toggle";
+import { SIDEBAR_ID, SidebarToggle } from "./sidebar-toggle";
 import { HeaderProfile, HeaderProfileFallback } from "./header-profile";
 
 /**
@@ -40,12 +40,16 @@ export async function AdminShell({
       >
         {t.skipToContent}
       </a>
-      <aside
-        id={SIDEBAR_ID}
-        className="gd-aside sticky top-0 hidden h-dvh shrink-0 overflow-x-hidden overflow-y-auto border-r border-line bg-surface-raised lg:block"
-      >
-        <SidebarContent workspace={workspace} rail />
-      </aside>
+      {/* The sticky frame is not clipped, so the edge toggle can straddle the aside's border. */}
+      <div className="gd-aside sticky top-0 z-30 hidden h-dvh shrink-0 lg:block">
+        <aside
+          id={SIDEBAR_ID}
+          className="h-full overflow-x-hidden overflow-y-auto border-r border-line bg-surface-raised"
+        >
+          <SidebarContent workspace={workspace} rail />
+        </aside>
+        <SidebarToggle />
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-3.5 sm:px-6">

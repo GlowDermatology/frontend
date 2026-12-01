@@ -6,17 +6,20 @@ import { buildCustomerHeaders, sanitizeUserAgent } from "./client";
 import {
   mapBanner,
   mapCategory,
+  mapFacets,
   mapProduct,
   mapProductCard,
   mapService,
   mapSettings,
   mapSpecialist,
+  mapSuggestions,
   segmentOf,
 } from "./mappers";
 import type {
   ApiCustomerBanner,
   ApiCustomerProductCard,
   ApiCustomerProductDetail,
+  ApiCustomerSuggest,
   ApiPublicSettings,
   ApiSpecialist,
 } from "./types";
@@ -428,5 +431,63 @@ describe("revalidation tags", () => {
     expect(parseRevalidationRequest({}).ok).toBe(false);
     expect(parseRevalidationRequest([]).ok).toBe(false);
     expect(parseRevalidationRequest({ tags: Array(101).fill("shop:banners") }).ok).toBe(false);
+  });
+});
+
+describe("mapSuggestions", () => {
+  it("maps rows, optimises only allowed hosts and cuts each list at its contract size", () => {
+    const api: ApiCustomerSuggest = {
+      products: Array.from({ length: 8 }, (_, index) => ({
+        id: index + 1,
+        slug: index === 0 ? "gialuron-serum" : "",
+        name: ` Serum ${index} `,
+        price: 185000.9,
+        main_image_thumbnail_url:
+          index === 0 ? "https://media.glowderma.uz/p/a_400.webp" : "https://evil.example/a.webp",
+        available: index === 1 ? 0 : 4,
+      })),
+      categories: [
+        { slug: "serums", name: "Serumlar" },
+        { slug: "Bad Slug", name: "x" },
+      ],
+      brands: [{ slug: "avene", name: "Avène" }],
+    };
+    const out = mapSuggestions(api, HOSTS);
+    expect(out.products).toHaveLength(6);
+    expect(out.products[0]).toEqual({
+      id: 1,
+      segment: "gialuron-serum",
+      name: "Serum 0",
+      price: 185000,
+      thumb: "https://media.glowderma.uz/p/a_400.webp",
+      available: 4,
+    });
+    expect(out.products[1]).toMatchObject({ segment: "2", thumb: null, available: 0 });
+    expect(out.categories).toEqual([{ slug: "serums", name: "Serumlar" }]);
+    expect(out.brands).toEqual([{ slug: "avene", name: "Avène" }]);
+  });
+});
+
+describe("mapFacets", () => {
+  it("maps the three facets and the price range", () => {
+    expect(
+      mapFacets({
+        brands: [{ slug: "avene", name: "Avène", count: 3 }],
+        skin_types: [{ slug: "oily", name: "Yog‘li", count: -1 }],
+        concerns: [{ slug: "", name: "x", count: 1 }],
+        price: { min: 10000.5, max: 90000 },
+      }),
+    ).toEqual({
+      brands: [{ slug: "avene", name: "Avène", count: 3 }],
+      skinTypes: [{ slug: "oily", name: "Yog‘li", count: 0 }],
+      concerns: [],
+      price: { min: 10000, max: 90000 },
+    });
+  });
+
+  it("answers no price range when the API sends none or a reversed one", () => {
+    const empty = { brands: [], skin_types: [], concerns: [] };
+    expect(mapFacets({ ...empty, price: null }).price).toBeNull();
+    expect(mapFacets({ ...empty, price: { min: 5, max: 1 } }).price).toBeNull();
   });
 });

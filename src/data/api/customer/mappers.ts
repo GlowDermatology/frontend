@@ -1,6 +1,9 @@
 import { isPaymentProvider } from "@/domain/order";
 import type {
+  CatalogFacets,
+  CatalogSuggestions,
   ContentLanguage,
+  FacetValue,
   ShopBanner,
   ShopBannerLink,
   ShopCategory,
@@ -17,6 +20,8 @@ import type {
 
 import { isAllowedMediaUrl } from "../media";
 import type {
+  ApiCustomerFacets,
+  ApiCustomerSuggest,
   ApiClinic,
   ApiCustomerBanner,
   ApiCustomerCategory,
@@ -360,4 +365,56 @@ export function mapSettings(api: ApiPublicSettings): ShopSettings {
 function httpsOrNull(value: unknown): string | null {
   const url = absoluteUrl(value);
   return url && url.startsWith("https://") ? url : null;
+}
+
+const SUGGEST_LIMITS = { products: 6, categories: 3, brands: 3 } as const;
+
+/** `catalog/suggest/` for the dropdown: each list cut at the contract's size, rows without a usable slug or name dropped. */
+export function mapSuggestions(
+  api: ApiCustomerSuggest,
+  mediaHosts: ReadonlyArray<string>,
+): CatalogSuggestions {
+  const names = (rows: ReadonlyArray<{ slug: string; name: string }> | undefined, max: number) =>
+    (rows ?? [])
+      .filter((row) => isUsableSlug(row.slug) && text(row.name))
+      .slice(0, max)
+      .map((row) => ({ slug: row.slug, name: text(row.name) }));
+  return {
+    products: (api.products ?? [])
+      .filter((row) => text(row.name))
+      .slice(0, SUGGEST_LIMITS.products)
+      .map((row) => ({
+        id: row.id,
+        segment: segmentOf(row.slug, row.id).segment,
+        name: text(row.name),
+        price: Math.max(0, Math.trunc(Number(row.price) || 0)),
+        thumb: optimizable(row.main_image_thumbnail_url, mediaHosts),
+        available: Math.max(0, Math.trunc(Number(row.available) || 0)),
+      })),
+    categories: names(api.categories, SUGGEST_LIMITS.categories),
+    brands: names(api.brands, SUGGEST_LIMITS.brands),
+  };
+}
+
+/** `catalog/facets/`: rows without a slug or name dropped, counts clamped to whole numbers ≥ 0, a degenerate price range dropped. */
+export function mapFacets(api: ApiCustomerFacets): CatalogFacets {
+  const values = (rows: ReadonlyArray<FacetValue> | undefined): FacetValue[] =>
+    (rows ?? [])
+      .filter((row) => isUsableSlug(row.slug) && text(row.name))
+      .map((row) => ({
+        slug: row.slug,
+        name: text(row.name),
+        count: Math.max(0, Math.trunc(Number(row.count) || 0)),
+      }));
+  const price = api.price;
+  const validPrice =
+    price && Number.isFinite(price.min) && Number.isFinite(price.max) && price.max >= price.min;
+  return {
+    brands: values(api.brands),
+    skinTypes: values(api.skin_types),
+    concerns: values(api.concerns),
+    price: validPrice
+      ? { min: Math.max(0, Math.trunc(price.min)), max: Math.max(0, Math.trunc(price.max)) }
+      : null,
+  };
 }

@@ -49,6 +49,8 @@ export type ApiCustomerCategory = Omit<Schemas["CustomerCategory"], Exclude<SeoK
     description?: string | null;
   };
 export type ApiCustomerCategoryList = { results: ApiCustomerCategory[] };
+export type ApiCustomerSuggest = Schemas["Suggest"];
+export type ApiCustomerFacets = Schemas["Facets"];
 export type ApiCustomerBanner = Schemas["CustomerBanner"];
 export type ApiCustomerBannerList = Schemas["CustomerBannerList"];
 export type ApiClinic = Schemas["Location"];

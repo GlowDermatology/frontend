@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { themeCopy } from "@/components/brand/copy";
 import { LocaleFlag } from "@/components/brand/locale-flag";
@@ -29,6 +29,7 @@ import { languageCopy } from "../settings/language-copy";
 import { runAction } from "../shared/action-client";
 import { readCsrfCookie } from "../shared/csrf";
 import { shellCopy } from "./copy";
+import { useNotificationUnread } from "./notification-unread";
 
 interface UserMenuProps {
   name: string;
@@ -39,7 +40,7 @@ interface UserMenuProps {
   csrf: string;
   notificationActivity?: string | null;
   staffId?: string;
-  /** The «Bildirishnomalar» row; the specialist workspace has no notifications page. */
+  /** Whether the avatar shows the unseen-notifications dot (the specialist workspace has no such page). */
   notifications?: boolean;
 }
 
@@ -64,32 +65,11 @@ export function UserMenu({
   const [saving, setSaving] = useState(false);
   const pathname = usePathname();
   const viewingNotifications = pathname === "/admin/notifications";
-  const storageKey = notifications && staffId ? `gd-admin-notification-activity:${staffId}` : null;
-  const [seenActivity, setSeenActivity] = useState<string>();
-  useEffect(() => {
-    if (!storageKey || !notificationActivity) return;
-    const sync = () => {
-      try {
-        setSeenActivity(localStorage.getItem(storageKey) ?? "");
-      } catch {
-        // Storage can be blocked. The menu still works without the badge.
-      }
-    };
-    try {
-      if (viewingNotifications) localStorage.setItem(storageKey, notificationActivity);
-    } catch {
-      // Storage is optional.
-    }
-    sync();
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, [storageKey, notificationActivity, viewingNotifications]);
-  const unread = Boolean(
-    storageKey &&
-    notificationActivity &&
-    seenActivity !== undefined &&
-    seenActivity !== notificationActivity &&
-    !viewingNotifications,
+  // The avatar keeps the dot (the sidebar row is out of sight while the mobile drawer is closed).
+  const unread = useNotificationUnread(
+    notifications ? staffId : undefined,
+    notificationActivity,
+    viewingNotifications,
   );
 
   const chooseLanguage = async (next: Locale) => {
@@ -146,12 +126,7 @@ export function UserMenu({
               ) : null}
             </DropdownMenu.Label>
             <DropdownMenu.Separator className={menuSeparatorClass} />
-            <UserMenuItems
-              notifications={notifications}
-              unread={unread}
-              onLanguage={(next) => void chooseLanguage(next)}
-              onSignOut={signOut}
-            />
+            <UserMenuItems onLanguage={(next) => void chooseLanguage(next)} onSignOut={signOut} />
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
@@ -165,17 +140,13 @@ export function UserMenu({
 
 /**
  * The profile menu's rows (inside its `DropdownMenu.Content`), in the admin language:
- * «Bildirishnomalar» (admin workspace only), «Sozlamalar»,
+ * «Sozlamalar» (Notifications live in the sidebar),
  * «Til · [flag] O‘zbekcha ›» (radio rows, a check on the current language), «Mavzu», «Chiqish».
  */
 export function UserMenuItems({
-  notifications = true,
-  unread = false,
   onLanguage,
   onSignOut,
 }: {
-  notifications?: boolean;
-  unread?: boolean;
   onLanguage: (locale: Locale) => void;
   onSignOut: () => void;
 }) {
@@ -186,19 +157,6 @@ export function UserMenuItems({
   const locale = useAdminLocale();
   return (
     <>
-      {notifications ? (
-        <DropdownMenu.Item asChild className={menuItemClass}>
-          <Link href="/admin/notifications" prefetch={false}>
-            <Icon name="bell" size={18} className="text-ink-muted" />
-            {copy.notifications}
-            {unread ? (
-              <span className="ml-auto size-2 rounded-full bg-danger-strong">
-                <span className="sr-only">{t.unreadNotifications}</span>
-              </span>
-            ) : null}
-          </Link>
-        </DropdownMenu.Item>
-      ) : null}
       <DropdownMenu.Item asChild className={menuItemClass}>
         <Link href="/admin/settings">
           <Icon name="sliders" size={18} className="text-ink-muted" />

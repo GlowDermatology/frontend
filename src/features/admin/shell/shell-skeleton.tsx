@@ -24,8 +24,8 @@ export function ShellSkeleton({ workspace = "admin" }: { workspace?: Workspace }
     <div aria-busy="true" className="flex min-h-dvh bg-surface text-ink">
       <aside className="gd-aside sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r border-line bg-surface-raised lg:block">
         <div className="flex h-full flex-col gap-5 px-3 py-5">
-          <div className="relative h-8 pt-1">
-            <div className="gd-rail-fade flex items-baseline gap-2.5 px-3 whitespace-nowrap">
+          <div className="gd-brand">
+            <div className="gd-rail-fade flex items-baseline gap-2.5 overflow-hidden px-3 pt-1 pr-10 whitespace-nowrap">
               <span className="font-serif text-title text-ink">Glow Derma</span>
               {admin ? (
                 <span className="text-overline text-ink-muted uppercase">Admin</span>
@@ -37,6 +37,7 @@ export function ShellSkeleton({ workspace = "admin" }: { workspace?: Workspace }
               aria-hidden="true"
               className="gd-brand-mono absolute top-1 left-0 w-[52px] text-center font-serif text-title text-ink"
             ></span>
+            <Skeleton className="gd-brand-toggle size-9 rounded-md" />
           </div>
           <div aria-hidden="true" className="flex flex-col gap-0.5">
             {items.map((item, index) => (
@@ -76,10 +77,7 @@ export function ShellSkeleton({ workspace = "admin" }: { workspace?: Workspace }
           {admin && <Skeleton className="size-11 rounded-md" />}
           <Skeleton className="size-11 rounded-md" />
         </div>
-        <div
-          aria-hidden="true"
-          className="flex w-full max-w-[1280px] flex-1 flex-col gap-6 p-4 sm:p-6"
-        >
+        <div aria-hidden="true" className="gd-main flex w-full flex-1 flex-col gap-6 p-4 sm:p-6">
           <div className="flex items-end justify-between gap-4">
             <div className="flex flex-col gap-2">
               <Skeleton className="h-4 w-40 rounded-sm" />

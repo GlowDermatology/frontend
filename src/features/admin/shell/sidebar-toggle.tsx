@@ -20,7 +20,7 @@ function toggleSidebar() {
 }
 
 /**
- * The button at the bottom of the desktop sidebar that collapses it to an icon rail and back, plus
+ * The button in the desktop sidebar's brand row (← while expanded, → on the rail) that collapses it to an icon rail and back, plus
  * the Ctrl/⌘+B shortcut (ignored while typing). It also keeps `<html data-sidebar>` in step with
  * the store when another tab changes it; the first paint is handled by the inline head script, so
  * nothing here runs before hydration.
@@ -51,16 +51,9 @@ export function SidebarToggle() {
         aria-expanded={!collapsed}
         aria-controls={SIDEBAR_ID}
         aria-label={label}
-        className="gd-nav-link flex h-10 w-full items-center gap-3 rounded-md px-3 text-left text-label font-semibold text-ink-muted transition-colors duration-150 hover:bg-gold-soft hover:text-ink"
+        className="gd-brand-toggle flex size-9 items-center justify-center rounded-md text-ink-muted hover:bg-gold-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-ink"
       >
-        <Icon
-          name={collapsed ? "sidebar-expand" : "sidebar-collapse"}
-          size={20}
-          className="shrink-0"
-        />
-        <span aria-hidden="true" className="gd-rail-fade min-w-0 flex-1 truncate">
-          {t.collapse}
-        </span>
+        <Icon name={collapsed ? "chevrons-right" : "chevrons-left"} size={20} />
       </button>
     </Tooltip>
   );

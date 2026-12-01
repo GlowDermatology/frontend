@@ -11,6 +11,16 @@ export const SIDEBAR_VERSION = 1;
 export const SIDEBAR_STATES = ["expanded", "collapsed"] as const;
 export type SidebarState = (typeof SIDEBAR_STATES)[number];
 
+/** The aside's width in px per state; `globals.css` (`--gd-aside-w`, `.gd-main`) mirrors it. */
+export const SIDEBAR_WIDTH: Record<SidebarState, number> = { expanded: 248, collapsed: 76 };
+/** The page column's base cap (px) at the expanded width. */
+export const MAIN_MAX_WIDTH = 1280;
+
+/** The page column's max width: the cap grows by exactly the width the aside gives up. */
+export function mainMaxWidth(state: SidebarState): number {
+  return MAIN_MAX_WIDTH + SIDEBAR_WIDTH.expanded - SIDEBAR_WIDTH[state];
+}
+
 /** A stored value as a state, or `undefined` when it is not one (the store then uses its fallback). */
 export function parseSidebarState(value: unknown): SidebarState | undefined {
   return value === "expanded" || value === "collapsed" ? value : undefined;

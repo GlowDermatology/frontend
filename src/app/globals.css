@@ -1179,9 +1179,42 @@ html:has([data-auth-layout]) {
    (`features/admin/shell/sidebar-state.ts`) and kept in step by `SidebarToggle`. The mobile drawer
    has no `.gd-aside`, so it never collapses. Labels stay in the DOM (opacity only), so the
    accessible names do not change; the width eases over 200ms (none under reduced motion). */
+:root {
+  --gd-aside-w: 248px;
+}
+html[data-sidebar="collapsed"] {
+  --gd-aside-w: 76px;
+}
 .gd-aside {
-  width: 248px;
+  width: var(--gd-aside-w);
   transition: width 200ms ease;
+}
+/* The page column's cap grows by exactly the width the aside gives up, so the content keeps the
+   same right edge in both states (mirrors `mainMaxWidth` in `sidebar-state.ts`). */
+.gd-main {
+  max-width: calc(1280px + 248px - var(--gd-aside-w));
+  transition: max-width 200ms ease;
+}
+/* The brand row: wordmark + collapse button (expanded), monogram over the expand button (rail). */
+.gd-brand {
+  position: relative;
+  height: 36px;
+  transition: height 200ms ease;
+}
+.gd-brand-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transition:
+    top 200ms ease,
+    right 200ms ease;
+}
+html[data-sidebar="collapsed"] .gd-brand {
+  height: 78px;
+}
+html[data-sidebar="collapsed"] .gd-brand-toggle {
+  top: 42px;
+  right: 8px;
 }
 .gd-aside .gd-nav-link {
   overflow: hidden;
@@ -1204,9 +1237,6 @@ html:has([data-auth-layout]) {
   overflow: hidden;
   white-space: nowrap;
   transition: padding 200ms ease;
-}
-html[data-sidebar="collapsed"] .gd-aside {
-  width: 76px;
 }
 html[data-sidebar="collapsed"] .gd-aside .gd-nav-link {
   padding-inline: 16px;
@@ -1239,6 +1269,9 @@ html[data-sidebar="collapsed"] .gd-aside .gd-nav-count {
 }
 @media (prefers-reduced-motion: reduce) {
   .gd-aside,
+  .gd-main,
+  .gd-brand,
+  .gd-brand-toggle,
   .gd-aside .gd-nav-link,
   .gd-aside .gd-rail-fade,
   .gd-aside .gd-brand-mono,

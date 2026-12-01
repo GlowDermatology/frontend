@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +8,7 @@ import {
   buildSidebarScript,
   isSidebarShortcut,
   isTypingTarget,
+  mainMaxWidth,
   parseSidebarState,
   toggledSidebarState,
 } from "./sidebar-state";
@@ -82,5 +85,19 @@ describe("sidebar head script", () => {
     const script = buildSidebarScript("other", 3);
     expect(script).toContain('"other"');
     expect(SIDEBAR_SCRIPT).toContain(JSON.stringify(SIDEBAR_KEY));
+  });
+});
+
+describe("page column width", () => {
+  it("grows by exactly the width the aside gives up", () => {
+    expect(mainMaxWidth("expanded")).toBe(1280);
+    expect(mainMaxWidth("collapsed")).toBe(1280 + (248 - 76));
+  });
+
+  it("is mirrored by the stylesheet's custom property and cap", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    expect(css).toMatch(/--gd-aside-w:\s*248px/);
+    expect(css).toMatch(/html\[data-sidebar="collapsed"\]\s*\{\s*--gd-aside-w:\s*76px/);
+    expect(css).toContain("max-width: calc(1280px + 248px - var(--gd-aside-w))");
   });
 });

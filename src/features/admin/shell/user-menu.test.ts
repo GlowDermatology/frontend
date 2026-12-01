@@ -19,7 +19,7 @@ const within = (locale: Locale, node: ReactNode) =>
   renderToStaticMarkup(createElement(LocaleProvider, { locale }, node));
 
 /** The profile menu's rows in an open menu rendered in place (no portal). */
-const items = (locale: Locale, notifications?: boolean) =>
+const items = (locale: Locale) =>
   within(
     locale,
     createElement(
@@ -29,7 +29,7 @@ const items = (locale: Locale, notifications?: boolean) =>
       createElement(
         Content,
         { className: menuContentClass },
-        createElement(UserMenuItems, { notifications, onLanguage: vi.fn(), onSignOut: vi.fn() }),
+        createElement(UserMenuItems, { onLanguage: vi.fn(), onSignOut: vi.fn() }),
       ),
     ),
   );
@@ -66,7 +66,6 @@ describe("UserMenu", () => {
 describe("UserMenuItems", () => {
   it("lists Settings, the language row, the theme switch and Sign out, in order", () => {
     const html = items("uz");
-    expect(html).toContain('href="/admin/notifications"');
     expect(html).toContain('href="/admin/settings"');
     const order = ["Sozlamalar", "Til", "O‘zbekcha", "Mavzu", "Chiqish"].map((label) =>
       text(html).indexOf(label),
@@ -78,10 +77,8 @@ describe("UserMenuItems", () => {
     expect(html.match(/role="menuitemradio"/g)).toHaveLength(3);
   });
 
-  it("drops the notifications row in the specialist workspace", () => {
-    const html = items("uz", false);
-    expect(html).not.toContain('href="/admin/notifications"');
-    expect(html).toContain('href="/admin/settings"');
+  it("leaves Notifications to the sidebar", () => {
+    expect(items("uz")).not.toContain('href="/admin/notifications"');
   });
 
   it("speaks the admin language", () => {

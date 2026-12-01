@@ -42,6 +42,15 @@ describe("sectionFromSegments", () => {
     expect(sectionFromSegments(["my-profile"])).toBeUndefined();
   });
 
+  it("lists Notifications in the sidebar, between Cashback and Payments, for every admin", () => {
+    const sections = NAV_ITEMS.map((item) => item.section);
+    expect(sections.indexOf("notifications")).toBe(sections.indexOf("cashback") + 1);
+    expect(sections.indexOf("payments")).toBe(sections.indexOf("notifications") + 1);
+    const item = NAV_ITEMS.find((entry) => entry.section === "notifications");
+    expect(item).toMatchObject({ href: "/admin/notifications", icon: "bell" });
+    expect(item?.managerOnly).toBeUndefined();
+  });
+
   it("has a label for every nav item in every language", () => {
     for (const locale of ["uz", "ru", "en"] as const) {
       for (const item of NAV_ITEMS) expect(shellCopy[locale].nav[item.section]).toBeTruthy();

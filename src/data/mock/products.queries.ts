@@ -9,6 +9,7 @@ import { lastSyncLabel } from "../api/mappers/products";
 import { DEMO_NOW, referenceNow } from "../config";
 import type { CatalogStats, ProductListQuery } from "../products";
 import { paginate, type Page } from "../types";
+import { ATTRIBUTES } from "./attributes";
 import { PRODUCTS } from "./catalog";
 
 /** Mock implementation of `src/data/products.ts` over the fixture catalog. */
@@ -24,6 +25,11 @@ function matches(product: Product, query: ProductListQuery): boolean {
   if (query.category === "none" && product.category !== null) return false;
   if (query.category && query.category !== "none" && product.category !== query.category)
     return false;
+  if (query.brand === "none" && product.brandId !== null) return false;
+  if (query.brand && query.brand !== "none") {
+    const brand = ATTRIBUTES.brands.find((row) => row.slug === query.brand);
+    if (!brand || product.brandId !== brand.id) return false;
+  }
   if (query.status && product.status !== query.status) return false;
   if (query.promo === "yes" && !product.promo) return false;
   if (query.promo === "no" && product.promo) return false;

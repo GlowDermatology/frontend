@@ -27,6 +27,7 @@ const uz = {
   imageFileRequired: "Rasm faylini tanlang.",
   tooManyImages: (max: number) => `Ko‘pi bilan ${max} ta rasm qo‘shish mumkin.`,
   imagesRepeated: "Rasmlar takrorlanmoqda.",
+  tooManyAttributes: (max: number) => `Ko‘pi bilan ${max} tasini tanlash mumkin.`,
   /* Screen shapes of a photo (renditions; the backend's CROP_MESSAGES) */
   cropInvalid: "Kesish chegarasi rasm ichida va kerakli shaklda bo‘lishi kerak.",
   cropTooSmall: "Kesilgan qism juda kichik: kamida 200 piksel bo‘lsin.",
@@ -70,6 +71,11 @@ const uz = {
   categoryNotFound: "Kategoriya topilmadi.",
   slugsRepeated: "Sluglar takrorlanmoqda.",
   categoryHasProducts: "Kategoriyada mahsulotlar bor.",
+
+  /* Brands, skin types, concerns */
+  attributeNameUzRequired: "O‘zbekcha nomni kiriting (kamida 2 belgi).",
+  attributeNotFound: "Atribut topilmadi.",
+  brandInUse: "Brendda mahsulotlar bor — avval ularni boshqa brendga o‘tkazing.",
 
   /* Banners */
   bannerTitleUzRequired: "O‘zbekcha sarlavhani kiriting.",
@@ -140,6 +146,7 @@ export const catalogDataCopy = {
     tooManyImages: (max: number) =>
       `Можно добавить не более ${max} ${pluralRu(max, ["изображения", "изображений", "изображений"])}.`,
     imagesRepeated: "Изображения повторяются.",
+    tooManyAttributes: (max: number) => `Можно выбрать не более ${max}.`,
     cropInvalid: "Рамка кадрирования должна быть внутри изображения и нужной формы.",
     cropTooSmall: "Кадр слишком мал: не меньше 200 пикселей.",
     checkImageOrder: "Проверьте порядок изображений.",
@@ -179,6 +186,10 @@ export const catalogDataCopy = {
     categoryNotFound: "Категория не найдена.",
     slugsRepeated: "Slug-и повторяются.",
     categoryHasProducts: "В категории есть товары.",
+
+    attributeNameUzRequired: "Введите название на узбекском (не менее 2 символов).",
+    attributeNotFound: "Атрибут не найден.",
+    brandInUse: "У бренда есть товары — сначала перенесите их на другой бренд.",
 
     bannerTitleUzRequired: "Введите заголовок на узбекском.",
     dateTimeIncomplete: "Введите дату и время полностью.",
@@ -242,6 +253,7 @@ export const catalogDataCopy = {
     tooManyImages: (max: number) =>
       `You can add up to ${max} ${pluralEn(max, ["image", "images"])}.`,
     imagesRepeated: "The images repeat.",
+    tooManyAttributes: (max: number) => `You can choose up to ${max}.`,
     cropInvalid: "The crop must lie inside the image and have the required shape.",
     cropTooSmall: "The crop is too small: at least 200 pixels.",
     checkImageOrder: "Check the image order.",
@@ -281,6 +293,10 @@ export const catalogDataCopy = {
     categoryNotFound: "Category not found.",
     slugsRepeated: "The slugs repeat.",
     categoryHasProducts: "The category has products.",
+
+    attributeNameUzRequired: "Enter the Uzbek name (at least 2 characters).",
+    attributeNotFound: "Attribute not found.",
+    brandInUse: "The brand has products — move them to another brand first.",
 
     bannerTitleUzRequired: "Enter the Uzbek title.",
     dateTimeIncomplete: "Enter the full date and time.",

@@ -61,6 +61,13 @@ export type ApiCategoryPatch = Partial<Schemas["PatchedCategoryPatchRequest"]>;
 export type ApiPaginatedCategories = Schemas["PaginatedCategoryList"];
 export type ApiCategoryResults = Schemas["CategoryResults"];
 
+/* Brands, skin types and concerns share one shape (backend B2): the brand schemas stand for all three. */
+export type ApiAttribute = Schemas["Brand"];
+export type ApiAttributeWrite = Schemas["BrandWriteRequest"];
+export type ApiAttributePatch = Partial<Schemas["PatchedBrandPatchRequest"]>;
+export type ApiPaginatedAttributes = Schemas["PaginatedBrandList"];
+export type ApiAttributeResults = Schemas["BrandResults"];
+
 export type ApiBanner = Schemas["Banner"];
 export type ApiBannerLink = Schemas["BannerLink"];
 /** `PATCH banners/{id}/` (JSON): changed fields only; `title` merges at leaf level like product texts. */

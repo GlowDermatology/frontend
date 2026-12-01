@@ -8,6 +8,7 @@ import type {
 } from "@/domain/product";
 import { emptySeo, productSeoStatus, slugifyName, type SeoTexts } from "@/domain/seo";
 
+import { seedAttributesOf } from "./attributes-seed";
 import { createRandom } from "./random";
 
 /**
@@ -618,6 +619,7 @@ function buildCatalog(): Product[] {
       billzName: seed.billzName,
       volume: seed.volume,
       category: seed.category,
+      ...seedAttributesOf(index),
       price: seed.price,
       stock: seed.stock,
       promo: seed.promo ?? false,

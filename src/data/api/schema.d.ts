@@ -3,11 +3,28 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: f09b803fd32b75b944d553f743f2c603c08514f0
- * Generated: 2026-12-01T15:27:04.184Z (openapi-typescript)
+ * Commit: 1f3f217c19f2cc0ec998e3d973bd441d645a5723
+ * Generated: 2026-12-01T22:34:03.116Z (openapi-typescript)
  */
 
 export interface paths {
+    "/api/v1/admin/analytics/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description First-party visitor analytics over the dashboard's `range` (same `from`/`to` rules). Funnel steps count distinct sessions; `top_searches` counts `search` events by their folded `props.query`; `top_products` counts `product_view` events. */
+        get: operations["admin_analytics_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/appointments/": {
         parameters: {
             query?: never;
@@ -2968,6 +2985,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appointments/{id}/reschedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Move an own `requested`/`confirmed` appointment to a new `start` (aware datetime), optionally at another `location_id` or for another `service_id` of the same specialist (the specialist never changes). Allowed while `can_reschedule` (the cancel rule), else 409 `reschedule_not_allowed`. The start is checked like booking (lead time, horizon, grid, hours, busy, own overlap; the appointment's own slot counts as free): `in_past`, `out_of_range`, `invalid`, `outside_working_hours`, `slot_unavailable` on `start`; a lost race answers 409 `slot_taken`; a start equal to the current slot answers 400 `invalid` on `start`. Status unchanged; event `rescheduled` (by the customer) and a `push.appointment` notice follow. 404 for another customer's appointment. */
+        post: operations["customer_appointments_reschedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login/": {
         parameters: {
             query?: never;
@@ -3418,6 +3452,23 @@ export interface paths {
         get: operations["customer_delivery_regions"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description First-party analytics: a batch of 1–20 visitor events. Public (a valid bearer attaches the customer); no `Idempotency-Key`; never cached. An unknown event name or an event whose `props` break the rules (see the field) is dropped and counted, not a 400. More than 20 events, a bad `session_id` or a path not starting with `/` is 400. Its own throttle scope `events` (60/min per visitor: customer, else device, else client IP). */
+        post: operations["customer_events_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3961,6 +4012,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/wishlist/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The saved products a customer can still see (hidden or deleted ones are skipped but kept), newest saved first, as the catalog's `ProductCard`. Pages of 20 (default) or 50. `Cache-Control: private, no-store`. */
+        get: operations["customer_me_wishlist_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/wishlist/{product_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Save a product. Idempotent by nature, so it takes no `Idempotency-Key`: 201 when it was added, 200 when it was already saved. An unknown or invisible product is 404 `not_found`; at 200 saved products (`WISHLIST_MAX_ITEMS`) a new one is 409 `wishlist_full` with `details.limit`. */
+        put: operations["customer_me_wishlist_update"];
+        post?: never;
+        /** @description Remove a product: 204, also when it was not saved. */
+        delete: operations["customer_me_wishlist_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/wishlist/ids/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Only the ids, for the heart icons of the lists: at most 500 visible saved products, newest first. `Cache-Control: private, no-store`. */
+        get: operations["customer_me_wishlist_ids_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{id}/cancel/": {
         parameters: {
             query?: never;
@@ -4109,6 +4212,23 @@ export interface paths {
         };
         /** @description One active specialist (404 when inactive or unknown). */
         get: operations["customer_specialists_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialists/{id}/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A status per Tashkent day of `from … to` (default today … +30 days; at most 31 days, else 400 on `to`; clamped to today … the booking horizon) for one specialist, service and clinic, by the rules of `specialists/{id}/slots/` computed in one pass: `available` (`free_count` > 0, `first_slot`), `full` (working, no free start incl. the lead-time cut-off today) or `off` (no hours, closure, blocked day, day off or another clinic). `next_free` is the first free slot of the whole booking horizon, whatever the range. Cached publicly for 60 s. */
+        get: operations["customer_specialist_calendar_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4372,6 +4492,99 @@ export interface components {
          * @enum {string}
          */
         AllowedActionsEnum: "confirm" | "reject" | "attend" | "reschedule" | "cancel";
+        AnalyticsAccepted: {
+            /** @description Events stored. */
+            accepted: number;
+            /** @description Events refused by the collector's rules (not an error). */
+            dropped: number;
+        };
+        AnalyticsBookingFunnel: {
+            /** @description Distinct sessions that confirmed one. */
+            booking_confirmed: number;
+            /** @description Distinct sessions that started a booking. */
+            booking_start: number;
+        };
+        AnalyticsEventBatchRequest: {
+            /** @description 1 to 20 events. */
+            events: components["schemas"]["AnalyticsEventRequest"][];
+            /**
+             * Format: uuid
+             * @description A random id the client keeps for one visit; never a user id.
+             */
+            session_id: string;
+        };
+        /**
+         * @description * `page_view` - page_view
+         *     * `search` - search
+         *     * `search_suggestion_click` - search_suggestion_click
+         *     * `filter_apply` - filter_apply
+         *     * `product_view` - product_view
+         *     * `add_to_cart` - add_to_cart
+         *     * `remove_from_cart` - remove_from_cart
+         *     * `wishlist_add` - wishlist_add
+         *     * `wishlist_remove` - wishlist_remove
+         *     * `share` - share
+         *     * `checkout_start` - checkout_start
+         *     * `purchase` - purchase
+         *     * `booking_start` - booking_start
+         *     * `booking_confirmed` - booking_confirmed
+         *     * `booking_rescheduled` - booking_rescheduled
+         *     * `reorder` - reorder
+         * @enum {string}
+         */
+        AnalyticsEventNameEnum: "page_view" | "search" | "search_suggestion_click" | "filter_apply" | "product_view" | "add_to_cart" | "remove_from_cart" | "wishlist_add" | "wishlist_remove" | "share" | "checkout_start" | "purchase" | "booking_start" | "booking_confirmed" | "booking_rescheduled" | "reorder";
+        AnalyticsEventRequest: {
+            name: components["schemas"]["AnalyticsEventNameEnum"];
+            /**
+             * Format: date-time
+             * @description ISO 8601. Clamped: outside [now - 24 h, now + 5 min] (or absent) it is replaced by the server's time.
+             */
+            occurred_at?: string;
+            /** @description The page or screen path; starts with `/`. */
+            path: string;
+            /** Format: int64 */
+            product_id?: number | null;
+            /** @description A flat object: at most 20 keys named `[a-z_]{1,40}`, values string (≤ 200 chars), number, boolean or null, at most 2 KB. A value that looks like a phone number (7+ digits once spaces, `+`, `-` and brackets are removed) or an e-mail address drops the whole event. */
+            props?: unknown;
+        };
+        AnalyticsSalesFunnel: {
+            /** @description Distinct sessions that added to the cart. */
+            add_to_cart: number;
+            /** @description Distinct sessions that started checkout. */
+            checkout_start: number;
+            /** @description Distinct sessions that viewed a product. */
+            product_view: number;
+            /** @description Distinct sessions that purchased. */
+            purchase: number;
+        };
+        AnalyticsSearch: {
+            /** @description How many searches used it. */
+            count: number;
+            /** @description The term, trimmed and lower-cased. */
+            query: string;
+        };
+        AnalyticsSummary: {
+            booking_funnel: components["schemas"]["AnalyticsBookingFunnel"];
+            /** Format: date */
+            from: string;
+            funnel: components["schemas"]["AnalyticsSalesFunnel"];
+            range: components["schemas"]["DashboardRangeEnum"];
+            /** @description Distinct visitor sessions with any event. */
+            sessions: number;
+            /** Format: date */
+            to: string;
+            /** @description At most 5. */
+            top_products: components["schemas"]["AnalyticsTopProduct"][];
+            /** @description At most 10. */
+            top_searches: components["schemas"]["AnalyticsSearch"][];
+        };
+        AnalyticsTopProduct: {
+            /** @description The product's Uzbek name (the Billz name when it has none). */
+            name: string;
+            product_id: number;
+            /** @description ``product_view`` events. */
+            views: number;
+        };
         /**
          * @description * `customer` - customer
          *     * `admin` - admin
@@ -4918,6 +5131,37 @@ export interface components {
             ids: number[];
             status: components["schemas"]["OrderStatusEnum"];
         };
+        Calendar: {
+            days: components["schemas"]["CalendarDay"][];
+            duration_min: number;
+            location_id: number;
+            /** @description First free slot of the whole booking horizon (not only the range). */
+            next_free: components["schemas"]["CalendarNextFree"] | null;
+            service_id: number;
+            specialist_id: number;
+        };
+        CalendarDay: {
+            /** Format: date */
+            date: string;
+            /** @description The earliest free start, "HH:MM" Tashkent. */
+            first_slot: string | null;
+            /** @description Free start times that day (0 unless `available`). */
+            free_count: number;
+            status: components["schemas"]["CalendarDayStatusEnum"];
+        };
+        /**
+         * @description * `available` - available
+         *     * `full` - full
+         *     * `off` - off
+         * @enum {string}
+         */
+        CalendarDayStatusEnum: "available" | "full" | "off";
+        CalendarNextFree: {
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            start_at: string;
+        };
         /** @description ``NotificationRecord.tests[]``: one test push of a revision to one test device. */
         CampaignTest: {
             /** Format: date-time */
@@ -5379,6 +5623,8 @@ export interface components {
         /** @description C§2.11 ``Appointment`` of the customer audience (``note`` is the customer's own note). */
         CustomerAppointment: {
             readonly can_cancel: boolean;
+            /** @description Same rule as `can_cancel`: `POST appointments/{id}/reschedule/` is allowed. */
+            readonly can_reschedule: boolean;
             /** Format: date-time */
             cancelled_at: string | null;
             readonly cancelled_by: (components["schemas"]["AppointmentCancelledByEnum"] | components["schemas"]["NullEnum"]) | null;
@@ -8695,6 +8941,15 @@ export interface components {
          * @enum {string}
          */
         RequestedViaEnum: "app" | "admin";
+        /** @description The specialist never changes: only the start, and optionally the clinic and the service. */
+        RescheduleRequest: {
+            /** @description Default: the booked clinic. */
+            location_id?: number;
+            /** @description Default: the booked service (one of the same specialist's active services otherwise). */
+            service_id?: number;
+            /** Format: date-time */
+            start: string;
+        };
         ResetPasswordRequest: {
             password: string;
             verification_token: string;
@@ -9868,6 +10123,13 @@ export interface components {
             phone?: string | null;
             purpose: components["schemas"]["OtpPurposeEnum"];
         };
+        WishlistEntry: {
+            product_id: number;
+        };
+        WishlistIds: {
+            /** @description Saved product ids a customer can see, newest first, at most 500. */
+            ids: number[];
+        };
         /**
          * @description ``POST staff/`` body: ``email`` (trimmed, lower-cased, unique), ``full_name`` (trimmed 2..150),
          *     ``is_manager`` (default ``false``), ``delivery`` (default ``temporary_password``), ``language`` (the
@@ -9946,6 +10208,91 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    admin_analytics_summary: {
+        parameters: {
+            query?: {
+                from?: string;
+                /**
+                 * @description * `today` - today
+                 *     * `week` - week
+                 *     * `month` - month
+                 *     * `custom` - custom
+                 */
+                range?: "today" | "week" | "month" | "custom";
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsSummary"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     admin_appointments_day: {
         parameters: {
             query?: {
@@ -26863,6 +27210,106 @@ export interface operations {
             };
         };
     };
+    customer_appointments_reschedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description Client-generated UUID; replays return the stored response with `Idempotent-Replayed: true`. */
+                "Idempotency-Key": string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id": string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform": "android" | "ios" | "web";
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAppointment"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
     customer_auth_login: {
         parameters: {
             query?: never;
@@ -29217,6 +29664,78 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_events_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id"?: string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform"?: "android" | "ios" | "web";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsEventBatchRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsAccepted"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -32581,6 +33100,388 @@ export interface operations {
             };
         };
     };
+    customer_me_wishlist_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: 20 | 50;
+            };
+            header: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id": string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform": "android" | "ios" | "web";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProductCardList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_me_wishlist_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id": string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform": "android" | "ios" | "web";
+            };
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistEntry"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistEntry"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_me_wishlist_destroy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id": string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform": "android" | "ios" | "web";
+            };
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_me_wishlist_ids_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id": string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform": "android" | "ios" | "web";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishlistIds"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
     customer_orders_cancel: {
         parameters: {
             query?: never;
@@ -33255,6 +34156,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Specialist"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_specialist_calendar_list: {
+        parameters: {
+            query: {
+                /** @description YYYY-MM-DD */
+                from?: string;
+                location_id: number;
+                service_id: number;
+                /** @description YYYY-MM-DD */
+                to?: string;
+            };
+            header?: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id"?: string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform"?: "android" | "ios" | "web";
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
                 };
             };
             400: {

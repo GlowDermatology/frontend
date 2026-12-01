@@ -56,29 +56,12 @@ export type ApiLedgerItem = Schemas["LedgerItem"];
 export type ApiLedgerPage = Schemas["PaginatedLedgerItemList"];
 export type ApiQrToken = Schemas["QrToken"];
 
-/* Package B4 (calendar + reschedule) is not in the generated schema yet: local shapes. */
-export type ApiAppointment = Schemas["CustomerAppointment"] & { can_reschedule?: boolean };
+export type ApiAppointment = Schemas["CustomerAppointment"];
 export type ApiAppointmentPage = Schemas["PaginatedCustomerAppointmentList"];
 export type ApiFreeSlots = Schemas["FreeSlots"];
 export type ApiBookingRequest = Schemas["BookingRequest"];
-export interface ApiCalendar {
-  specialist_id: number;
-  location_id: number;
-  service_id: number;
-  duration_min: number;
-  days: Array<{
-    date: string;
-    status: "available" | "full" | "off";
-    free_count: number;
-    first_slot: string | null;
-  }>;
-  next_free: { date: string; start_at: string } | null;
-}
-export interface ApiRescheduleRequest {
-  start: string;
-  location_id?: number;
-  service_id?: number;
-}
+export type ApiCalendar = Schemas["Calendar"];
+export type ApiRescheduleRequest = Schemas["RescheduleRequest"];
 
 export type ApiInboxItem = Schemas["InboxItem"];
 export type ApiInboxPage = Schemas["PaginatedInboxItemList"];

@@ -18,6 +18,7 @@ import { toLocalIsoDate } from "@/lib/format";
 import { useCopy } from "@/lib/i18n/admin-context";
 import { useFormat } from "@/lib/i18n/admin-hooks";
 
+import { NewItemsPill } from "../shell/live-pills";
 import { useIdempotencyKey } from "../shared/idempotency";
 import type { BoardActions } from "./board-actions";
 import { BoardHeader, addBlockerOf, type BoardSpecialist } from "./board-header";
@@ -210,6 +211,7 @@ export function AppointmentsView({
 
   return (
     <>
+      <NewItemsPill kind="appointments" />
       <BoardHeader
         workspace={workspace}
         board={shownBoard}

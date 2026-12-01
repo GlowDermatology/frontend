@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import type { Workspace } from "@/data/auth/next-param";
 import { copyFor } from "@/lib/i18n/admin-locale";
 
+import { ActivityWatcher } from "./activity-watcher";
 import { ContentErrorBoundary } from "./content-error";
 import { shellCopy } from "./copy";
 import { DemoBadge } from "./demo-badge";
@@ -52,6 +53,8 @@ export async function AdminShell({
           <MobileNav label={admin ? t.sections : t.specialistSections}>
             <SidebarContent workspace={workspace} />
           </MobileNav>
+          <ActivityWatcher workspace={workspace} />
+          <ActivityWatcher workspace={workspace} />
           {admin && <GlobalSearch />}
           <span className="flex-1" />
           {admin && (

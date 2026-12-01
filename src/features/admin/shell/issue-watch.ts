@@ -66,6 +66,15 @@ export function offerServerCount(open: number | null) {
   publish({ open, urgent: snapshot.urgent });
 }
 
+/**
+ * The open count from the activity feed (a second fresh source): shown at once, whichever poll
+ * answered last. Urgency still comes from the alerts poll.
+ */
+export function offerLiveCount(open: number) {
+  if (open === snapshot.open) return;
+  publish({ open, urgent: snapshot.urgent });
+}
+
 /** Applies one poll answer: the counts, then a toast per new urgent issue. */
 export function receive(
   alerts: IssueAlerts,

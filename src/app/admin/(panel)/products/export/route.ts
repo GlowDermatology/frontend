@@ -1,12 +1,17 @@
 import { productFilterParams } from "@/data/api/mappers";
 import { parseExportFormat } from "@/data/api/mappers/export";
+import { getAttributes } from "@/data/attributes";
 import { exportRoute } from "@/data/export";
 import { getCategories } from "@/data/categories";
 import { exportProducts } from "@/data/mock/products.queries";
 import { categoryLabel } from "@/domain/category";
 import { productDisplayName } from "@/domain/product";
 import { productsCopy } from "@/features/admin/products/copy";
-import { parseProductQuery, withKnownCategory } from "@/features/admin/products/query";
+import {
+  parseProductQuery,
+  withKnownBrand,
+  withKnownCategory,
+} from "@/features/admin/products/query";
 import { copyFor } from "@/lib/i18n/admin-locale";
 
 /**
@@ -23,11 +28,20 @@ export async function GET(request: Request) {
     name: "mahsulotlar",
     format: parseExportFormat(params.format),
     // An unknown category slug (a stale bookmark) is dropped, as on the board.
-    apiParams: async () => productFilterParams(withKnownCategory(query, await getCategories())),
+    apiParams: async () => {
+      const [categories, brands] = await Promise.all([getCategories(), getAttributes("brands")]);
+      return productFilterParams(withKnownBrand(withKnownCategory(query, categories), brands));
+    },
     signal: request.signal,
     mock: async () => {
-      const [categories, copy] = await Promise.all([getCategories(), copyFor(productsCopy)]);
-      const products = await exportProducts(withKnownCategory(query, categories));
+      const [categories, brands, copy] = await Promise.all([
+        getCategories(),
+        getAttributes("brands"),
+        copyFor(productsCopy),
+      ]);
+      const products = await exportProducts(
+        withKnownBrand(withKnownCategory(query, categories), brands),
+      );
       const yesNo = (value: boolean) => (value ? copy.exports.yes : copy.exports.no);
       return {
         header: [...copy.exports.header],

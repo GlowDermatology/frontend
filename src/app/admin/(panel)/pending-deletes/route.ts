@@ -3,7 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookieNames } from "@/data/auth/cookie-names";
 import { csrfMatches } from "@/data/auth/csrf";
 import { isSameOriginRequest } from "@/data/auth/same-origin";
-import { deletePendingBanner, deletePendingCategory } from "@/data/pending-deletes";
+import {
+  deletePendingAttribute,
+  deletePendingBanner,
+  deletePendingCategory,
+} from "@/data/pending-deletes";
 import { parseBeaconBody } from "@/features/admin/shared/pending-delete";
 import { serverEnv } from "@/lib/env.server";
 import { parseAllowedOrigins } from "@/lib/origins";
@@ -40,7 +44,8 @@ export async function POST(request: NextRequest) {
 
   for (const item of body.items) {
     if (item.kind === "banner") await deletePendingBanner(item.id, body.csrf);
-    else await deletePendingCategory(item.id, body.csrf);
+    else if (item.kind === "category") await deletePendingCategory(item.id, body.csrf);
+    else await deletePendingAttribute(item.kind, item.id, body.csrf);
   }
   return reply(204);
 }

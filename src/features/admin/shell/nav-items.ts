@@ -7,6 +7,7 @@ export type AdminSection =
   | "dashboard"
   | "products"
   | "categories"
+  | "attributes"
   | "banners"
   | "home"
   | "orders"
@@ -44,6 +45,7 @@ export const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { section: "dashboard", href: "/admin", icon: "chart" },
   { section: "products", href: "/admin/products", icon: "bag" },
   { section: "categories", href: "/admin/categories", icon: "tag" },
+  { section: "attributes", href: "/admin/attributes", icon: "sliders" },
   { section: "banners", href: "/admin/banners", icon: "image" },
   { section: "home", href: "/admin/home", icon: "store" },
   {

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { parseProductQuery, productListHref, withKnownCategory } from "./query";
+import {
+  hasActiveProductFilters,
+  parseProductQuery,
+  productListHref,
+  withKnownBrand,
+  withKnownCategory,
+} from "./query";
 
 /** The products board's URL state and the unknown-category rule. */
 
@@ -50,5 +56,33 @@ describe("stock filter and page size", () => {
     );
     expect(productListHref({ pageSize: 8 })).toBe("/admin/products");
     expect(productListHref(parseProductQuery({ out: "1" }))).toBe("/admin/products?stock=out");
+  });
+});
+
+describe("brand filter", () => {
+  const brands = [{ slug: "cerave" }, { slug: "avene" }];
+
+  it("reads a brand slug or none; anything else is ignored", () => {
+    expect(parseProductQuery({ brand: "cerave" }).brand).toBe("cerave");
+    expect(parseProductQuery({ brand: "none" }).brand).toBe("none");
+    expect(parseProductQuery({ brand: "Bad Slug" }).brand).toBeUndefined();
+    expect(parseProductQuery({ brand: "x" }).brand).toBeUndefined();
+    expect(parseProductQuery({}).brand).toBeUndefined();
+  });
+
+  it("writes brand= into the URL and counts as an active filter", () => {
+    expect(productListHref({ brand: "cerave", category: "serums" })).toBe(
+      "/admin/products?category=serums&brand=cerave",
+    );
+    expect(hasActiveProductFilters(parseProductQuery({ brand: "none" }))).toBe(true);
+    expect(hasActiveProductFilters(parseProductQuery({}))).toBe(false);
+  });
+
+  it("drops a brand that no longer exists, keeps known ones and none", () => {
+    const stale = parseProductQuery({ brand: "gone", q: "serum" });
+    expect(withKnownBrand(stale, brands)).toMatchObject({ brand: undefined, q: "serum" });
+    const known = parseProductQuery({ brand: "avene" });
+    expect(withKnownBrand(known, brands)).toBe(known);
+    expect(withKnownBrand(parseProductQuery({ brand: "none" }), brands).brand).toBe("none");
   });
 });

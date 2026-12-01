@@ -24,6 +24,8 @@ export interface ProductListQuery {
   q?: string;
   /** Category slug, or `none` for products without a category. */
   category?: CategoryId | "none";
+  /** Brand slug, or `none` for products without a brand (`?brand=`). */
+  brand?: string;
   status?: ProductStatus;
   promo?: "yes" | "no";
   /** `low`: 0 < stock <= the low-stock threshold; `out`: no stock. */

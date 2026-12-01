@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { getAssistantStatus } from "@/data/assistant";
+import { getProductAttributeOptions } from "@/data/attributes";
 import { requireStaff } from "@/data/auth";
 import { getCategories } from "@/data/categories";
 import { requestNow } from "@/data/now";
@@ -14,16 +15,18 @@ import { ProductEditor } from "./product-editor";
 export async function ProductEditContent({ params }: { params: Promise<{ productId: string }> }) {
   await requireStaff();
   const { productId } = await params;
-  const [product, stats, categories, fmt, locale, now, assistant, scenes] = await Promise.all([
-    getProduct(productId),
-    getCatalogStats(),
-    getCategories(),
-    getFormat(),
-    getAdminLocale(),
-    requestNow(),
-    getAssistantStatus(),
-    getSceneSetup(),
-  ]);
+  const [product, stats, categories, attributes, fmt, locale, now, assistant, scenes] =
+    await Promise.all([
+      getProduct(productId),
+      getCatalogStats(),
+      getCategories(),
+      getProductAttributeOptions(),
+      getFormat(),
+      getAdminLocale(),
+      requestNow(),
+      getAssistantStatus(),
+      getSceneSetup(),
+    ]);
   if (!product) notFound();
   // When stock was last read from Billz, relative to the server's now, in the admin language.
   const lastSync = stats.lastSyncAt
@@ -36,6 +39,7 @@ export async function ProductEditContent({ params }: { params: Promise<{ product
       assistant={assistant}
       scenes={scenes}
       categories={categories}
+      attributes={attributes}
       lastSyncLabel={lastSync}
     />
   );

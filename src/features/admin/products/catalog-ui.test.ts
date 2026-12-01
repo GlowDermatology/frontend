@@ -15,6 +15,7 @@ import { categoryFieldLabel } from "@/features/admin/categories/category-dialog"
 import { categoriesCopy } from "@/features/admin/categories/copy";
 import { categorySchemas } from "@/data/categories.schema";
 import { PRODUCTS } from "@/data/mock/catalog";
+import { ATTRIBUTE_OPTIONS } from "@/data/mock/attributes";
 import { CATEGORIES } from "@/data/mock/categories";
 import { imageFileProblem, productFormSchemas } from "@/data/products.schema";
 import { bannerLinkText, bannerRecommendedMissing, bannerRecommendedToAsk } from "@/domain/banner";
@@ -296,6 +297,9 @@ describe("localized catalog data", () => {
       },
       price: Number.NaN,
       category: "",
+      brandId: null,
+      skinTypeIds: [],
+      concernIds: [],
       billzId: "4607012301",
       promo: false,
       status: "active",
@@ -419,7 +423,12 @@ describe("ProductEditor in a server render", () => {
   it.each(["ru", "en"] as const)("speaks %s in its own texts", (locale) => {
     const t = productsCopy[locale].editor;
     const html = render(
-      createElement(ProductEditor, { product, categories: CATEGORIES, lastSyncLabel: "—" }),
+      createElement(ProductEditor, {
+        product,
+        categories: CATEGORIES,
+        attributes: ATTRIBUTE_OPTIONS,
+        lastSyncLabel: "—",
+      }),
       locale,
     );
     for (const text of [
@@ -452,7 +461,12 @@ describe("ProductEditor in a server render", () => {
 
   it("renders a new product with an empty image card and no stray errors", () => {
     const html = render(
-      createElement(ProductEditor, { product: null, categories: CATEGORIES, lastSyncLabel: "" }),
+      createElement(ProductEditor, {
+        product: null,
+        categories: CATEGORIES,
+        attributes: ATTRIBUTE_OPTIONS,
+        lastSyncLabel: "",
+      }),
     );
     expect(html).toContain(productsCopy.uz.editor.newTitle);
     expect(html).toContain('data-field="images"');

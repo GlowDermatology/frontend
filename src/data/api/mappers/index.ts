@@ -12,6 +12,7 @@ export {
 } from "./errors";
 export { mapPage, type PageEnvelope } from "./page";
 export { bannerFormData, bannerPatchBody, mapBanner } from "./banners";
+export { attributeCreateBody, attributePatchBody, mapAttribute } from "./attributes";
 export { categoryCreateBody, categoryPatchBody, mapCategory } from "./categories";
 export {
   contentDisposition,

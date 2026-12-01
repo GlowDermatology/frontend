@@ -101,6 +101,9 @@ export async function saveProduct(
       billzName: before && !billzChanged ? before.billzName : "",
       volume: before?.volume ?? "",
       category: data.category || null,
+      brandId: data.brandId,
+      skinTypeIds: [...data.skinTypeIds],
+      concernIds: [...data.concernIds],
       price: data.price,
       // Stock is read from Billz after the link is verified; unknown until then.
       stock: before && !billzChanged ? before.stock : 0,

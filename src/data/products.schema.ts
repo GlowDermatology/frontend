@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { MAX_PRODUCT_ATTRIBUTES } from "@/domain/attribute";
 import { CATEGORY_SLUG_PATTERN } from "@/domain/category";
 import { ALT_MAX_LENGTH, TEXT_MAX_LENGTH } from "@/domain/product";
 import { catalogDataCopy, type CatalogDataCopy } from "@/domain/copy/catalog";
@@ -74,6 +75,14 @@ export function slugFieldSchema(max: number, locale: Locale = "uz") {
     });
 }
 
+/** A set of attribute ids (skin types or concerns): positive integers, no repeats, at most 20. */
+function attributeIds(m: CatalogDataCopy) {
+  return z
+    .array(z.number().int().positive())
+    .max(MAX_PRODUCT_ATTRIBUTES, m.tooManyAttributes(MAX_PRODUCT_ATTRIBUTES))
+    .refine((ids) => new Set(ids).size === ids.length, { error: m.checkFields });
+}
+
 export const productFormSchemas = localized(catalogDataCopy, (m, locale) => {
   const texts = textsSchema(m);
   return z
@@ -92,6 +101,11 @@ export const productFormSchemas = localized(catalogDataCopy, (m, locale) => {
         .max(100_000_000, m.priceMax),
       /** Category slug, or `""` for "Tanlanmagan" (sent as `null`). */
       category: z.string().regex(CATEGORY_SLUG_PATTERN, m.categoryUnknown).or(z.literal("")),
+      /** Brand id (`brands/`), `null` = no brand. */
+      brandId: z.number().int().positive().nullable(),
+      /** Ids of `skin-types/` and `concerns/`: the whole set, at most 20 each. */
+      skinTypeIds: attributeIds(m),
+      concernIds: attributeIds(m),
       billzId: z
         .string()
         .trim()
@@ -141,6 +155,9 @@ export const productBaselineSchema = z.object({
   texts: z.object({ uz: baselineTexts, ru: baselineTexts, en: baselineTexts }),
   price: z.number().int().min(0).max(1_000_000_000),
   category: z.string().max(40),
+  brandId: z.number().int().positive().nullable(),
+  skinTypeIds: z.array(z.number().int().positive()).max(MAX_PRODUCT_ATTRIBUTES),
+  concernIds: z.array(z.number().int().positive()).max(MAX_PRODUCT_ATTRIBUTES),
   billzId: z.string().max(14),
   promo: z.boolean(),
   status: z.enum(["active", "hidden"]),

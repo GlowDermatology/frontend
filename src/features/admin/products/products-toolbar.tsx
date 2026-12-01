@@ -6,6 +6,7 @@ import { SearchInput } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { Select, type SelectOption } from "@/components/ui/select";
 import type { ProductListQuery } from "@/data/products";
+import type { CatalogAttribute } from "@/domain/attribute";
 import type { Category } from "@/domain/category";
 import type { ProductStatus, StockFilter } from "@/domain/product";
 import { useCopy } from "@/lib/i18n/admin-context";
@@ -20,9 +21,11 @@ interface ProductsToolbarProps {
   query: ProductListQuery;
   /** Every category (active or not), ordered by position, for the filter. */
   categories: ReadonlyArray<Category>;
+  /** Every brand (active or not), ordered by position, for the filter. */
+  brands: ReadonlyArray<CatalogAttribute>;
 }
 
-export function ProductsToolbar({ query, categories }: ProductsToolbarProps) {
+export function ProductsToolbar({ query, categories, brands }: ProductsToolbarProps) {
   const copy = useCopy(productsCopy);
   const t = copy.toolbar;
   const { navigate } = useListNavigation();
@@ -52,6 +55,16 @@ export function ProductsToolbar({ query, categories }: ProductsToolbarProps) {
     { value: "none", label: t.noCategory },
   ];
 
+  const brandOptions: SelectOption[] = [
+    { value: "all", label: t.all },
+    ...brands.map((brand) => ({
+      value: brand.slug,
+      label: brand.name.uz || brand.slug,
+      ...(brand.isActive ? {} : { description: copy.editor.attributes.inactive }),
+    })),
+    { value: "none", label: t.noBrand },
+  ];
+
   return (
     <div className="flex flex-wrap items-center gap-2.5 border-b border-line p-4">
       <SearchInput
@@ -70,6 +83,15 @@ export function ProductsToolbar({ query, categories }: ProductsToolbarProps) {
         onValueChange={(value) => update({ category: value === "all" ? undefined : value })}
         options={categoryOptions}
         className="max-w-[300px]"
+      />
+      <Select<string>
+        variant="filter"
+        aria-label={t.brand}
+        prefix={`${t.brand}:`}
+        value={query.brand ?? "all"}
+        onValueChange={(value) => update({ brand: value === "all" ? undefined : value })}
+        options={brandOptions}
+        className="max-w-[260px]"
       />
       <Select<ProductStatus | All>
         variant="filter"

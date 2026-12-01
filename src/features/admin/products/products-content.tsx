@@ -3,6 +3,7 @@ import type { Route } from "next";
 
 import { buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { getAttributes } from "@/data/attributes";
 import { requireStaff } from "@/data/auth";
 import { getCategories } from "@/data/categories";
 import { requestNow } from "@/data/now";
@@ -27,6 +28,7 @@ import {
   parseProductQuery,
   PRODUCTS_PAGE_SIZES,
   productListHref,
+  withKnownBrand,
   withKnownCategory,
 } from "./query";
 
@@ -48,8 +50,9 @@ export function pageRange(
 export async function ProductsContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await requireStaff();
   const parsed = parseProductQuery(await searchParams);
-  const [categories, stats, copy, fmt, locale, now] = await Promise.all([
+  const [categories, brands, stats, copy, fmt, locale, now] = await Promise.all([
     getCategories(),
+    getAttributes("brands"),
     getCatalogStats(),
     copyFor(productsCopy),
     getFormat(),
@@ -58,7 +61,7 @@ export async function ProductsContent({ searchParams }: { searchParams: Promise<
   ]);
   const t = copy.list;
   // A stale category slug would be a 400 from the API: drop it first.
-  const query = withKnownCategory(parsed, categories);
+  const query = withKnownBrand(withKnownCategory(parsed, categories), brands);
   const page = await listProducts(query);
   const exportHref = productListHref({ ...query, page: undefined }, "/admin/products/export");
   const synced = stats.lastSyncAt
@@ -106,7 +109,12 @@ export async function ProductsContent({ searchParams }: { searchParams: Promise<
             aria-label={t.region}
             className="overflow-hidden rounded-lg bg-surface-raised shadow-sm"
           >
-            <ProductsToolbar key={query.q ?? ""} query={query} categories={categories} />
+            <ProductsToolbar
+              key={query.q ?? ""}
+              query={query}
+              categories={categories}
+              brands={brands}
+            />
             {page.items.length > 0 ? (
               <ProductsTable
                 products={page.items}

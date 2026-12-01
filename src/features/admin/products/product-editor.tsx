@@ -23,7 +23,7 @@ import { FormSelect } from "@/components/ui/form-controls";
 import { FormErrorSummary } from "@/components/ui/form-errors";
 import { Icon } from "@/components/ui/icon";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import type { SelectOption } from "@/components/ui/select";
+import { Select, type SelectOption } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useUnsavedGuard } from "@/components/ui/leave-guard";
 import { waitForGuardRelease } from "@/components/ui/leave-guard-model";
@@ -37,6 +37,7 @@ import {
 } from "@/data/products.actions";
 import { productFormSchemas, type ProductFormValues } from "@/data/products.schema";
 import { buildDraft, formPathOf, keyOf, type AssistantStatus } from "@/domain/assistant";
+import { MAX_PRODUCT_ATTRIBUTES, type CatalogAttribute } from "@/domain/attribute";
 import type { Category } from "@/domain/category";
 import type { SceneStatus, SceneTemplate } from "@/domain/scene";
 import {
@@ -75,6 +76,7 @@ import {
 import { assistantCopy } from "./assistant/copy";
 import { markedLanguages } from "./assistant/review";
 import { useProductAssistant } from "./assistant/use-product-assistant";
+import { AttributeMultiSelect, type AttributeMultiSelectTexts } from "./attribute-multi-select";
 import { adoptImage, adoptNewImage, formEntry, formImage, mediaById } from "./adopt-image";
 import { afterDialogsClose, altLanguageToShow, languageToShow } from "./form-reveal";
 import { productsCopy, type ProductsCopy } from "./copy";
@@ -94,6 +96,9 @@ function toFormValues(product: Product | null): ProductFormValues {
       texts: { uz: emptyTexts(), ru: emptyTexts(), en: emptyTexts() },
       price: Number.NaN,
       category: "",
+      brandId: null,
+      skinTypeIds: [],
+      concernIds: [],
       billzId: "",
       promo: false,
       status: "hidden",
@@ -108,6 +113,9 @@ function toFormValues(product: Product | null): ProductFormValues {
     texts: product.texts,
     price: product.price,
     category: product.category ?? "",
+    brandId: product.brandId,
+    skinTypeIds: product.skinTypeIds,
+    concernIds: product.concernIds,
     billzId: product.billzId,
     promo: product.promo,
     status: product.status,
@@ -158,6 +166,9 @@ export function productFieldLabel(t: Editor, name: string): string | undefined {
   const top: Record<string, string> = {
     price: t.price,
     category: t.category,
+    brandId: t.attributes.brand,
+    skinTypeIds: t.attributes.skinTypes,
+    concernIds: t.attributes.concerns,
     billzId: t.billzId,
     images: t.images,
     slug: t.slug,
@@ -176,6 +187,12 @@ interface ProductEditorProps {
   scenes?: { status: SceneStatus; templates: ReadonlyArray<SceneTemplate> };
   /** Categories for the picker (`getCategories()`), ordered by position. */
   categories: ReadonlyArray<Category>;
+  /** Brands, skin types and concerns for the pickers, ordered by position. */
+  attributes: {
+    brands: ReadonlyArray<CatalogAttribute>;
+    skinTypes: ReadonlyArray<CatalogAttribute>;
+    concerns: ReadonlyArray<CatalogAttribute>;
+  };
   /** "2 daqiqa oldin" — when stock was last read from Billz (admin language). */
   lastSyncLabel: string;
   /**
@@ -190,6 +207,7 @@ export function ProductEditor({
   assistant,
   scenes,
   categories,
+  attributes,
   lastSyncLabel,
   redirectOnCreate,
 }: ProductEditorProps) {
@@ -255,6 +273,8 @@ export function ProductEditor({
   const slug = useWatch({ control, name: "slug" });
   const categorySlug = useWatch({ control, name: "category" });
   const price = useWatch({ control, name: "price" });
+  const skinTypeIds = useWatch({ control, name: "skinTypeIds" });
+  const concernIds = useWatch({ control, name: "concernIds" });
 
   // A fresh `product` from the server (a route refresh after a save, a
   // client navigation back) becomes the baseline only while the form holds
@@ -541,6 +561,25 @@ export function ProductEditor({
       ...(category.isActive ? {} : { description: t.inactiveCategory }),
     })),
   ];
+  const brandOptions: SelectOption[] = [
+    { value: "", label: t.attributes.noBrand },
+    ...attributes.brands.map((brand) => ({
+      value: String(brand.id),
+      label: brand.name.uz || brand.slug,
+      ...(brand.isActive ? {} : { description: t.attributes.inactive }),
+    })),
+  ];
+  const attributeTexts = (label: string): AttributeMultiSelectTexts => ({
+    label,
+    pick: t.attributes.pick,
+    none: t.attributes.none,
+    noOptions: t.attributes.noOptions,
+    allPicked: t.attributes.allPicked,
+    inactive: t.attributes.inactive,
+    unknown: t.attributes.unknown,
+    limit: t.attributes.limit(fmt.number(MAX_PRODUCT_ATTRIBUTES)),
+    remove: t.attributes.remove,
+  });
   const imagesError = errors.images?.message ?? errors.images?.root?.message;
   const altComplete = Object.fromEntries(
     CONTENT_LANGUAGES.map((l) => [l, formAlt.every((image) => Boolean(image.alt?.[l]?.trim()))]),
@@ -918,6 +957,96 @@ export function ProductEditor({
                 </Field>
               </div>
               <p className="m-0 text-caption font-normal text-ink-muted">{t.priceNote}</p>
+            </Card>
+
+            <Card aria-labelledby={`${idBase}-attributes`} className="flex flex-col gap-3.5">
+              <CardTitle id={`${idBase}-attributes`} className="text-heading">
+                {t.attributes.title}
+              </CardTitle>
+              <div data-field="brandId">
+                <Field label={t.attributes.brand} error={errors.brandId?.message}>
+                  {(c) => (
+                    <Controller
+                      control={control}
+                      name="brandId"
+                      render={({ field }) => (
+                        <Select<string>
+                          {...c}
+                          ref={field.ref}
+                          name={field.name}
+                          value={field.value === null ? "" : String(field.value)}
+                          onValueChange={(next) =>
+                            field.onChange(next === "" ? null : Number(next))
+                          }
+                          options={brandOptions}
+                          placeholder={t.attributes.noBrand}
+                        />
+                      )}
+                    />
+                  )}
+                </Field>
+              </div>
+              <div data-field="skinTypeIds">
+                <Field
+                  label={t.attributes.skinTypes}
+                  error={errors.skinTypeIds?.message ?? errors.skinTypeIds?.root?.message}
+                  aside={
+                    <span className="text-caption font-normal text-ink-muted tabular-nums">
+                      {t.attributes.count(
+                        fmt.number(skinTypeIds.length),
+                        fmt.number(MAX_PRODUCT_ATTRIBUTES),
+                      )}
+                    </span>
+                  }
+                >
+                  {(c) => (
+                    <Controller
+                      control={control}
+                      name="skinTypeIds"
+                      render={({ field }) => (
+                        <AttributeMultiSelect
+                          {...c}
+                          options={attributes.skinTypes}
+                          value={field.value}
+                          onChange={field.onChange}
+                          texts={attributeTexts(t.attributes.skinTypes)}
+                        />
+                      )}
+                    />
+                  )}
+                </Field>
+              </div>
+              <div data-field="concernIds">
+                <Field
+                  label={t.attributes.concerns}
+                  error={errors.concernIds?.message ?? errors.concernIds?.root?.message}
+                  aside={
+                    <span className="text-caption font-normal text-ink-muted tabular-nums">
+                      {t.attributes.count(
+                        fmt.number(concernIds.length),
+                        fmt.number(MAX_PRODUCT_ATTRIBUTES),
+                      )}
+                    </span>
+                  }
+                >
+                  {(c) => (
+                    <Controller
+                      control={control}
+                      name="concernIds"
+                      render={({ field }) => (
+                        <AttributeMultiSelect
+                          {...c}
+                          options={attributes.concerns}
+                          value={field.value}
+                          onChange={field.onChange}
+                          texts={attributeTexts(t.attributes.concerns)}
+                        />
+                      )}
+                    />
+                  )}
+                </Field>
+              </div>
+              <p className="m-0 text-caption font-normal text-ink-muted">{t.attributes.note}</p>
             </Card>
 
             <Card aria-labelledby={`${idBase}-billz`} className="flex flex-col gap-3.5">

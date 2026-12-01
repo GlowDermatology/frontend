@@ -1,3 +1,4 @@
+import { sameIds } from "@/domain/attribute";
 import { catalogDataCopy } from "@/domain/copy/catalog";
 import { isCropTuple, isProductBox, RENDITION_SHAPES } from "@/domain/crop";
 import {
@@ -169,6 +170,9 @@ export function mapProduct(api: ApiProduct): Product {
     billzName: api.billz_name,
     volume: api.volume,
     category: api.category,
+    brandId: api.brand_id ?? null,
+    skinTypeIds: [...(api.skin_type_ids ?? [])],
+    concernIds: [...(api.concern_ids ?? [])],
     price: api.price,
     stock: api.stock,
     promo: api.promo,
@@ -225,6 +229,7 @@ export function productFilterParams(
   return {
     search: query.q?.trim() || undefined,
     category: query.category,
+    brand: query.brand,
     status: query.status,
     promo: query.promo === "yes" ? true : query.promo === "no" ? false : undefined,
     stock: query.stock,
@@ -252,6 +257,9 @@ export function productCreateBody(values: ProductFormValues): ApiProductWrite {
     texts: apiTexts(values.texts) as ApiProductWrite["texts"],
     price: values.price,
     category: values.category || null,
+    brand_id: values.brandId,
+    skin_type_ids: [...values.skinTypeIds],
+    concern_ids: [...values.concernIds],
     promo: values.promo,
     status: "hidden",
     seo: values.seo,
@@ -307,6 +315,12 @@ export function productPatchBody(
   if ((values.category || null) !== (baseline.category || null)) {
     body.category = values.category || null;
   }
+  // The attribute sets replace the whole set on the server: sent only when they changed.
+  if (values.brandId !== baseline.brandId) body.brand_id = values.brandId;
+  if (!sameIds(values.skinTypeIds, baseline.skinTypeIds)) {
+    body.skin_type_ids = [...values.skinTypeIds];
+  }
+  if (!sameIds(values.concernIds, baseline.concernIds)) body.concern_ids = [...values.concernIds];
   if (values.promo !== baseline.promo) body.promo = values.promo;
   if (values.status !== baseline.status) body.status = values.status;
   // `""` keeps the stored slug (the server refuses an empty one).

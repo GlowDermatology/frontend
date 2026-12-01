@@ -131,6 +131,11 @@ export interface Product {
   billzName: string;
   volume: string;
   category: CategoryId | null;
+  /** The brand (`brands/`), `null` = none. */
+  brandId: number | null;
+  /** Ids of `skin-types/` and `concerns/`, by position. */
+  skinTypeIds: number[];
+  concernIds: number[];
   price: number;
   stock: number;
   promo: boolean;

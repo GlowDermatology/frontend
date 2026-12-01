@@ -149,10 +149,6 @@ const uz = {
     savedLead: "O‘zgarishlar amallar jurnaliga yozildi",
     notSaved: "Saqlanmadi",
     billzDownToast: "Billz javob bermadi",
-    leaveTitle: "O‘zgarishlar saqlanmagan",
-    leaveLead: "Sahifadan chiqsangiz, kiritilgan o‘zgarishlar yo‘qoladi.",
-    stay: "Tahrirlashda qolish",
-    leave: "Chiqish",
   },
   imageManager: {
     alt: (n: number) => `Rasm ${n}`,
@@ -356,10 +352,6 @@ export const productsCopy = {
       savedLead: "Изменения записаны в журнал действий",
       notSaved: "Не сохранено",
       billzDownToast: "Billz не ответил",
-      leaveTitle: "Изменения не сохранены",
-      leaveLead: "Если уйти со страницы, внесённые изменения пропадут.",
-      stay: "Продолжить редактирование",
-      leave: "Уйти",
     },
     imageManager: {
       alt: (n: number) => `Изображение ${n}`,
@@ -562,10 +554,6 @@ export const productsCopy = {
       savedLead: "The changes were recorded in the audit log",
       notSaved: "Not saved",
       billzDownToast: "Billz did not respond",
-      leaveTitle: "Unsaved changes",
-      leaveLead: "If you leave this page, the changes you made will be lost.",
-      stay: "Keep editing",
-      leave: "Leave",
     },
     imageManager: {
       alt: (n: number) => `Image ${n}`,

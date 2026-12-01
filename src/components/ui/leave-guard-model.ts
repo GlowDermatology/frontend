@@ -54,3 +54,36 @@ export function internalHref(anchorHref: string): string {
 
 /** Marks the history entry the back-button trap pushes. */
 export const GUARD_STATE_KEY = "__gdLeaveGuard";
+
+/**
+ * Resolves once the back-button trap's sentinel entry is gone from the history (or after
+ * `timeoutMs`). The trap drops it asynchronously (`history.back()`) a render after the form stops
+ * being dirty, so a programmatic navigation right after a save (`router.replace` to the new
+ * record) must wait for it: replacing the sentinel entry and then stepping back would land on the
+ * old URL.
+ */
+export function waitForGuardRelease(
+  options: {
+    readState?: () => unknown;
+    intervalMs?: number;
+    timeoutMs?: number;
+  } = {},
+): Promise<void> {
+  const {
+    readState = () => (typeof window === "undefined" ? null : window.history.state),
+    intervalMs = 16,
+    timeoutMs = 1000,
+  } = options;
+  const engaged = () => {
+    const state = readState();
+    return typeof state === "object" && state !== null && GUARD_STATE_KEY in state;
+  };
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const check = () => {
+      if (!engaged() || Date.now() - started >= timeoutMs) resolve();
+      else setTimeout(check, intervalMs);
+    };
+    check();
+  });
+}

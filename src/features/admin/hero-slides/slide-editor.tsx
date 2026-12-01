@@ -19,6 +19,7 @@ import { Field, TextArea, TextInput } from "@/components/ui/field";
 import { FormDateTimePicker } from "@/components/ui/form-controls";
 import { FormErrorSummary } from "@/components/ui/form-errors";
 import { Icon } from "@/components/ui/icon";
+import { useUnsavedGuard } from "@/components/ui/leave-guard";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useToast } from "@/components/ui/toast";
 import { transitionHeroSlide, updateHeroSlide } from "@/data/hero-slides.actions";
@@ -393,6 +394,33 @@ export function SlideEditor({
     toast({ tone: "success", title: done });
     return result.data;
   };
+
+  // The page-level guard for the unsaved edits (in-app links, Back, closing the tab); the dialog's
+  // own close question stays. Off while any request is in flight. "Save and leave" is «Saqlash».
+  const saveAndLeave = () =>
+    new Promise<boolean>((resolve) => {
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        resolve(ok);
+      };
+      handleSubmit(
+        async (form) => {
+          await guarded("save", async () => {
+            const saved = await save(form);
+            if (saved) toast({ tone: "success", title: copy.toast.saved });
+            finish(Boolean(saved));
+          });
+          finish(false);
+        },
+        (fieldErrors) => {
+          errorsUi.onInvalid(withPicture(fieldErrors, null));
+          finish(false);
+        },
+      )().catch(() => finish(false));
+    });
+  useUnsavedGuard(dirty && busy === null, { onSave: saveAndLeave });
 
   // «E’lon qilish» publishes the saved draft: what is unsaved is saved first.
   const publish = () =>

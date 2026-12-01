@@ -8,6 +8,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { AlertDialog, AlertDialogCancel } from "@/components/ui/dialog";
 import { FormErrorSummary } from "@/components/ui/form-errors";
 import { Icon } from "@/components/ui/icon";
+import { useUnsavedGuard } from "@/components/ui/leave-guard";
 import { useToast } from "@/components/ui/toast";
 import { specialistFormValues as toValues } from "@/data/api/mappers/clinic";
 import { clinicSchemas } from "@/data/clinic.schema";
@@ -93,6 +94,7 @@ export function ProfileCard({
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<string | null>(null);
+  useUnsavedGuard(dirty && !busy);
   const inFlight = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const reveal = useErrorReveal(cardRef);

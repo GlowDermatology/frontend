@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { TimePicker } from "@/components/ui/time-picker";
+import { useUnsavedGuard } from "@/components/ui/leave-guard";
 import { useToast } from "@/components/ui/toast";
 import { clinicSchemas } from "@/data/clinic.schema";
 import { WEEKDAYS, type ClinicLocation, type ClinicSpecialist } from "@/domain/clinic";
@@ -142,6 +143,7 @@ export function HoursCard({
   const idempotency = useIdempotencyKey();
 
   const dirty = signature(rows) !== signature(toRows(source));
+  useUnsavedGuard(dirty && !busy);
   if (specialist !== source) {
     setSource(specialist);
     if (!dirty) setRows(toRows(specialist));

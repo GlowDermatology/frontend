@@ -5,7 +5,12 @@ import { optionalRead } from "@/data/api/optional-read";
 import { getAuditFacets, listAuditLog } from "@/data/audit";
 import { getMe, requireStaff } from "@/data/auth";
 import { listStaff } from "@/data/staff";
-import { fullAuditFacets, type AuditFacets } from "@/domain/audit";
+import {
+  AUDIT_PAGE_SIZE,
+  AUDIT_PAGE_SIZES,
+  fullAuditFacets,
+  type AuditFacets,
+} from "@/domain/audit";
 import type { StaffMember } from "@/domain/staff";
 import { copyFor, getFormat } from "@/lib/i18n/admin-locale";
 
@@ -125,7 +130,11 @@ export async function AuditContent({ searchParams }: { searchParams: Promise<Sea
             <Pagination
               page={page.page}
               pageCount={page.pageCount}
-              hrefFor={(p): Route => auditHref({ ...filters, page: p })}
+              pageSize={filters.pageSize ?? AUDIT_PAGE_SIZE}
+              sizes={AUDIT_PAGE_SIZES}
+              hrefFor={(p, size): Route =>
+                auditHref({ ...filters, page: p, ...(size ? { pageSize: size } : {}) })
+              }
             />
           </div>
         </section>

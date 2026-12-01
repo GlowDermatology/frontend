@@ -233,9 +233,18 @@ export const BILLZ_UNAVAILABLE_MESSAGE = catalogDataCopy.uz.billzUnavailable;
 
 export type StockLevel = "out" | "low" | "ok";
 
-export function stockLevel(stock: number): StockLevel {
+export const STOCK_FILTERS = ["low", "out"] as const;
+/** The products list's stock filter. */
+export type StockFilter = (typeof STOCK_FILTERS)[number];
+
+/** Page sizes of the admin products list (the first is the default). */
+export const PRODUCT_PAGE_SIZES = [8, 20, 50, 100] as const;
+export const DEFAULT_PRODUCT_PAGE_SIZE = 8;
+
+/** `threshold` is the shop's setting (`products/stats/`) when known, else the default. */
+export function stockLevel(stock: number, threshold: number = LOW_STOCK_THRESHOLD): StockLevel {
   if (stock <= 0) return "out";
-  if (stock <= LOW_STOCK_THRESHOLD) return "low";
+  if (stock <= threshold) return "low";
   return "ok";
 }
 

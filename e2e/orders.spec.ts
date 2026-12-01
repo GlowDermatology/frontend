@@ -96,12 +96,11 @@ test("a failed BTS hand-off is retried and the parcel is created", async ({ page
   // No shipment filter on orders/: the failed hand-offs are processing delivery orders (§2.2).
   await page.goto("/admin/orders?status=processing&fulfilment=delivery&period=all");
   await expect(heading(page)).toHaveText("Buyurtmalar");
-  const failed = page.locator("table tbody tr").filter({ hasText: "Yuborilmadi" });
-  await expect(
-    page.locator("table tbody tr").first().or(page.getByText("Buyurtma topilmadi")),
-  ).toBeVisible();
+  const rows = page.locator("table tbody tr[data-order-id]");
+  const failed = rows.filter({ hasText: "Yuborilmadi" });
+  await expect(rows.first().or(page.getByText("Buyurtma topilmadi"))).toBeVisible();
   test.skip((await failed.count()) === 0, "the seed has no failed BTS hand-off left");
-  const id = Number((await failed.first().locator("td").first().innerText()).trim());
+  const id = Number(await failed.first().getAttribute("data-order-id"));
 
   await page.goto(`/admin/orders/${id}`);
   await expect(heading(page)).toHaveText(`Buyurtma №${id}`);

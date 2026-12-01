@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { BULK_MAX, type BulkResult } from "@/domain/bulk";
 import { orderDataCopy, orderLabelsCopy } from "@/domain/copy/orders";
 import { DELIVERY_METHODS, ORDER_STATUSES, type Order, type OrderStatus } from "@/domain/order";
 import {
@@ -18,6 +19,7 @@ import { validationCopy } from "@/lib/i18n/validation-copy";
 
 import { apiMutation, fieldErrorsFrom, guardAction, sessionToken } from "./action-guard";
 import {
+  apiBulkOrderStatus,
   apiCancelOrder,
   apiConfirmReturn,
   apiDispatchOrder,
@@ -26,6 +28,7 @@ import {
   apiTransitionOrder,
 } from "./api/orders";
 import { toActionResult } from "./api/mappers/errors";
+import { mapBulkResult } from "./api/mappers/bulk";
 import {
   confirmReturnBody,
   dispatchBody,
@@ -78,6 +81,11 @@ const orderActionSchemas = localized((locale) => {
     }),
     transition: z.object({ orderId: orderIdSchema, status: z.enum(ORDER_STATUSES), key }),
     retry: z.object({ orderId: orderIdSchema, key }),
+    bulkTransition: z.object({
+      ids: z.array(orderIdSchema).min(1, v.invalid).max(BULK_MAX, v.invalid),
+      status: z.enum(ORDER_STATUSES),
+      key,
+    }),
     /** `DispatchRequest` (INTERFACES-dispatch). */
     dispatch: z.object({
       orderId: orderIdSchema,
@@ -300,4 +308,40 @@ export async function loadOrder(orderId: number, csrf: string): Promise<ActionRe
   }
   const order = await mockQueries.getOrder(parsed.data, locale);
   return order ? { ok: true, data: order } : { ok: false, error: m.notFound, code: "not_found" };
+}
+
+/**
+ * One status change for up to 50 selected orders (`POST orders/bulk-status/`, idempotent by the
+ * client's key): ONE request and one `refresh()` however many orders. A refusal fails that
+ * order only and comes back in its result row (the single transition's code and message); the
+ * answer is `ok` unless the request as a whole was refused (limits, permissions, session).
+ */
+export async function bulkChangeOrderStatus(
+  ids: number[],
+  status: OrderStatus,
+  key: string,
+  csrf: string,
+): Promise<ActionResult<BulkResult>> {
+  const guard = await guardAction(csrf);
+  if (!guard.ok) return guard;
+  const { locale, m, schemas } = await requestLanguage();
+  const parsed = schemas.bulkTransition.safeParse({ ids, status, key });
+  if (!parsed.success) return fieldErrorsFrom(parsed.error, m.checkFields);
+  const input = parsed.data;
+  const unique = [...new Set(input.ids)];
+  if ((await dataSource()) === "api") {
+    return apiMutation("bulkChangeOrderStatus", async () => {
+      try {
+        const { data } = await apiBulkOrderStatus(
+          sessionToken(guard.session),
+          { ids: unique, status: input.status },
+          input.key,
+        );
+        return { ok: true, data: mapBulkResult(data) };
+      } catch (error) {
+        return toActionResult(error);
+      }
+    });
+  }
+  return mock.bulkChangeOrderStatus(unique, input.status, locale);
 }

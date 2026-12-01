@@ -28,6 +28,7 @@ import { PageHeader } from "../shared/page-header";
 import { ReorderButtons } from "../shared/reorder-buttons";
 import { ListFilterBar, useListFilter } from "../shared/list-filter";
 import { useRowDrag } from "../shared/row-drag";
+import { usePendingDelete } from "../shared/use-pending-delete";
 import { upsertRow, useOrderedList } from "../shared/use-ordered-list";
 import { BannerDialog, type BannerScenes } from "./banner-dialog";
 import { bannersCopy, type BannersCopy } from "./copy";
@@ -111,20 +112,32 @@ export function BannersView({ banners, categories, now, exportHref, scenes }: Ba
       toast({ tone: "danger", title: copy.toast.orderFailed, description: message }),
     merge: keepPreviews,
   });
-  const { rowProps } = useRowDrag(move);
+  const { visible, schedule } = usePendingDelete(items, {
+    kind: "banner",
+    keyOf: idOf,
+    idOf,
+    nameOf: (banner) => banner.title.uz,
+    remove: (banner) => runAction((csrf) => deleteBanner(banner.id, csrf)),
+    onRemoved: (banner) => apply((rows) => rows.filter((item) => item.id !== banner.id)),
+    toast: copy.toast,
+  });
+  // A pending delete hides its row, so the visible index is not the list index.
+  const moveVisible = (from: number, to: number): boolean => {
+    const a = items.findIndex((item) => item.id === visible[from]?.id);
+    const b = items.findIndex((item) => item.id === visible[to]?.id);
+    return a < 0 || b < 0 ? false : move(a, b);
+  };
+  const { rowProps } = useRowDrag(moveVisible);
   const filter = useListFilter<Banner>(
     (banner) => [banner.title.uz, banner.title.ru, banner.title.en],
     (banner) => banner.isActive,
   );
-  const shown = items.filter(filter.matches).length;
+  const shown = visible.filter(filter.matches).length;
   const [dialog, setDialog] = useState<DialogState>(null);
   // Mounts a fresh dialog (and form) for every opening.
   const [instance, setInstance] = useState(0);
   const idempotency = useIdempotencyKey();
   const [deleting, setDeleting] = useState<Banner | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleteBusy, setDeleteBusy] = useState(false);
-  const deleteInFlight = useRef(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const deleted = useRef(false);
   const nowDate = new Date(now);
@@ -149,25 +162,12 @@ export function BannersView({ banners, categories, now, exportHref, scenes }: Ba
     });
   };
 
-  const confirmDelete = async () => {
-    // Synchronous guard: a double click must not send a second DELETE.
-    if (!deleting || deleteInFlight.current) return;
-    deleteInFlight.current = true;
-    setDeleteBusy(true);
-    setDeleteError(null);
-    const result = await runAction((csrf) => deleteBanner(deleting.id, csrf));
-    deleteInFlight.current = false;
-    setDeleteBusy(false);
-    if (!result.ok) {
-      setDeleteError(result.error);
-      toast({ tone: "danger", title: copy.toast.failed, description: result.error });
-      return;
-    }
+  // The row goes at once; the server delete waits for the undo toast to end (`usePendingDelete`).
+  const confirmDelete = () => {
+    if (!deleting) return;
+    schedule(deleting);
     deleted.current = true;
-    const id = deleting.id;
-    apply((rows) => rows.filter((item) => item.id !== id));
     setDeleting(null);
-    toast({ tone: "success", title: copy.toast.deleted, description: deleting.title.uz });
   };
 
   const linkText = (banner: Banner) =>
@@ -176,7 +176,7 @@ export function BannersView({ banners, categories, now, exportHref, scenes }: Ba
   return (
     <>
       <PageHeader
-        eyebrow={t.eyebrow(fmt.number(items.length))}
+        eyebrow={t.eyebrow(fmt.number(visible.length))}
         title={t.title}
         actions={
           <>
@@ -202,8 +202,8 @@ export function BannersView({ banners, categories, now, exportHref, scenes }: Ba
         aria-label={t.region}
         className="overflow-hidden rounded-lg bg-surface-raised shadow-sm"
       >
-        {items.length > 0 && <ListFilterBar label={t.filter} filter={filter} />}
-        {items.length > 0 ? (
+        {visible.length > 0 && <ListFilterBar label={t.filter} filter={filter} />}
+        {visible.length > 0 ? (
           <ScrollRegion label={t.table}>
             <table className="data-table min-w-[900px]">
               <thead>
@@ -220,7 +220,7 @@ export function BannersView({ banners, categories, now, exportHref, scenes }: Ba
                 </tr>
               </thead>
               <tbody>
-                {items.map((banner, index) => {
+                {visible.map((banner, index) => {
                   if (!filter.matches(banner)) return null;
                   const schedule = bannerScheduleState(banner, nowDate);
                   return (
@@ -236,8 +236,8 @@ export function BannersView({ banners, categories, now, exportHref, scenes }: Ba
                             <ReorderButtons
                               subject={banner.title.uz}
                               index={index}
-                              count={items.length}
-                              onMove={move}
+                              count={visible.length}
+                              onMove={moveVisible}
                             />
                           )}
                         </span>
@@ -294,7 +294,6 @@ export function BannersView({ banners, categories, now, exportHref, scenes }: Ba
                             size="sm"
                             aria-label={t.remove(banner.title.uz)}
                             onClick={() => {
-                              setDeleteError(null);
                               setDeleting(banner);
                             }}
                             className="hover:text-danger"
@@ -349,7 +348,6 @@ export function BannersView({ banners, categories, now, exportHref, scenes }: Ba
       <AlertDialog
         open={deleting !== null}
         onOpenChange={(open) => {
-          if (deleteBusy) return;
           if (!open) setDeleting(null);
         }}
         onCloseAutoFocus={(event) => {
@@ -362,23 +360,12 @@ export function BannersView({ banners, categories, now, exportHref, scenes }: Ba
         title={deleting ? copy.remove.title(deleting.title.uz) : ""}
         description={<p className="m-0 text-[14px] leading-5 text-ink">{copy.remove.lead}</p>}
       >
-        {deleteError && (
-          <p
-            role="alert"
-            className="m-0 flex items-start gap-1.5 text-body-sm font-semibold text-ink"
-          >
-            <Icon name="alert-circle" size={16} className="mt-px shrink-0 text-danger" />
-            {deleteError}
-          </p>
-        )}
         <div className="mt-1.5 flex flex-wrap justify-end gap-2">
           <AlertDialogCancel asChild>
-            <Button variant="outline" disabledReason={deleteBusy && copy.remove.cancelBusy}>
-              {copy.remove.cancel}
-            </Button>
+            <Button variant="outline">{copy.remove.cancel}</Button>
           </AlertDialogCancel>
-          <Button variant="destructive" onClick={confirmDelete} busy={deleteBusy}>
-            {deleteBusy ? copy.remove.busy : copy.remove.confirm}
+          <Button variant="destructive" onClick={confirmDelete}>
+            {copy.remove.confirm}
           </Button>
         </div>
       </AlertDialog>

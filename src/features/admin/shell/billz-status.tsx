@@ -28,7 +28,7 @@ export async function BillzStatus() {
   const [fmt, now] = await Promise.all([getFormat(), requestNow()]);
   const synced = stats.lastSyncAt ? fmt.ago(stats.lastSyncAt, now) : t.neverSynced;
   return (
-    <div className="flex flex-col gap-1.5 rounded-md bg-surface p-3">
+    <div className="gd-billz flex flex-col gap-1.5 rounded-md bg-surface p-3">
       <span className="flex items-center gap-2 text-body-sm font-semibold text-ink">
         <span
           aria-hidden="true"
@@ -53,7 +53,7 @@ export async function loadStats(): Promise<CatalogStats | null> {
 
 export function BillzStatusFallback({ label }: { label?: string }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-md bg-surface p-3" aria-hidden={!label}>
+    <div className="gd-billz flex flex-col gap-1.5 rounded-md bg-surface p-3" aria-hidden={!label}>
       {label ? (
         <span className="flex items-center gap-2 text-body-sm font-semibold text-ink-muted">
           <span aria-hidden="true" className="size-2 rounded-full bg-ink-muted" />

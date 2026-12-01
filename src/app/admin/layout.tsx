@@ -2,6 +2,7 @@ import "../globals.css";
 
 import type { Metadata, Viewport } from "next";
 
+import { SIDEBAR_SCRIPT } from "@/features/admin/shell/sidebar-state";
 import { HTML_LANG_SCRIPT } from "@/lib/i18n/admin-locale-cookie";
 import { fontVariables } from "@/lib/fonts";
 import { THEME_SCRIPT, THEME_VIEWPORT } from "@/lib/theme/theme-cookie";
@@ -31,6 +32,7 @@ export default function AdminRootLayout({ children }: LayoutProps<"/admin">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: HTML_LANG_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />
       </head>
       <body>
         <ThemeSync />

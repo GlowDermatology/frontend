@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  GUARD_STATE_KEY,
   internalHref,
   shouldInterceptNavigation,
   type AnchorLike,
   type ClickLike,
+  waitForGuardRelease,
 } from "./leave-guard-model";
 
 const base: ClickLike = {
@@ -82,5 +84,29 @@ describe("shouldInterceptNavigation", () => {
 describe("internalHref", () => {
   it("keeps path, query and hash", () => {
     expect(internalHref("https://shop.test/a/b?x=1#h")).toBe("/a/b?x=1#h");
+  });
+});
+
+describe("waitForGuardRelease", () => {
+  it("resolves at once when the sentinel is not on the stack", async () => {
+    await expect(waitForGuardRelease({ readState: () => ({}) })).resolves.toBeUndefined();
+    await expect(waitForGuardRelease({ readState: () => null })).resolves.toBeUndefined();
+  });
+
+  it("waits until the sentinel is gone", async () => {
+    let calls = 0;
+    const readState = () => (++calls < 4 ? { [GUARD_STATE_KEY]: true } : {});
+    await waitForGuardRelease({ readState, intervalMs: 1 });
+    expect(calls).toBe(4);
+  });
+
+  it("gives up after the timeout", async () => {
+    await expect(
+      waitForGuardRelease({
+        readState: () => ({ [GUARD_STATE_KEY]: true }),
+        intervalMs: 1,
+        timeoutMs: 20,
+      }),
+    ).resolves.toBeUndefined();
   });
 });

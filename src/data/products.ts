@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import type { CategoryId, Product, ProductStatus } from "@/domain/product";
+import type { CategoryId, Product, ProductStatus, StockFilter } from "@/domain/product";
 
 import { apiGetProduct, apiListProducts, apiProductStats } from "./api/catalog";
 import { isApiError } from "./api/errors";
@@ -26,7 +26,8 @@ export interface ProductListQuery {
   category?: CategoryId | "none";
   status?: ProductStatus;
   promo?: "yes" | "no";
-  outOfStock: boolean;
+  /** `low`: 0 < stock <= the low-stock threshold; `out`: no stock. */
+  stock?: StockFilter;
   onlyNew: boolean;
   /** `default` keeps the catalog order (most recently curated first). */
   sort: "default" | "name_asc" | "name_desc";
@@ -40,6 +41,10 @@ export interface CatalogStats {
   hidden: number;
   newFromBillz: number;
   outOfStock: number;
+  /** Products with 0 < stock <= `lowStockThreshold`. */
+  lowStock: number;
+  /** Stock at or below which a product counts as low (the API's `LOW_STOCK_THRESHOLD`). */
+  lowStockThreshold: number;
   /** Billz adapter configured and the last import did not fail. */
   billzConnected: boolean;
   /** `billz.last_sync_at`; `null` = never synced. */
@@ -49,7 +54,7 @@ export interface CatalogStats {
 }
 
 /**
- * `GET /api/v1/admin/products/?search=&category=&status=&promo=&out_of_stock=&is_new=&ordering=&page=&page_size=`
+ * `GET /api/v1/admin/products/?search=&category=&status=&promo=&stock=&is_new=&ordering=&page=&page_size=`
  * Default order keeps the catalog order; sorting by name is opt-in.
  */
 export async function listProducts(query: ProductListQuery): Promise<Page<Product>> {
@@ -119,7 +124,6 @@ export async function searchActiveProducts(q: string): Promise<Product[]> {
   const page = await listProducts({
     q: q.trim() || undefined,
     status: "active",
-    outOfStock: false,
     onlyNew: false,
     sort: "default",
     page: 1,

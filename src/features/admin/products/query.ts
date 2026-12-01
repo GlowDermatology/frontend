@@ -2,7 +2,12 @@ import type { Route } from "next";
 
 import type { ProductListQuery } from "@/data/products";
 import { CATEGORY_SLUG_PATTERN } from "@/domain/category";
-import type { ProductStatus } from "@/domain/product";
+import {
+  DEFAULT_PRODUCT_PAGE_SIZE,
+  PRODUCT_PAGE_SIZES,
+  STOCK_FILTERS,
+  type ProductStatus,
+} from "@/domain/product";
 
 import {
   firstParam,
@@ -13,7 +18,8 @@ import {
   parseSearchParam,
 } from "../shared/url-state";
 
-export const PRODUCTS_PAGE_SIZE = 8;
+export const PRODUCTS_PAGE_SIZE = DEFAULT_PRODUCT_PAGE_SIZE;
+export const PRODUCTS_PAGE_SIZES = PRODUCT_PAGE_SIZES;
 
 const STATUSES: ReadonlyArray<ProductStatus> = ["active", "hidden"];
 const PROMOS = ["yes", "no"] as const;
@@ -39,17 +45,27 @@ export function withKnownCategory<Q extends { category?: string }>(
   return { ...query, category: undefined };
 }
 
+/**
+ * `?q=&category=&status=&promo=&stock=low|out&new=1&sort=&page=&size=`. The legacy `out=1` (the
+ * dashboard's old link) reads as `stock=out`; a malformed value is dropped.
+ */
 export function parseProductQuery(params: SearchParams): ProductListQuery {
+  const size = positiveInt(firstParam(params, "size"), PRODUCTS_PAGE_SIZE);
+  const stock =
+    oneOf(firstParam(params, "stock"), STOCK_FILTERS) ??
+    (firstParam(params, "out") === "1" ? "out" : undefined);
   return {
     q: parseSearchParam(firstParam(params, "q")),
     category: parseCategoryParam(firstParam(params, "category")),
     status: oneOf(firstParam(params, "status"), STATUSES),
     promo: oneOf(firstParam(params, "promo"), PROMOS),
-    outOfStock: firstParam(params, "out") === "1",
+    stock,
     onlyNew: firstParam(params, "new") === "1",
     sort: oneOf(firstParam(params, "sort"), SORTS) ?? "default",
     page: positiveInt(firstParam(params, "page"), 1),
-    pageSize: PRODUCTS_PAGE_SIZE,
+    pageSize: (PRODUCTS_PAGE_SIZES as ReadonlyArray<number>).includes(size)
+      ? size
+      : PRODUCTS_PAGE_SIZE,
   };
 }
 
@@ -60,15 +76,16 @@ export function productListHref(query: Partial<ProductListQuery>, base = "/admin
     category: query.category,
     status: query.status,
     promo: query.promo,
-    out: query.outOfStock,
+    stock: query.stock,
     new: query.onlyNew,
     sort: query.sort && query.sort !== "default" ? query.sort : undefined,
     page: query.page && query.page > 1 ? query.page : undefined,
+    size: query.pageSize && query.pageSize !== PRODUCTS_PAGE_SIZE ? query.pageSize : undefined,
   })}` as Route;
 }
 
 export function hasActiveProductFilters(query: ProductListQuery): boolean {
   return Boolean(
-    query.q || query.category || query.status || query.promo || query.outOfStock || query.onlyNew,
+    query.q || query.category || query.status || query.promo || query.stock || query.onlyNew,
   );
 }

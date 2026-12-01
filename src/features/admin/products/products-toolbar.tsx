@@ -4,11 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { SearchInput } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
-import { filterTriggerClass, Select, type SelectOption } from "@/components/ui/select";
+import { Select, type SelectOption } from "@/components/ui/select";
 import type { ProductListQuery } from "@/data/products";
 import type { Category } from "@/domain/category";
-import type { ProductStatus } from "@/domain/product";
-import { cn } from "@/lib/cn";
+import type { ProductStatus, StockFilter } from "@/domain/product";
 import { useCopy } from "@/lib/i18n/admin-context";
 
 import { useListNavigation } from "../shared/list-transition";
@@ -96,22 +95,25 @@ export function ProductsToolbar({ query, categories }: ProductsToolbarProps) {
           { value: "no", label: t.notInPromo },
         ]}
       />
-      <button
-        type="button"
-        aria-pressed={query.outOfStock}
-        onClick={() => update({ outOfStock: !query.outOfStock })}
-        className={cn(filterTriggerClass, "aria-pressed:border-ink aria-pressed:bg-danger-soft")}
-      >
-        <span aria-hidden="true" className="size-2 rounded-full bg-danger" />
-        {t.outOfStock}
-      </button>
+      <Select<StockFilter | All>
+        variant="filter"
+        aria-label={t.stock}
+        prefix={`${t.stock}:`}
+        value={query.stock ?? "all"}
+        onValueChange={(value) => update({ stock: value === "all" ? undefined : value })}
+        options={[
+          { value: "all", label: t.all },
+          { value: "low", label: t.stockLow },
+          { value: "out", label: t.stockOut },
+        ]}
+      />
       {hasActiveProductFilters(query) && (
         <button
           type="button"
           onClick={() => {
             setSearch("");
             lastSubmitted.current = "";
-            navigate(productListHref({ sort: query.sort }));
+            navigate(productListHref({ sort: query.sort, pageSize: query.pageSize }));
           }}
           className="inline-flex h-11 items-center gap-2 rounded-md px-3.5 text-label font-bold whitespace-nowrap text-ink transition-colors duration-150 hover:bg-gold-soft"
         >

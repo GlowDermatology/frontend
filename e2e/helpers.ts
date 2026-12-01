@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { adminCredentials, BASE_URL } from "./env";
 
@@ -78,12 +78,15 @@ export async function listedOrderIds(
 ): Promise<number[]> {
   await page.goto(href);
   await expect(heading(page)).toHaveText("Buyurtmalar");
-  const rows = page.locator("table tbody tr");
+  // Rows carry `data-order-id`: the first cell is the bulk-select checkbox, not the number.
+  const rows = page.locator("table tbody tr[data-order-id]");
   await expect(rows.first().or(page.getByText("Buyurtma topilmadi"))).toBeVisible();
   const matching = hasText === undefined ? rows : rows.filter({ hasText });
   const ids: number[] = [];
-  for (const text of await matching.locator("td:first-child").allInnerTexts()) {
-    const id = Number(text.trim());
+  for (const attribute of await matching.evaluateAll((trs) =>
+    trs.map((tr) => tr.getAttribute("data-order-id") ?? ""),
+  )) {
+    const id = Number(attribute);
     if (Number.isInteger(id) && !DESIGN_ORDER_IDS.has(id)) ids.push(id);
   }
   return ids;
@@ -102,4 +105,21 @@ export async function cancelOrderThroughUi(page: Page, id: number, reason: strin
   await dialog.getByRole("button", { name: "Buyurtmani bekor qilish" }).click();
   await expect(dialog).toBeHidden();
   await expect(toast(page, "Buyurtma bekor qilindi")).toBeVisible();
+}
+
+/**
+ * Banners and categories are deleted after an 8 s undo window: the row hides at once, the DELETE
+ * goes out when the toast ends. Waits for that, then (outside the demo, whose data is not
+ * persisted) checks the row is still gone after a reload.
+ */
+export async function settleDeferredDelete(
+  page: Page,
+  title: string | RegExp,
+  row: Locator,
+  demo: boolean,
+): Promise<void> {
+  await expect(toast(page, title)).toBeHidden({ timeout: 20_000 });
+  if (demo) return;
+  await page.reload();
+  await expect(row).toHaveCount(0);
 }

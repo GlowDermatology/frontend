@@ -1,6 +1,12 @@
 import type { Route } from "next";
 
-import { AUDIT_ORDERINGS, parseAuditRequestId, type AuditFilters } from "@/domain/audit";
+import {
+  AUDIT_ORDERINGS,
+  AUDIT_PAGE_SIZE,
+  AUDIT_PAGE_SIZES,
+  parseAuditRequestId,
+  type AuditFilters,
+} from "@/domain/audit";
 
 import {
   firstParam,
@@ -31,6 +37,7 @@ export function parseAuditFilters(params: SearchParams): AuditFilters {
   const action = firstParam(params, "action");
   const objectType = firstParam(params, "object_type");
   const objectId = parseSearchParam(firstParam(params, "object_id"));
+  const size = positiveInt(firstParam(params, "size"), AUDIT_PAGE_SIZE);
   return {
     actor: actor && /^\d{1,12}$/.test(actor) && Number(actor) > 0 ? actor : undefined,
     action: action && ACTION.test(action) ? action : undefined,
@@ -41,6 +48,7 @@ export function parseAuditFilters(params: SearchParams): AuditFilters {
     requestId: parseAuditRequestId(firstParam(params, "request_id")),
     ordering: oneOf(firstParam(params, "ordering"), AUDIT_ORDERINGS) ?? "-at",
     page: positiveInt(firstParam(params, "page"), 1),
+    pageSize: (AUDIT_PAGE_SIZES as ReadonlyArray<number>).includes(size) ? size : AUDIT_PAGE_SIZE,
   };
 }
 
@@ -56,6 +64,7 @@ export function auditQuery(filters: AuditFilters): string {
     request_id: filters.requestId,
     ordering: filters.ordering === "-at" ? undefined : filters.ordering,
     page: filters.page > 1 ? filters.page : undefined,
+    size: filters.pageSize && filters.pageSize !== AUDIT_PAGE_SIZE ? filters.pageSize : undefined,
   });
 }
 

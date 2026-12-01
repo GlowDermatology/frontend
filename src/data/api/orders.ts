@@ -12,6 +12,8 @@ import type {
   ApiPayment,
   ApiResolveRefund,
   ApiStatusCounts,
+  ApiBulkResult,
+  ApiBulkStatusRequest,
   ApiTransition,
 } from "./types";
 
@@ -170,4 +172,22 @@ export function apiResolveRefund(
 
 export function apiDashboard(token: string, params: Record<string, QueryValue>) {
   return cachedGet<ApiDashboard>(`${BASE}/dashboard/`, params, token);
+}
+
+/**
+ * `POST orders/bulk-status/`: one transition for up to 50 orders, each in its own transaction (a
+ * refusal fails that order only). Idempotent: a replay answers the stored result.
+ */
+export function apiBulkOrderStatus(
+  token: string,
+  body: ApiBulkStatusRequest,
+  idempotencyKey: string,
+) {
+  return apiFetch<ApiBulkResult>(`${BASE}/orders/bulk-status/`, {
+    method: "POST",
+    body,
+    token,
+    idempotencyKey,
+    timeoutMs: 60_000,
+  });
 }

@@ -48,7 +48,6 @@ describe("mock dataset", () => {
   it("matches the catalog numbers on the products screen and dashboard", async () => {
     expect(await getCatalogStats()).toMatchObject({ total: 248, newFromBillz: 4, outOfStock: 7 });
     const page = await listProducts({
-      outOfStock: false,
       onlyNew: false,
       sort: "default",
       page: 1,

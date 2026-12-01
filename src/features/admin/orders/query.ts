@@ -21,7 +21,7 @@ import {
   parseSearchParam,
 } from "../shared/url-state";
 
-export const PAGE_SIZES = [6, 10, 25, 50] as const;
+export const PAGE_SIZES = [6, 10, 25, 50, 100] as const;
 const PERIODS: ReadonlyArray<OrderPeriod> = ["today", "week", "month", "all"];
 const FULFILMENTS: ReadonlyArray<FulfilmentMethod> = ["delivery", "pickup"];
 const PAYMENTS: ReadonlyArray<PaymentStatus> = ["pending", "paid", "failed", "refunded"];

@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/icon";
 import { SelectMenu } from "@/components/ui/menu";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
+import { useUnsavedGuard } from "@/components/ui/leave-guard";
 import { useToast } from "@/components/ui/toast";
 import { saveCashbackPolicy } from "@/data/cashback.actions";
 import {
@@ -193,6 +194,9 @@ export function CashbackEditor({
       baseline.earnOnCashbackPaid,
       nextEffectiveFrom,
     );
+  // Unsaved edits: the shared guard. No "save and leave": saving activates a policy and goes
+  // through its own confirmation, which must not be skipped.
+  useUnsavedGuard(dirty && !saving);
 
   const rules = { basis, earnOnCashbackPaid, tiers: parsed };
   const sample = calculateCashback(SAMPLE, rules);

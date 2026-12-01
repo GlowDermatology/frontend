@@ -22,21 +22,32 @@ export function ShellSkeleton({ workspace = "admin" }: { workspace?: Workspace }
   const items = admin ? NAV_ITEMS : SPECIALIST_NAV_ITEMS;
   return (
     <div aria-busy="true" className="flex min-h-dvh bg-surface text-ink">
-      <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 overflow-hidden border-r border-line bg-surface-raised lg:block">
+      <aside className="gd-aside sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r border-line bg-surface-raised lg:block">
         <div className="flex h-full flex-col gap-5 px-3 py-5">
-          <div className="flex items-baseline gap-2.5 px-3 pt-1">
-            <span className="font-serif text-title text-ink">Glow Derma</span>
-            {admin ? (
-              <span className="text-overline text-ink-muted uppercase">Admin</span>
-            ) : (
-              <Skeleton className="h-3 w-20 self-center rounded-sm" />
-            )}
+          <div className="relative h-8 pt-1">
+            <div className="gd-rail-fade flex items-baseline gap-2.5 px-3 whitespace-nowrap">
+              <span className="font-serif text-title text-ink">Glow Derma</span>
+              {admin ? (
+                <span className="text-overline text-ink-muted uppercase">Admin</span>
+              ) : (
+                <Skeleton className="h-3 w-20 self-center rounded-sm" />
+              )}
+            </div>
+            <span
+              aria-hidden="true"
+              className="gd-brand-mono absolute top-1 left-0 w-[52px] text-center font-serif text-title text-ink"
+            ></span>
           </div>
           <div aria-hidden="true" className="flex flex-col gap-0.5">
             {items.map((item, index) => (
-              <div key={item.section} className="flex h-10 items-center gap-3 px-3">
+              <div
+                key={item.section}
+                className="gd-nav-link flex h-10 items-center gap-3 overflow-hidden px-3"
+              >
                 <Skeleton className="size-5 shrink-0 rounded-sm" />
-                <Skeleton className={`h-3.5 rounded-sm ${ROW_WIDTHS[index % ROW_WIDTHS.length]}`} />
+                <Skeleton
+                  className={`gd-rail-fade h-3.5 shrink-0 rounded-sm ${ROW_WIDTHS[index % ROW_WIDTHS.length]}`}
+                />
               </div>
             ))}
           </div>

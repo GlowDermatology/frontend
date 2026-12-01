@@ -3,6 +3,7 @@ import type { Route } from "next";
 
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { SelectAllHeader, SelectRowCell } from "../shared/bulk/selection-context";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 import type { OrderLabels } from "@/domain/copy/orders";
 import { carrierLabel, urgentIssues, type OrderSummary } from "@/domain/order";
@@ -114,9 +115,10 @@ export function OrdersTable({
       label={t.table.label}
       className="transition-opacity duration-150 group-data-[pending]:opacity-60"
     >
-      <table className="data-table min-w-[1080px]">
+      <table className="data-table min-w-[1120px]">
         <thead>
           <tr>
+            <SelectAllHeader />
             <th scope="col">{t.table.number}</th>
             <th scope="col">{t.table.customer}</th>
             <th scope="col" aria-sort={sortedAscending ? "ascending" : "descending"}>
@@ -146,7 +148,8 @@ export function OrdersTable({
         </thead>
         <tbody>
           {orders.map((order) => (
-            <tr key={order.id}>
+            <tr key={order.id} data-order-id={order.id}>
+              <SelectRowCell id={String(order.id)} name={t.table.rowName(order.id)} />
               <td className="font-bold tabular-nums">{order.id}</td>
               <td>
                 <span className="flex max-w-[240px] min-w-0 flex-col">

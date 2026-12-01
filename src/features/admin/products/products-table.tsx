@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Route } from "next";
 
 import { ProductArt } from "@/components/brand/product-art";
+import { SelectAllHeader, SelectRowCell } from "../shared/bulk/selection-context";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
@@ -22,6 +23,8 @@ interface ProductsTableProps {
   categories: ReadonlyArray<Category>;
   sort: NameSort;
   sortHref: Route;
+  /** Stock at or below which a product is "low" (`products/stats/`). */
+  lowStockThreshold: number;
 }
 
 /** 44×44 box in every state, so rows never shift while a photo loads. */
@@ -62,14 +65,16 @@ function Thumbnail({ product }: { product: Product }) {
 
 function StockCell({
   stock,
+  threshold,
   t,
   fmt,
 }: {
   stock: number;
+  threshold: number;
   t: ProductsCopy["table"];
   fmt: AdminFormatter;
 }) {
-  const level = stockLevel(stock);
+  const level = stockLevel(stock, threshold);
   const pieces = t.pieces(fmt.number(stock));
   if (level === "ok") return <span className="tabular-nums">{pieces}</span>;
   return (
@@ -80,7 +85,13 @@ function StockCell({
   );
 }
 
-export async function ProductsTable({ products, categories, sort, sortHref }: ProductsTableProps) {
+export async function ProductsTable({
+  products,
+  categories,
+  sort,
+  sortHref,
+  lowStockThreshold,
+}: ProductsTableProps) {
   const [copy, fmt] = await Promise.all([copyFor(productsCopy), getFormat()]);
   const t = copy.table;
   const ascending = sort !== "name_desc";
@@ -90,9 +101,10 @@ export async function ProductsTable({ products, categories, sort, sortHref }: Pr
       label={t.label}
       className="transition-opacity duration-150 group-data-[pending]:opacity-60"
     >
-      <table className="data-table min-w-[1040px]">
+      <table className="data-table min-w-[1090px]">
         <thead>
           <tr>
+            <SelectAllHeader />
             <th scope="col">{t.image}</th>
             <th
               scope="col"
@@ -139,7 +151,8 @@ export async function ProductsTable({ products, categories, sort, sortHref }: Pr
             const tone = PRODUCT_STATUS_TONE[product.status];
             const statusLabel = copy.status[product.status];
             return (
-              <tr key={product.id}>
+              <tr key={product.id} data-product-id={product.id}>
+                <SelectRowCell id={product.id} name={name} />
                 <td>
                   <Thumbnail product={product} />
                 </td>
@@ -168,7 +181,7 @@ export async function ProductsTable({ products, categories, sort, sortHref }: Pr
                 </td>
                 <td className="text-right font-bold tabular-nums">{fmt.number(product.price)}</td>
                 <td>
-                  <StockCell stock={product.stock} t={t} fmt={fmt} />
+                  <StockCell stock={product.stock} threshold={lowStockThreshold} t={t} fmt={fmt} />
                 </td>
                 <td>
                   {product.promo ? (

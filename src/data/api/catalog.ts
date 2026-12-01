@@ -5,6 +5,7 @@ import type {
   ApiBanner,
   ApiBannerPatch,
   ApiBannerResults,
+  ApiBulkResult,
   ApiCategory,
   ApiCategoryPatch,
   ApiCategoryResults,
@@ -17,6 +18,7 @@ import type {
   ApiPaginatedProducts,
   ApiProduct,
   ApiProductImage,
+  ApiProductBulkRequest,
   ApiProductPatch,
   ApiProductStats,
   ApiProductWrite,
@@ -243,5 +245,23 @@ export function apiReorderBanners(token: string, ids: number[]) {
     method: "PUT",
     body: { ids },
     token,
+  });
+}
+
+/**
+ * `POST products/bulk/`: one action for up to 50 products, each in its own transaction (a refusal
+ * fails that product only). Idempotent: a replay answers the stored result.
+ */
+export function apiBulkProducts(
+  token: string,
+  body: ApiProductBulkRequest,
+  idempotencyKey: string,
+) {
+  return apiFetch<ApiBulkResult>(`${BASE}/products/bulk/`, {
+    method: "POST",
+    body,
+    token,
+    idempotencyKey,
+    timeoutMs: 60_000,
   });
 }

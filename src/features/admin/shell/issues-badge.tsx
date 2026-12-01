@@ -71,7 +71,9 @@ export function IssuesNavPill({ initial }: { initial: number | null }) {
   if (open === 0) return null;
   return (
     <>
-      <CountPill className={cn(urgent > 0 && "bg-danger-strong text-on-fill")}>{open}</CountPill>
+      <CountPill className={cn("gd-nav-count", urgent > 0 && "bg-danger-strong text-on-fill")}>
+        {open}
+      </CountPill>
       <span className="sr-only">{t.pill(open, urgent)}</span>
     </>
   );

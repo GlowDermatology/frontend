@@ -38,6 +38,8 @@ const uz = {
     totalCustomers: "Jami mijozlar",
     deletedNote: (n: number) => `shundan ${uzN(n)} tasi o‘chirilgan`,
     outOfStock: "Tugagan mahsulotlar",
+    lowStock: "Kam qolgan mahsulotlar",
+    lowStockNote: (threshold: number) => `${uzN(threshold)} tagacha qolgan`,
     seeList: "Ro‘yxatni ko‘rish",
   },
   fulfilment: {
@@ -126,6 +128,8 @@ const ru: typeof uz = {
     totalCustomers: "Всего клиентов",
     deletedNote: (n: number) => `из них удалено: ${ruN(n)}`,
     outOfStock: "Закончившиеся товары",
+    lowStock: "Заканчивающиеся товары",
+    lowStockNote: (threshold: number) => `осталось не больше ${threshold}`,
     seeList: "Открыть список",
   },
   fulfilment: {
@@ -217,6 +221,8 @@ const en: typeof uz = {
     totalCustomers: "Total customers",
     deletedNote: (n: number) => `${enN(n)} of them deleted`,
     outOfStock: "Out-of-stock products",
+    lowStock: "Low-stock products",
+    lowStockNote: (threshold: number) => `${threshold} or fewer left`,
     seeList: "See the list",
   },
   fulfilment: {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { saveAnyway } from "./catalog-helpers";
-import { heading, toast, watchPage } from "./helpers";
+import { heading, settleDeferredDelete, toast, watchPage } from "./helpers";
 
 /**
  * «AI bilan yaratish» in the banner dialog (admin contract §2.20.8): products (1–3, the first the
@@ -139,6 +139,7 @@ test("a banner with two products: made, judged in both frames, saved with the ba
     await row.getByRole("button", { name: /— o‘chirish$/ }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "O‘chirish" }).click();
     await expect(row).toHaveCount(0);
+    await settleDeferredDelete(page, "Banner o‘chirildi", row, false);
   }
   watch.assertClean();
 });

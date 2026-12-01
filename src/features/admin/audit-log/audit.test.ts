@@ -251,3 +251,15 @@ describe("AuditTable markup", () => {
     expect(html).not.toContain(`href="/admin/audit-log?request_id=${REQUEST}"`);
   });
 });
+
+describe("audit page size", () => {
+  it("offers 20, 50 and 100, defaulting to 20, and keeps the size in the URL only when it differs", () => {
+    expect(parseAuditFilters({}).pageSize).toBe(20);
+    for (const size of [20, 50, 100]) {
+      expect(parseAuditFilters({ size: String(size) }).pageSize).toBe(size);
+    }
+    expect(parseAuditFilters({ size: "30" }).pageSize).toBe(20);
+    expect(auditQuery(parseAuditFilters({}))).toBe("");
+    expect(auditQuery(parseAuditFilters({ size: "100" }))).toBe("?size=100");
+  });
+});

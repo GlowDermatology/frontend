@@ -94,10 +94,10 @@ describe("parseOrderQuery / orderListHref", () => {
   });
 
   it("accepts only the page sizes of the design", () => {
-    for (const size of [6, 10, 25, 50]) {
+    for (const size of [6, 10, 25, 50, 100]) {
       expect(parseOrderQuery({ size: String(size) }).pageSize).toBe(size);
     }
-    for (const size of ["7", "20", "100", "0", "x"]) {
+    for (const size of ["7", "20", "101", "0", "x"]) {
       expect(parseOrderQuery({ size }).pageSize).toBe(10);
     }
   });

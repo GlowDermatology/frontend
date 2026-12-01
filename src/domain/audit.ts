@@ -326,4 +326,9 @@ export interface AuditFilters {
   requestId?: string;
   ordering: AuditOrdering;
   page: number;
+  /** Rows per page (`AUDIT_PAGE_SIZES`); absent = `AUDIT_PAGE_SIZE`. */
+  pageSize?: number;
 }
+
+export const AUDIT_PAGE_SIZES = [20, 50, 100] as const;
+export const AUDIT_PAGE_SIZE: number = AUDIT_PAGE_SIZES[0];

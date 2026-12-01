@@ -243,7 +243,9 @@ export function AuditToolbar({
               setObjectId("");
               setRequestId("");
               setRequestError(null);
-              navigate(auditHref({ ordering: filters.ordering, page: 1 }));
+              navigate(
+                auditHref({ ordering: filters.ordering, page: 1, pageSize: filters.pageSize }),
+              );
             }}
           >
             <Icon name="close" size={16} />

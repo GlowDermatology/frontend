@@ -41,12 +41,12 @@ export function cleanRecentProducts(value: unknown): RecentProduct[] | null {
   if (!Array.isArray(value)) return null;
   const seen = new Set<number>();
   const rows: RecentProduct[] = [];
-  for (const row of value) {
-    if (!isRecentProduct(row) || seen.has(row.id)) continue;
+  for (const row of value.filter(isRecentProduct).sort((a, b) => b.at - a.at)) {
+    if (seen.has(row.id)) continue;
     seen.add(row.id);
     rows.push(row);
   }
-  return rows.sort((a, b) => b.at - a.at).slice(0, RECENT_PRODUCTS_MAX);
+  return rows.slice(0, RECENT_PRODUCTS_MAX);
 }
 
 const EMPTY: RecentProduct[] = [];

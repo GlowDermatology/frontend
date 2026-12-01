@@ -12,18 +12,20 @@ import type {
   PendingAppointments,
 } from "@/data/appointments";
 import type { Workspace } from "@/data/auth/next-param";
-import type { BookingMeta } from "@/domain/appointment";
+import { tashkentStart, type BookingMeta } from "@/domain/appointment";
 import { cn } from "@/lib/cn";
 import { toLocalIsoDate } from "@/lib/format";
 import { useCopy } from "@/lib/i18n/admin-context";
 import { useFormat } from "@/lib/i18n/admin-hooks";
 
-import { useIdempotencyKey } from "../shared/idempotency";
+import { runAction } from "../shared/action-client";
+import { newIdempotencyKey, useIdempotencyKey } from "../shared/idempotency";
 import type { BoardActions } from "./board-actions";
 import { BoardHeader, addBlockerOf, type BoardSpecialist } from "./board-header";
 import { BookingDialog } from "./booking-dialog";
 import { appointmentsCopy } from "./copy";
 import { DayGrid } from "./day-grid";
+import { dragStep, type DropTarget } from "./drag-model";
 import { customerName } from "./labels";
 import { MonthGrid } from "./month-grid";
 import { boardRange, dayHref, type BoardState } from "./query";
@@ -155,6 +157,49 @@ export function AppointmentsView({
   const replace = (appointment: DayAppointment) =>
     setAppointments((current) => current.map((a) => (a.id === appointment.id ? appointment : a)));
 
+  // A drag-and-drop move: shown at once, then asked of the server with a key of its own (one per
+  // drop); a refusal puts the visit back and says why (a lost slot also refreshes the board).
+  const moveVisit = (visit: DayAppointment, target: DropTarget) => {
+    const start = tashkentStart(target.date, target.time);
+    const end = new Date(Date.parse(start) + visit.durationMin * 60_000).toISOString();
+    const moved = { ...visit, start, end, specialistId: target.specialistId };
+    replace(moved);
+    setSelectedId(visit.id);
+    focusVisit(visit.id);
+    void runAction((csrf) =>
+      actions.reschedule(
+        visit.id,
+        {
+          specialistId: target.specialistId,
+          locationId: target.locationId,
+          ...(target.serviceId ? { serviceId: target.serviceId } : {}),
+          date: target.date,
+          time: target.time,
+        },
+        visit.specialistId,
+        newIdempotencyKey(),
+        csrf,
+      ),
+    ).then((result) => {
+      if (result.ok) {
+        replace(result.data);
+        toast({
+          tone: "success",
+          title: copy.toast.moved,
+          description: `${customerName(copy, result.data.customer.name)} · ${fmt.weekdayShortDateTime(result.data.start)}`,
+        });
+        return;
+      }
+      replace(visit);
+      toast({
+        tone: "danger",
+        title: copy.toast.failed,
+        description: Object.values(result.fieldErrors ?? {})[0] ?? result.error,
+      });
+      if (result.fieldErrors?.time || result.code === "slot_unavailable") router.refresh();
+    });
+  };
+
   const onBooked = (appointment: DayAppointment, kind: "create" | "reschedule") => {
     const date = toLocalIsoDate(appointment.start);
     const visible =
@@ -240,6 +285,10 @@ export function AppointmentsView({
             selectedId={selectedId}
             onSelect={setSelectedId}
             now={now}
+            workspace={workspace}
+            meta={meta}
+            step={dragStep(meta.slotStepMin)}
+            onMove={moveVisit}
           />
         )}
         {data.view === "week" && (
@@ -253,6 +302,9 @@ export function AppointmentsView({
             today={today}
             specialist={board.specialist}
             workspace={workspace}
+            meta={meta}
+            step={dragStep(meta.slotStepMin)}
+            onMove={moveVisit}
           />
         )}
         {data.view === "month" && (

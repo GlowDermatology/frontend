@@ -52,6 +52,7 @@ const uz = {
     rejected: "Rad etilgan",
     cancelled: "Bekor qilingan",
     unavailable: "Bo‘sh emas",
+    drag: "Qabulni sudrab ko‘chirish mumkin (sensorli ekranda bosib turing). Klaviatura: qabulni tanlab, «Vaqtni o‘zgartirish» tugmasini bosing.",
   },
   role: { Dermatolog: "Dermatolog", Kosmetolog: "Kosmetolog" },
   inactive: "Nofaol",
@@ -128,6 +129,26 @@ const uz = {
     reason: "Sabab (ixtiyoriy)",
     reasonHint: "Sababni faqat administratorlar ko‘radi.",
     customerNote: "Mijoz izohi",
+  },
+  drag: {
+    label: "Ko‘chirishni tasdiqlash",
+    confirmTitle: (when: string, who: string | null) =>
+      who ? `${when} · ${who} — ko‘chirilsinmi?` : `${when} ga ko‘chirilsinmi?`,
+    confirm: "Ko‘chirish",
+    cancel: "Bekor qilish",
+    moving: (name: string) => `${name} ko‘chirilmoqda`,
+    reasons: {
+      outside: "Jadvaldan tashqarida",
+      past: "O‘tgan vaqt",
+      day_off: "Mutaxassis bu kuni ishlamaydi",
+      outside_hours: "Ish vaqtidan tashqari",
+      blocked: "Tanaffus yoki band vaqt",
+      overlap: "Boshqa qabul bilan to‘qnashadi",
+      own_column: "Faqat o‘z jadvalingizda ko‘chirish mumkin",
+      no_service: "Bu mutaxassisda xuddi shunday xizmat yo‘q",
+      no_clinic: "Bu mutaxassisga klinika belgilanmagan",
+      other_clinic: "Boshqa klinika: «Vaqtni o‘zgartirish» orqali ko‘chiring",
+    },
   },
 
   toast: {
@@ -236,6 +257,7 @@ export const appointmentsCopy = {
       rejected: "Отклонён",
       cancelled: "Отменён",
       unavailable: "Занято",
+      drag: "Приём можно перетащить (на сенсорном экране — удерживайте). С клавиатуры: выберите приём и нажмите «Изменить время».",
     },
     role: { Dermatolog: "Дерматолог", Kosmetolog: "Косметолог" },
     inactive: "Неактивен",
@@ -313,6 +335,26 @@ export const appointmentsCopy = {
       reason: "Причина (необязательно)",
       reasonHint: "Причину видят только администраторы.",
       customerNote: "Комментарий клиента",
+    },
+    drag: {
+      label: "Подтверждение переноса",
+      confirmTitle: (when: string, who: string | null) =>
+        who ? `${when} · ${who} — перенести?` : `Перенести на ${when}?`,
+      confirm: "Перенести",
+      cancel: "Отмена",
+      moving: (name: string) => `Перенос: ${name}`,
+      reasons: {
+        outside: "Вне расписания",
+        past: "Прошедшее время",
+        day_off: "Специалист в этот день не работает",
+        outside_hours: "Вне рабочего времени",
+        blocked: "Перерыв или занятое время",
+        overlap: "Пересекается с другим приёмом",
+        own_column: "Переносить можно только в своём расписании",
+        no_service: "У этого специалиста нет такой же услуги",
+        no_clinic: "Для этого специалиста не назначена клиника",
+        other_clinic: "Другая клиника: перенесите через «Изменить время»",
+      },
     },
 
     toast: {
@@ -419,6 +461,7 @@ export const appointmentsCopy = {
       rejected: "Rejected",
       cancelled: "Cancelled",
       unavailable: "Unavailable",
+      drag: "Drag a visit to move it (touch: press and hold). Keyboard: select the visit and use “Reschedule”.",
     },
     role: { Dermatolog: "Dermatologist", Kosmetolog: "Cosmetologist" },
     inactive: "Inactive",
@@ -496,6 +539,26 @@ export const appointmentsCopy = {
       reason: "Reason (optional)",
       reasonHint: "Only administrators see the reason.",
       customerNote: "Customer note",
+    },
+    drag: {
+      label: "Confirm the move",
+      confirmTitle: (when: string, who: string | null) =>
+        who ? `${when} · ${who} — move here?` : `Move to ${when}?`,
+      confirm: "Move",
+      cancel: "Cancel",
+      moving: (name: string) => `Moving ${name}`,
+      reasons: {
+        outside: "Outside the schedule",
+        past: "In the past",
+        day_off: "The specialist does not work that day",
+        outside_hours: "Outside working hours",
+        blocked: "A break or blocked time",
+        overlap: "Overlaps another appointment",
+        own_column: "You can only move visits within your own schedule",
+        no_service: "This specialist has no matching service",
+        no_clinic: "No clinic is scheduled for this specialist",
+        other_clinic: "Another clinic: move it with “Reschedule”",
+      },
     },
 
     toast: {

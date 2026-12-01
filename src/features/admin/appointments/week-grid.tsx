@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 
 import { ScrollRegion } from "@/components/ui/scroll-region";
 import type { AppointmentDay, AppointmentRangeDay, DayAppointment } from "@/data/appointments";
 import type { Workspace } from "@/data/auth/next-param";
-import { minutesOfDay } from "@/domain/appointment";
+import { minutesOfDay, type BookingMeta } from "@/domain/appointment";
 import { cn } from "@/lib/cn";
 import { weekdayOf } from "@/lib/datetime";
 import type { AdminFormatter } from "@/lib/format";
@@ -14,6 +15,8 @@ import { useCopy } from "@/lib/i18n/admin-context";
 import { useFormat } from "@/lib/i18n/admin-hooks";
 
 import { appointmentsCopy } from "./copy";
+import { DragGhost } from "./drag-ghost";
+import { columnOf, type DropTarget } from "./drag-model";
 import { customerName } from "./labels";
 import {
   assignLanes,
@@ -31,6 +34,7 @@ import {
 } from "./layout";
 import { dayHref, noonOf } from "./query";
 import { STATUS_LOOK, StatusLegend } from "./status";
+import { useVisitDrag } from "./use-visit-drag";
 
 /** Height of one hour row, px (denser than the day board). */
 export const WEEK_HOUR_PX = 60;
@@ -50,8 +54,14 @@ interface WeekGridProps {
   today: string;
   /** The specialist filter, kept on the links to a day. */
   specialist: string;
-  /** Whose board the day links open. */
+  /** Whose board the day links open; a specialist moves only their own visits. */
   workspace: Workspace;
+  /** The services of each specialist (kept for the drag rules). */
+  meta: Pick<BookingMeta, "specialists">;
+  /** The drag step, minutes. */
+  step: number;
+  /** A confirmed drop on a new day or time. */
+  onMove: (visit: DayAppointment, target: DropTarget) => void;
 }
 
 /** Weekday name of a day in the admin language (the formatter's arrays are Sunday-first). */
@@ -75,6 +85,9 @@ export function WeekGrid({
   today,
   specialist,
   workspace,
+  meta,
+  step,
+  onMove,
 }: WeekGridProps) {
   const copy = useCopy(appointmentsCopy);
   const t = copy.week;
@@ -95,13 +108,38 @@ export function WeekGrid({
   const height = marks.length * WEEK_HOUR_PX;
   const top = (minute: number) => offsetOf(minute, frame, WEEK_HOUR_PX);
   const columns = "56px repeat(7, minmax(100px, 1fr))";
+  const body = useRef<HTMLDivElement>(null);
+  // Columns are days: a visit stays with its specialist, so the schedule is theirs on each day.
+  const drag = useVisitDrag({
+    workspace,
+    meta,
+    columnsFor: (visit) =>
+      days.map((day) =>
+        columnOf(
+          day.date,
+          day.date,
+          schedules
+            .find((s) => s.date === day.date)
+            ?.specialists.find((s) => s.id === visit.specialistId),
+          visit.specialistId,
+          appointments,
+        ),
+      ),
+    frame,
+    hourPx: WEEK_HOUR_PX,
+    padPx: 1,
+    step,
+    rootRef: body,
+    onMove,
+  });
+  const dragTarget = drag.session?.target ?? null;
 
   return (
     <section
       aria-label={t.label}
       className="min-w-0 flex-[3_1_640px] overflow-hidden rounded-lg bg-surface-raised shadow-sm"
     >
-      <StatusLegend className="border-b border-line px-5 py-3.5" />
+      <StatusLegend drag className="border-b border-line px-5 py-3.5" />
       <ScrollRegion label={t.columns}>
         <div className="min-w-[760px]">
           <div className="grid border-b border-line" style={{ gridTemplateColumns: columns }}>
@@ -137,6 +175,7 @@ export function WeekGrid({
           </div>
 
           <div
+            ref={body}
             className="relative grid"
             style={{
               gridTemplateColumns: columns,
@@ -159,7 +198,7 @@ export function WeekGrid({
               ))}
             </div>
 
-            {days.map((day) => {
+            {days.map((day, dayIndex) => {
               const schedule = schedules.find((s) => s.date === day.date);
               const only = schedule?.specialists.length === 1 ? schedule.specialists[0] : undefined;
               const blocks: Span[] =
@@ -185,6 +224,7 @@ export function WeekGrid({
               return (
                 <ol
                   key={day.date}
+                  data-drag-column={day.date}
                   aria-label={t.dayColumn(dayLabel)}
                   className={cn(
                     "relative m-0 list-none border-l border-line p-0",
@@ -221,9 +261,11 @@ export function WeekGrid({
                           type="button"
                           data-appointment-id={visit.id}
                           data-status={visit.status}
-                          onClick={() => onSelect(visit.id)}
+                          {...drag.bind(visit, onSelect)}
                           aria-pressed={isSelected}
                           className={cn(
+                            "select-none",
+                            drag.session?.visit.id === visit.id && "opacity-40",
                             "hover:shadow-md absolute flex flex-col overflow-hidden rounded-sm py-1 text-left text-ink hover:z-10 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold-ink motion-safe:transition-shadow motion-safe:duration-150",
                             laneCount >= 3 ? "px-px" : dense ? "px-0.5" : "px-1.5",
                             look.box,
@@ -290,6 +332,22 @@ export function WeekGrid({
                       </Link>
                     </li>
                   ))}
+                  <DragGhost
+                    session={drag.session}
+                    columnKey={day.date}
+                    top={top(dragTarget?.from ?? 0) + 1}
+                    height={
+                      heightOf(
+                        { from: dragTarget?.from ?? 0, to: dragTarget?.to ?? 0 },
+                        WEEK_HOUR_PX,
+                        26,
+                      ) - 2
+                    }
+                    alignEnd={dayIndex >= days.length - 2}
+                    above={(dragTarget?.to ?? 0) > frame.end - 90}
+                    onConfirm={drag.confirm}
+                    onCancel={drag.cancel}
+                  />
                   {nowAt !== null && (
                     <li
                       aria-hidden="true"

@@ -127,8 +127,11 @@ const weekProps = {
   onSelect: () => undefined,
   now: "2026-10-26T11:00:00+05:00",
   today: TODAY,
-  specialist: "",
   workspace: "admin" as const,
+  meta: BOOKING_META,
+  step: 15,
+  onMove: () => undefined,
+  specialist: "",
 };
 
 describe("WeekGrid", () => {

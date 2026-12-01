@@ -4,6 +4,7 @@ import type { Route } from "next";
 
 import { buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { Pagination } from "@/components/ui/pagination";
 import type { ShopCategory, ShopPage, ShopProductCard } from "@/domain/shop";
 import type { Locale } from "@/lib/i18n/locales";
 import { cn } from "@/lib/cn";
@@ -219,91 +220,33 @@ export function CatalogView({ locale, dict, route, query, page, categories }: Ca
         />
       )}
 
-      <Pagination dict={dict} page={page} hrefFor={(n) => href({ page: n })} />
+      <Pagination
+        page={page.page}
+        pageCount={page.pageCount}
+        pageSize={page.pageSize}
+        sizes={[page.pageSize]}
+        hrefFor={(n) => href({ page: n })}
+        variant="shop"
+        scrollToTop
+        hideWhenSingle
+        className="pt-6"
+        labels={{
+          nav: dict.catalog.paginationLabel,
+          first: dict.catalog.firstPage,
+          previous: dict.catalog.previous,
+          next: dict.catalog.next,
+          last: dict.catalog.lastPage,
+          page: dict.catalog.pageLabel,
+          pageOf: dict.catalog.pageOf,
+          firstPageReason: dict.catalog.firstPageReason,
+          lastPageReason: dict.catalog.lastPageReason,
+          pageSize: dict.catalog.pageSize,
+          rows: dict.catalog.perPage,
+          goTo: dict.catalog.goTo,
+          goToSubmit: dict.catalog.goToSubmit,
+          goToInvalid: dict.catalog.goToInvalid,
+        }}
+      />
     </div>
-  );
-}
-
-/** Page numbers around the current one, with the first and last always shown. */
-export function pageWindow(current: number, total: number): Array<number | "gap"> {
-  const pages = new Set<number>([1, total, current - 1, current, current + 1]);
-  const sorted = [...pages].filter((n) => n >= 1 && n <= total).sort((a, b) => a - b);
-  const out: Array<number | "gap"> = [];
-  for (const [index, n] of sorted.entries()) {
-    const previous = sorted[index - 1];
-    if (previous !== undefined && n - previous > 1) out.push("gap");
-    out.push(n);
-  }
-  return out;
-}
-
-function Pagination({
-  dict,
-  page,
-  hrefFor,
-}: {
-  dict: ShopDictionary;
-  page: ShopPage<ShopProductCard>;
-  hrefFor: (page: number) => Route;
-}) {
-  if (page.pageCount <= 1) return null;
-  const t = dict.catalog;
-  const cell =
-    "inline-flex size-11 items-center justify-center rounded-full text-[15px] font-semibold tabular-nums no-underline transition-colors duration-150";
-  return (
-    <nav aria-label={t.paginationLabel} className="flex justify-center pt-6">
-      <ul className="m-0 flex list-none flex-wrap items-center justify-center gap-1 p-0">
-        <li>
-          {page.page > 1 ? (
-            <Link
-              href={hrefFor(page.page - 1)}
-              rel="prev"
-              className={cn(cell, "w-auto gap-2 px-4 text-ink hover:bg-gold-soft")}
-            >
-              <Icon name="chevron-left" size={18} />
-              <span className="hidden sm:inline">{t.previous}</span>
-              <span className="sr-only sm:hidden">{t.previous}</span>
-            </Link>
-          ) : null}
-        </li>
-        {pageWindow(page.page, page.pageCount).map((n, index) =>
-          n === "gap" ? (
-            <li key={`gap-${index}`} aria-hidden="true" className="px-1 text-ink-muted">
-              …
-            </li>
-          ) : (
-            <li key={n}>
-              {n === page.page ? (
-                <span aria-current="page" className={cn(cell, "bg-ink text-surface")}>
-                  <span className="sr-only">{t.pageOf(n, page.pageCount)}</span>
-                  <span aria-hidden="true">{n}</span>
-                </span>
-              ) : (
-                <Link
-                  href={hrefFor(n)}
-                  aria-label={t.pageLabel(n)}
-                  className={cn(cell, "text-ink hover:bg-gold-soft")}
-                >
-                  {n}
-                </Link>
-              )}
-            </li>
-          ),
-        )}
-        <li>
-          {page.page < page.pageCount ? (
-            <Link
-              href={hrefFor(page.page + 1)}
-              rel="next"
-              className={cn(cell, "w-auto gap-2 px-4 text-ink hover:bg-gold-soft")}
-            >
-              <span className="hidden sm:inline">{t.next}</span>
-              <span className="sr-only sm:hidden">{t.next}</span>
-              <Icon name="chevron-right" size={18} />
-            </Link>
-          ) : null}
-        </li>
-      </ul>
-    </nav>
   );
 }

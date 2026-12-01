@@ -8,7 +8,8 @@ import {
   type AlertToast,
   type SeenStore,
 } from "./issue-alerts";
-import { fetchIssueAlerts, POLL_INTERVAL_MS, startIssuePoll, type PollEnv } from "./issue-poll";
+import { fetchIssueAlerts } from "./issue-poll";
+import { browserPollEnv, POLL_INTERVAL_MS, startPoll } from "./poll-engine";
 
 /**
  * The page-wide state of the delivery issue badge (client only): one poll
@@ -79,22 +80,6 @@ export function receive(
   if (toast) for (const item of planToasts(fresh, texts, kindLabel)) toast(item);
 }
 
-function browserEnv(): PollEnv {
-  return {
-    setTimeout: (fn, ms) => window.setTimeout(fn, ms),
-    clearTimeout: (handle) => window.clearTimeout(handle as number),
-    now: () => Date.now(),
-    hidden: () => document.visibilityState === "hidden",
-    onVisible: (fn) => {
-      const listener = () => {
-        if (document.visibilityState === "visible") fn();
-      };
-      document.addEventListener("visibilitychange", listener);
-      return () => document.removeEventListener("visibilitychange", listener);
-    },
-  };
-}
-
 /**
  * Attaches an island that can toast (the header button): the first one
  * starts the poll, the last one to leave stops it. Returns the detach.
@@ -112,16 +97,16 @@ export function attach(
   toastKindLabel = kindLabel;
   if (!stopPoll) {
     seenStore ??= browserSeenStore();
-    const env = browserEnv();
+    const env = browserPollEnv();
     const since = lastPollAt === null ? POLL_INTERVAL_MS : env.now() - lastPollAt;
-    stopPoll = startIssuePoll({
+    stopPoll = startPoll({
       env,
       firstDelayMs: Math.max(0, POLL_INTERVAL_MS - since),
       load: async () => {
         lastPollAt = env.now();
         return fetchIssueAlerts();
       },
-      onAlerts: (alerts) => receive(alerts, seenStore!, toaster, toastTexts, toastKindLabel),
+      onResult: (alerts) => receive(alerts, seenStore!, toaster, toastTexts, toastKindLabel),
       onExpired: () => {
         stopPoll = null;
       },

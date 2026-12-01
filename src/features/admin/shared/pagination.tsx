@@ -1,24 +1,10 @@
-import type { Route } from "next";
-
+import { buildPaginationModel, type PageHref } from "@/components/ui/pagination";
 import { formatNumber } from "@/lib/format";
 
 import { PaginationLinks } from "./pagination-links";
 
-/** Page numbers with ellipses: 1 2 3 … 129, or 1 … 4 5 6 … 129. */
-export function pageItems(page: number, pageCount: number): Array<number | "gap"> {
-  if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i + 1);
-  const pages = new Set([1, pageCount, page - 1, page, page + 1]);
-  if (page <= 2) [2, 3].forEach((p) => pages.add(p));
-  if (page >= pageCount - 1) [pageCount - 2, pageCount - 1].forEach((p) => pages.add(p));
-  const sorted = [...pages].filter((p) => p >= 1 && p <= pageCount).sort((a, b) => a - b);
-  const result: Array<number | "gap"> = [];
-  sorted.forEach((p, i) => {
-    const previous = sorted[i - 1];
-    if (previous !== undefined && p - previous > 1) result.push("gap");
-    result.push(p);
-  });
-  return result;
-}
+/** Kept here for the admin lists that import it from this module. */
+export { pageItems } from "@/components/ui/pagination";
 
 /** "1–20 / 1 284"; pass the admin formatter (`useFormat()` / `getFormat()`) for its digit grouping. */
 export function rangeLabel(
@@ -36,23 +22,20 @@ export function rangeLabel(
 interface PaginationProps {
   page: number;
   pageCount: number;
-  hrefFor: (page: number) => Route;
+  /** URL of a page; with `size`, of page 1 at that size. Without `size` keep the list's own. */
+  hrefFor: PageHref;
+  /** The list's current page size and the allowed ones: both together show the size menu. */
+  pageSize?: number;
+  sizes?: ReadonlyArray<number>;
 }
 
 /**
- * Page links of a list. Usable from server and client components alike: the hrefs are worked
- * out here and handed to `PaginationLinks` (a client component, so its labels follow the admin
- * language through `useCopy`).
+ * Page links of an admin list (the shared `Pagination` in the admin language). Usable from server
+ * and client components alike: the hrefs are worked out here and handed to `PaginationLinks`
+ * (a client component, so its labels follow the admin language through `useCopy`).
  */
-export function Pagination({ page, pageCount, hrefFor }: PaginationProps) {
+export function Pagination({ page, pageCount, hrefFor, pageSize, sizes }: PaginationProps) {
   return (
-    <PaginationLinks
-      page={page}
-      previous={page > 1 ? hrefFor(page - 1) : null}
-      next={page < pageCount ? hrefFor(page + 1) : null}
-      items={pageItems(page, pageCount).map((item) =>
-        item === "gap" ? item : { page: item, href: hrefFor(item) },
-      )}
-    />
+    <PaginationLinks model={buildPaginationModel({ page, pageCount, hrefFor, pageSize, sizes })} />
   );
 }

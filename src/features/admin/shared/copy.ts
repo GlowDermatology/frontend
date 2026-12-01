@@ -19,6 +19,14 @@ const uz = {
     page: (n: number) => `${n}-sahifa`,
     firstPage: "Bu birinchi sahifa.",
     lastPage: "Bu oxirgi sahifa.",
+    first: "Birinchi sahifa",
+    last: "Oxirgi sahifa",
+    pageOf: (n: number, total: number) => `${total} sahifadan ${n}-si`,
+    pageSize: "Sahifadagi qatorlar",
+    rows: (n: number) => `${n} ta qator`,
+    goTo: "Sahifaga o‘tish",
+    goToSubmit: "O‘tish",
+    goToInvalid: (pageCount: number) => `1 dan ${pageCount} gacha sahifa raqamini kiriting.`,
   },
 
   export: {
@@ -96,6 +104,14 @@ export const sharedCopy = {
       page: (n: number) => `Страница ${n}`,
       firstPage: "Это первая страница.",
       lastPage: "Это последняя страница.",
+      first: "Первая страница",
+      last: "Последняя страница",
+      pageOf: (n: number, total: number) => `Страница ${n} из ${total}`,
+      pageSize: "Строк на странице",
+      rows: (n: number) => `${n} ${pluralRu(n, ["строка", "строки", "строк"])}`,
+      goTo: "Перейти на страницу",
+      goToSubmit: "Перейти",
+      goToInvalid: (pageCount: number) => `Введите номер страницы от 1 до ${pageCount}.`,
     },
 
     export: {
@@ -171,6 +187,14 @@ export const sharedCopy = {
       page: (n: number) => `Page ${n}`,
       firstPage: "This is the first page.",
       lastPage: "This is the last page.",
+      first: "First page",
+      last: "Last page",
+      pageOf: (n: number, total: number) => `Page ${n} of ${total}`,
+      pageSize: "Rows per page",
+      rows: (n: number) => `${n} ${pluralEn(n, ["row", "rows"])}`,
+      goTo: "Go to page",
+      goToSubmit: "Go",
+      goToInvalid: (pageCount: number) => `Enter a page number from 1 to ${pageCount}.`,
     },
 
     export: {

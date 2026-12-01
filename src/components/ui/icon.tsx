@@ -43,6 +43,8 @@ const ICONS = {
   "chevron-left": <path d="M15 6l-6 6 6 6" />,
   "chevron-right": <path d="M9 6l6 6-6 6" />,
   "chevron-up": <path d="M6 15l6-6 6 6" />,
+  "chevrons-left": <path d="M11 6l-6 6 6 6M19 6l-6 6 6 6" />,
+  "chevrons-right": <path d="M13 6l6 6-6 6M5 6l6 6-6 6" />,
   clock: (
     <>
       <circle cx="12" cy="12" r="8.5" />

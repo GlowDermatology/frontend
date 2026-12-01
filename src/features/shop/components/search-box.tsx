@@ -52,8 +52,11 @@ export interface SearchBoxProps {
   placeholder: string;
   submitLabel: string;
   copy: SearchCopy;
-  /** `header`: a pill with an icon button; `page`: a large field with a text button. */
-  variant: "header" | "page";
+  /**
+   * `header`: a pill with an icon button; `page`: a large field with a text button; `hero`: the
+   * landing's rounded field with the icon on the left and the gold button inside on the right.
+   */
+  variant: "header" | "page" | "hero";
   /** Where the list sits: under the field's right edge at a fixed width, or filling its width. */
   align?: "end" | "fill";
   initialQuery?: string;
@@ -368,7 +371,7 @@ export function SearchBox({
     <div
       className={cn(
         "absolute top-full z-40 mt-2 max-h-[min(70vh,30rem)] animate-pop-in overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface-raised p-1.5 shadow-lg",
-        align === "fill" || variant === "page"
+        align === "fill" || variant !== "header"
           ? "inset-x-0"
           : "right-0 w-[min(400px,calc(100vw-2rem))]",
       )}
@@ -441,9 +444,11 @@ export function SearchBox({
       onCompositionStart={() => controller.compositionStart()}
       onCompositionEnd={(event) => controller.compositionEnd(event.currentTarget.value)}
       className={
-        variant === "header"
-          ? "h-10 min-w-0 flex-1 bg-transparent text-[14px] leading-5 text-ink placeholder:text-ink-muted focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
-          : "h-[52px] w-full rounded-md border-[1.5px] border-line-strong bg-surface-raised pr-4 pl-12 text-[16px] text-ink transition-colors outline-none placeholder:text-ink-muted focus-visible:border-gold-ink [&::-webkit-search-cancel-button]:hidden"
+        variant === "hero"
+          ? "h-11 min-w-0 flex-1 bg-transparent text-[15px] leading-[22px] font-medium text-ink placeholder:text-ink-muted focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+          : variant === "header"
+            ? "h-10 min-w-0 flex-1 bg-transparent text-[14px] leading-5 text-ink placeholder:text-ink-muted focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+            : "h-[52px] w-full rounded-md border-[1.5px] border-line-strong bg-surface-raised pr-4 pl-12 text-[16px] text-ink transition-colors outline-none placeholder:text-ink-muted focus-visible:border-gold-ink [&::-webkit-search-cancel-button]:hidden"
       }
     />
   );
@@ -453,7 +458,14 @@ export function SearchBox({
       action={action}
       role="search"
       aria-label={label}
-      className={cn("relative flex", variant === "page" && "w-full max-w-[640px] gap-2", className)}
+      className={cn(
+        "relative flex",
+        variant === "page" && "w-full max-w-[640px] gap-2",
+        // The whole field is the popup's anchor, so the list is as wide as the field.
+        variant === "hero" &&
+          "z-30 w-full items-center gap-2 rounded-[16px] border border-line-strong bg-surface-raised py-1.5 pr-1.5 pl-[18px] shadow-sm focus-within:border-gold",
+        className,
+      )}
       onBlur={onBlur}
       onSubmit={() => {
         recordTerm();
@@ -461,7 +473,16 @@ export function SearchBox({
         finish();
       }}
     >
-      <div className={cn("relative", variant === "header" ? "w-full min-w-0" : "flex-1")}>
+      {variant === "hero" ? (
+        <Icon name="search" size={20} className="shrink-0 text-ink-muted" />
+      ) : null}
+      <div
+        className={cn(
+          variant === "header" && "relative w-full min-w-0",
+          variant === "page" && "relative flex-1",
+          variant === "hero" && "min-w-0 flex-1",
+        )}
+      >
         {variant === "header" ? (
           <div className="flex h-11 w-full min-w-0 items-center gap-2 rounded-full border border-line bg-surface-raised pr-1 pl-4 text-ink-muted shadow-sm transition-[border-color,box-shadow] duration-150 focus-within:border-gold focus-within:shadow-[0_0_0_3px_var(--gd-gold-soft)] hover:border-line-strong">
             {field}
@@ -474,6 +495,8 @@ export function SearchBox({
               <Icon name="search" size={19} />
             </button>
           </div>
+        ) : variant === "hero" ? (
+          field
         ) : (
           <>
             <Icon
@@ -496,6 +519,14 @@ export function SearchBox({
         : null}
       {variant === "page" ? (
         <button type="submit" className={buttonStyles({ size: "lg" })}>
+          {submitLabel}
+        </button>
+      ) : null}
+      {variant === "hero" ? (
+        <button
+          type="submit"
+          className="h-11 shrink-0 rounded-md bg-gold px-5 text-label font-bold text-on-gold hover:shadow-lg"
+        >
           {submitLabel}
         </button>
       ) : null}

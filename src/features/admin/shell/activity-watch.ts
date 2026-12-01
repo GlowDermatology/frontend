@@ -126,8 +126,15 @@ const newTabId = () =>
 function start(): () => void {
   const env = browserPollEnv();
   const tabId = newTabId();
+  // Without storage (blocked) or BroadcastChannel there is no way to agree on a leader: this tab polls.
+  let storage: Storage | null = null;
+  try {
+    storage = window.localStorage;
+  } catch {
+    storage = null;
+  }
   const channel =
-    typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL_NAME);
+    storage && typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANNEL_NAME) : null;
   let stopPoll: (() => void) | null = null;
   let election: LeaderElection | null = null;
   const stopAudio = unlockAudioOnFirstGesture();
@@ -154,11 +161,11 @@ function start(): () => void {
   };
 
   const cleanups: Array<() => void> = [stopAudio];
-  if (channel) {
+  if (channel && storage) {
     election = createLeaderElection({
       id: tabId,
       env: {
-        storage: window.localStorage,
+        storage,
         now: () => Date.now(),
         setInterval: (fn, ms) => window.setInterval(fn, ms),
         clearInterval: (handle) => window.clearInterval(handle as number),

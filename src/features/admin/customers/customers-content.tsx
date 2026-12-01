@@ -17,7 +17,8 @@ import type { SearchParams } from "../shared/url-state";
 import { pageRangeText } from "../specialists/form-kit";
 import { customersCopy } from "./copy";
 import { CustomersTable } from "./customers-table";
-import { CustomerPageSizeMenu, CustomersToolbar } from "./customers-toolbar";
+import { CustomersToolbar } from "./customers-toolbar";
+import { CUSTOMER_PAGE_SIZES, type CustomerPageSize } from "@/domain/customer";
 import { customerListHref, hasActiveCustomerFilters, parseCustomerQuery } from "./query";
 
 /**
@@ -85,9 +86,16 @@ export async function CustomersContent({ searchParams }: { searchParams: Promise
             <Pagination
               page={page.page}
               pageCount={page.pageCount}
-              hrefFor={(p): Route => customerListHref({ ...query, page: p })}
+              pageSize={query.pageSize}
+              sizes={CUSTOMER_PAGE_SIZES}
+              hrefFor={(p, size): Route =>
+                customerListHref({
+                  ...query,
+                  page: p,
+                  ...(size ? { pageSize: size as CustomerPageSize } : {}),
+                })
+              }
             />
-            <CustomerPageSizeMenu query={query} />
           </div>
         </section>
       </ListTransition>

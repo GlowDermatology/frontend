@@ -122,7 +122,7 @@ export function GroupsView({ page }: { page: Page<Segment> }) {
         className="overflow-hidden rounded-lg bg-surface-raised shadow-sm"
       >
         {rows.length > 0 ? (
-          <ScrollRegion label={l.tableLabel}>
+          <ScrollRegion stickyHeader label={l.tableLabel}>
             <table className="data-table min-w-[820px]">
               <thead>
                 <tr>

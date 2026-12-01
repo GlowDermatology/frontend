@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { getMe } from "@/data/auth";
 import { workspaceRedirect, type Workspace } from "@/data/auth/next-param";
+import { LeaveGuardProvider } from "@/components/ui/leave-guard";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Locale } from "@/lib/i18n/locales";
@@ -14,14 +15,17 @@ import { HtmlLang } from "./html-lang";
 
 /**
  * The providers every admin screen relies on — the locale (`useCopy`, `useFormat`), the toasts
- * (whose own labels are localized, hence inside the locale) and the shared tooltip delay.
+ * (whose own labels are localized, hence inside the locale), the shared tooltip delay and the
+ * unsaved-changes guard (`useUnsavedGuard`).
  */
 export function AdminProviders({ locale, children }: { locale: Locale; children: ReactNode }) {
   return (
     <AdminLocaleProvider locale={locale}>
       <HtmlLang locale={locale} />
       <ToastProvider>
-        <TooltipProvider>{children}</TooltipProvider>
+        <TooltipProvider>
+          <LeaveGuardProvider>{children}</LeaveGuardProvider>
+        </TooltipProvider>
       </ToastProvider>
     </AdminLocaleProvider>
   );

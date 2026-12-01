@@ -133,7 +133,7 @@ export function HistoryTable({
           />
         </div>
         <HistoryToolbar query={query} customerParam={customerParam} />
-        <ScrollRegion ref={regionRef} label={h.region}>
+        <ScrollRegion stickyHeader ref={regionRef} label={h.region}>
           <table className="data-table min-w-[960px]">
             <thead>
               <tr>
@@ -256,11 +256,17 @@ export function HistoryTable({
           <Pagination
             page={page.page}
             pageCount={page.pageCount}
-            hrefFor={(p): Route =>
-              `${notificationListHref({ ...query, page: p, customer: customerParam })}#history` as Route
+            pageSize={query.pageSize}
+            sizes={NOTIFICATION_PAGE_SIZES}
+            hrefFor={(p, size): Route =>
+              `${notificationListHref({
+                ...query,
+                page: p,
+                customer: customerParam,
+                ...(size ? { pageSize: size as NotificationHistoryQuery["pageSize"] } : {}),
+              })}#history` as Route
             }
           />
-          <HistoryPageSizeMenu query={query} customerParam={customerParam} />
         </div>
       </section>
     </ListTransition>
@@ -317,40 +323,5 @@ function HistoryToolbar({
         </button>
       )}
     </div>
-  );
-}
-
-/** Rows per page of the history (contract §1.5: 20 or 50). */
-function HistoryPageSizeMenu({
-  query,
-  customerParam,
-}: {
-  query: NotificationHistoryQuery;
-  customerParam?: string;
-}) {
-  const h = useCopy(notificationsCopy).history;
-  const { navigate } = useListNavigation();
-  return (
-    <Select<string>
-      variant="filter"
-      size="sm"
-      align="end"
-      aria-label={h.pageSize}
-      value={String(query.pageSize)}
-      onValueChange={(value) =>
-        navigate(
-          notificationListHref({
-            ...query,
-            pageSize: Number(value) as NotificationHistoryQuery["pageSize"],
-            page: 1,
-            customer: customerParam,
-          }),
-        )
-      }
-      options={NOTIFICATION_PAGE_SIZES.map((size) => ({
-        value: String(size),
-        label: h.rows(size),
-      }))}
-    />
   );
 }

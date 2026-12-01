@@ -40,6 +40,11 @@ export function ListTransition({
   );
 }
 
+/** `useListNavigation` for controls that also work outside a `<ListTransition>` (then `null`). */
+export function useOptionalListNavigation() {
+  return use(ListTransitionContext);
+}
+
 export function useListNavigation() {
   const context = use(ListTransitionContext);
   if (!context) throw new Error("useListNavigation must be used inside <ListTransition>.");

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { ToastProvider } from "@/components/ui/toast";
+import { AdminLocaleProvider } from "@/lib/i18n/admin-context";
 import type { Locale } from "@/lib/i18n/locales";
 
 import { ShopSessionProvider } from "../account/session-context";
@@ -11,7 +13,9 @@ export const MAIN_ID = "main";
 
 /**
  * Skip link, header, `<main>` and footer around every storefront page, inside
- * the client provider of the header's signed-in summary (name and badges).
+ * the client provider of the header's signed-in summary (name and badges). It also mounts the
+ * toasts; the shared UI kit reads its language from the locale provider, which the shop sets here
+ * too (the name is historical: it is the kit's language context).
  */
 export function ShopChrome({
   locale,
@@ -26,23 +30,27 @@ export function ShopChrome({
   const dict = getShopDictionary(locale);
   return (
     <ShopSessionProvider locale={locale}>
-      <div className="gd-shop flex min-h-dvh flex-col bg-surface text-ink">
-        <a
-          href={`#${MAIN_ID}`}
-          className="sr-only z-50 rounded-md bg-ink px-4 py-3 text-label text-surface focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-        >
-          {dict.skipLink}
-        </a>
-        {top}
-        <ShopHeader locale={locale} dict={dict} />
-        {/* At least a viewport tall: the footer starts below the fold, so a
+      <AdminLocaleProvider locale={locale}>
+        <ToastProvider>
+          <div className="gd-shop flex min-h-dvh flex-col bg-surface text-ink">
+            <a
+              href={`#${MAIN_ID}`}
+              className="sr-only z-50 rounded-md bg-ink px-4 py-3 text-label text-surface focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+            >
+              {dict.skipLink}
+            </a>
+            {top}
+            <ShopHeader locale={locale} dict={dict} />
+            {/* At least a viewport tall: the footer starts below the fold, so a
             streamed body taller than its fallback never pushes visible
             content (CLS, U5). */}
-        <main id={MAIN_ID} tabIndex={-1} className="min-h-svh flex-1 focus:outline-none">
-          {children}
-        </main>
-        <ShopFooter locale={locale} dict={dict} />
-      </div>
+            <main id={MAIN_ID} tabIndex={-1} className="min-h-svh flex-1 focus:outline-none">
+              {children}
+            </main>
+            <ShopFooter locale={locale} dict={dict} />
+          </div>
+        </ToastProvider>
+      </AdminLocaleProvider>
     </ShopSessionProvider>
   );
 }

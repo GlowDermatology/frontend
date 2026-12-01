@@ -7,7 +7,6 @@ import { Icon } from "@/components/ui/icon";
 import { Select } from "@/components/ui/select";
 import {
   DIRECTORY_ORDERINGS,
-  DIRECTORY_PAGE_SIZES,
   SPECIALIST_ROLES,
   type DirectoryOrdering,
   type SpecialistListQuery,
@@ -123,29 +122,5 @@ export function DirectoryToolbar(props: Props) {
         </button>
       )}
     </div>
-  );
-}
-
-/** Rows per page (contract §1.5: 20 or 50). */
-export function DirectoryPageSizeMenu(props: Props) {
-  const t = useCopy(specialistsCopy).directory;
-  const { navigate } = useListNavigation();
-  const href = useHref(props);
-  return (
-    <Select<string>
-      variant="filter"
-      size="sm"
-      align="end"
-      aria-label={t.rows}
-      value={String(props.query.pageSize)}
-      onValueChange={(value) =>
-        navigate(href({ pageSize: Number(value) as SpecialistListQuery["pageSize"], page: 1 }))
-      }
-      options={DIRECTORY_PAGE_SIZES.map((size) => ({
-        value: String(size),
-        label: t.rowsOption(size),
-      }))}
-      className="min-w-0"
-    />
   );
 }

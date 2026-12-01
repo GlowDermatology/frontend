@@ -43,6 +43,8 @@ const ICONS = {
   "chevron-left": <path d="M15 6l-6 6 6 6" />,
   "chevron-right": <path d="M9 6l6 6-6 6" />,
   "chevron-up": <path d="M6 15l6-6 6 6" />,
+  "chevrons-left": <path d="M11 6l-6 6 6 6M19 6l-6 6 6 6" />,
+  "chevrons-right": <path d="M13 6l6 6-6 6M5 6l6 6-6 6" />,
   clock: (
     <>
       <circle cx="12" cy="12" r="8.5" />
@@ -227,6 +229,39 @@ const ICONS = {
     </>
   ),
   upload: <path d="M12 16V5M7 9.5l5-5 5 5M5 20h14" />,
+  /* Shared UI foundations (F1). `grip` already exists above. */
+  heart: (
+    <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" />
+  ),
+  "heart-filled": (
+    <path
+      d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"
+      fill="currentColor"
+    />
+  ),
+  share: (
+    <>
+      <circle cx="6.5" cy="12" r="2.5" />
+      <circle cx="17.5" cy="6" r="2.5" />
+      <circle cx="17.5" cy="18" r="2.5" />
+      <path d="M8.7 10.8l6.6-3.6M8.7 13.2l6.6 3.6" />
+    </>
+  ),
+  "sidebar-collapse": (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <path d="M9.5 4.5v15M16 10l-2 2 2 2" />
+    </>
+  ),
+  "sidebar-expand": (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <path d="M9.5 4.5v15M13.5 10l2 2-2 2" />
+    </>
+  ),
+  command: (
+    <path d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9H9zm0 0h6m-6 0v6m6-6V6.5A2.5 2.5 0 1 1 17.5 9H15zm0 0v6m0 0h2.5a2.5 2.5 0 1 1-2.5 2.5V15zm0 0H9m0 0H6.5A2.5 2.5 0 1 0 9 17.5V15z" />
+  ),
   /* Storefront account additions (W3b), drawn in the same 1.75 stroke style. */
   eye: (
     <>

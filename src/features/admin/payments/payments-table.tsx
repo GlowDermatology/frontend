@@ -309,6 +309,7 @@ export function PaymentsTable({ payments, sortHref, sortedAscending }: PaymentsT
   return (
     <>
       <ScrollRegion
+        stickyHeader
         ref={region}
         label={t.tableLabel}
         className="transition-opacity duration-150 group-data-[pending]:opacity-60"

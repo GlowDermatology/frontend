@@ -467,6 +467,24 @@ html[data-customer-web][data-theme="dark"] {
   .data-table tbody tr:hover td {
     background: var(--gd-surface);
   }
+
+  /* `ScrollRegion stickyHeader`: the region itself scrolls both ways (a sticky header sticks to
+     its nearest scrolling ancestor), so it is capped to the viewport less `--gd-sticky-offset`
+     (the admin header, page title, toolbar and pager; override per table when it differs). */
+  .gd-sticky-region {
+    max-height: calc(100dvh - var(--gd-sticky-offset, 280px));
+    overflow: auto;
+  }
+  .gd-sticky-region .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    /* Collapsed borders do not travel with a sticky cell; a shadow does. */
+    border-bottom-color: transparent;
+    box-shadow:
+      0 1px 0 var(--gd-line),
+      var(--gd-shadow-sm);
+  }
 }
 
 /* Storefront skeleton: a quiet sheen over the skeleton colour (static under

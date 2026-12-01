@@ -12,7 +12,7 @@ import { Pagination } from "../shared/pagination";
 import type { SearchParams } from "../shared/url-state";
 import { pageRangeText } from "../specialists/form-kit";
 import { paymentsCopy } from "./copy";
-import { PaymentPageSizeMenu, PaymentsToolbar } from "./payments-toolbar";
+import { PaymentsToolbar } from "./payments-toolbar";
 import { PaymentsTable } from "./payments-table";
 import {
   hasActivePaymentFilters,
@@ -20,6 +20,7 @@ import {
   paymentListHref,
   paymentQueryString,
 } from "./query";
+import { PAYMENT_PAGE_SIZES } from "@/domain/payment";
 
 /** Data boundary of /admin/payments (filters, ordering and page in the URL, contract §2.12). */
 export async function PaymentsContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -78,9 +79,12 @@ export async function PaymentsContent({ searchParams }: { searchParams: Promise<
             <Pagination
               page={page.page}
               pageCount={page.pageCount}
-              hrefFor={(p): Route => paymentListHref({ ...query, page: p })}
+              pageSize={query.pageSize}
+              sizes={PAYMENT_PAGE_SIZES}
+              hrefFor={(p, size): Route =>
+                paymentListHref({ ...query, page: p, ...(size ? { pageSize: size } : {}) })
+              }
             />
-            <PaymentPageSizeMenu query={query} />
           </div>
         </section>
       </ListTransition>

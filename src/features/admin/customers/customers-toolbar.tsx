@@ -8,7 +8,6 @@ import { Select } from "@/components/ui/select";
 import type { SegmentOption } from "@/data/segments";
 import { customerDataCopy } from "@/domain/copy/customers";
 import {
-  CUSTOMER_PAGE_SIZES,
   CUSTOMER_SORTS,
   type CustomerListQuery,
   type CustomerSort,
@@ -117,34 +116,5 @@ export function CustomersToolbar({ query, groups }: CustomersToolbarProps) {
         </button>
       )}
     </div>
-  );
-}
-
-/** Rows per page (contract §1.5: 20 or 50). */
-export function CustomerPageSizeMenu({ query }: { query: CustomerListQuery }) {
-  const t = useCopy(customersCopy).toolbar;
-  const { navigate } = useListNavigation();
-  return (
-    <Select<string>
-      variant="filter"
-      size="sm"
-      align="end"
-      aria-label={t.rows}
-      value={String(query.pageSize)}
-      onValueChange={(value) =>
-        navigate(
-          customerListHref({
-            ...query,
-            pageSize: Number(value) as CustomerListQuery["pageSize"],
-            page: 1,
-          }),
-        )
-      }
-      options={CUSTOMER_PAGE_SIZES.map((size) => ({
-        value: String(size),
-        label: t.rowsOption(size),
-      }))}
-      className="min-w-0"
-    />
   );
 }

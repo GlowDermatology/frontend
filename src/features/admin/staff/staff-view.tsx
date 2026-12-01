@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog } from "@/components/ui/dialog";
 import { SearchInput } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
-import { ActionMenu, SelectMenu, type ActionMenuItem } from "@/components/ui/menu";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/menu";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useToast } from "@/components/ui/toast";
@@ -268,7 +268,7 @@ export function StaffView(props: StaffViewProps) {
         >
           <StaffToolbar query={query} />
           {rows.length > 0 ? (
-            <ScrollRegion label={t.table}>
+            <ScrollRegion stickyHeader label={t.table}>
               <table className="data-table min-w-[960px] transition-opacity duration-150 group-data-[pending]:opacity-60">
                 <caption className="sr-only">{t.title}</caption>
                 <thead>
@@ -373,9 +373,16 @@ export function StaffView(props: StaffViewProps) {
             <Pagination
               page={page.page}
               pageCount={page.pageCount}
-              hrefFor={(p): Route => staffListHref({ ...query, page: p })}
+              pageSize={query.pageSize}
+              sizes={STAFF_PAGE_SIZES}
+              hrefFor={(p, size): Route =>
+                staffListHref({
+                  ...query,
+                  page: p,
+                  ...(size ? { pageSize: size as StaffListQuery["pageSize"] } : {}),
+                })
+              }
             />
-            <StaffPageSizeMenu query={query} />
           </div>
         </section>
       </ListTransition>
@@ -554,29 +561,5 @@ function StaffToolbar({ query }: { query: StaffListQuery }) {
         wrapperClassName="max-w-[320px] flex-[1_1_240px] gap-2 bg-transparent px-3"
       />
     </div>
-  );
-}
-
-function StaffPageSizeMenu({ query }: { query: StaffListQuery }) {
-  const t = useCopy(staffCopy);
-  const { navigate } = useListNavigation();
-  return (
-    <SelectMenu<string>
-      label={t.pageSize}
-      align="end"
-      trigger={t.rows(query.pageSize)}
-      triggerClassName="h-9 gap-1.5 px-3 text-[13px] leading-[18px] font-semibold"
-      value={String(query.pageSize)}
-      onValueChange={(value) =>
-        navigate(
-          staffListHref({
-            ...query,
-            pageSize: Number(value) as StaffListQuery["pageSize"],
-            page: 1,
-          }),
-        )
-      }
-      options={STAFF_PAGE_SIZES.map((size) => ({ value: String(size), label: t.rows(size) }))}
-    />
   );
 }

@@ -13,6 +13,7 @@ import {
   type ClinicLocation,
   workingDaysShort,
   type ClinicSpecialist,
+  DIRECTORY_PAGE_SIZES,
   type SpecialistListQuery,
 } from "@/domain/clinic";
 import { clinicDataCopy } from "@/domain/copy/clinic";
@@ -24,7 +25,7 @@ import { ListTransition } from "../shared/list-transition";
 import { PageHeader } from "../shared/page-header";
 import { Pagination } from "../shared/pagination";
 import { specialistsCopy } from "./copy";
-import { DirectoryPageSizeMenu, DirectoryToolbar } from "./directory-toolbar";
+import { DirectoryToolbar } from "./directory-toolbar";
 import { pageRangeText } from "./form-kit";
 import { hasDirectoryFilters, specialistListHref } from "./query";
 
@@ -90,7 +91,7 @@ export function SpecialistsView({ page, query, clinics }: SpecialistsViewProps) 
         >
           <DirectoryToolbar query={query} />
           {rows.length > 0 ? (
-            <ScrollRegion label={t.tableLabel}>
+            <ScrollRegion stickyHeader label={t.tableLabel}>
               <table className="data-table min-w-[960px] transition-opacity duration-150 group-data-[pending]:opacity-60">
                 <caption className="sr-only">{t.caption}</caption>
                 <thead className="uppercase">
@@ -202,9 +203,16 @@ export function SpecialistsView({ page, query, clinics }: SpecialistsViewProps) 
             <Pagination
               page={page.page}
               pageCount={page.pageCount}
-              hrefFor={(p): Route => specialistListHref({ ...query, page: p })}
+              pageSize={query.pageSize}
+              sizes={DIRECTORY_PAGE_SIZES}
+              hrefFor={(p, size): Route =>
+                specialistListHref({
+                  ...query,
+                  page: p,
+                  ...(size ? { pageSize: size as SpecialistListQuery["pageSize"] } : {}),
+                })
+              }
             />
-            <DirectoryPageSizeMenu query={query} />
           </div>
         </section>
       </ListTransition>

@@ -7,6 +7,11 @@ interface ScrollRegionProps {
   label: string;
   children: ReactNode;
   className?: string;
+  /**
+   * Keep the table's header row (`.data-table thead th`) visible while its rows scroll. The region
+   * then scrolls vertically too, capped at `100dvh - var(--gd-sticky-offset, 280px)`.
+   */
+  stickyHeader?: boolean;
   /** The focusable region, e.g. to return focus to it after a dialog. */
   ref?: Ref<HTMLDivElement>;
 }
@@ -16,7 +21,7 @@ interface ScrollRegionProps {
  * keyboard users can scroll it (WCAG 2.1.1), and positioned so visually hidden
  * text inside cells cannot widen the page.
  */
-export function ScrollRegion({ label, children, className, ref }: ScrollRegionProps) {
+export function ScrollRegion({ label, children, className, stickyHeader, ref }: ScrollRegionProps) {
   return (
     <div
       ref={ref}
@@ -24,7 +29,8 @@ export function ScrollRegion({ label, children, className, ref }: ScrollRegionPr
       aria-label={label}
       tabIndex={0}
       className={cn(
-        "relative overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-ink",
+        "relative focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-ink",
+        stickyHeader ? "gd-sticky-region" : "overflow-x-auto",
         className,
       )}
     >

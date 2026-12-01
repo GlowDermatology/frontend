@@ -21,28 +21,26 @@ import { dataSource } from "./source";
  * trusting the client to hide the sections.
  */
 
-const toNumber = (value: number | string) => (typeof value === "number" ? value : Number(value));
-
 export function mapAdminSearch(data: ApiAdminSearch) {
   return {
     orders: data.orders.map((order) => ({
       id: order.id,
       status: order.status,
-      total: toNumber(order.total),
+      total: order.total,
       customerName: order.customer_name,
       createdAt: order.created_at,
     })),
     customers: data.customers.map((customer) => ({
       id: String(customer.id),
       name: customer.name,
-      phoneMasked: customer.phone_masked,
-      ordersCount: customer.orders_count ?? null,
+      phoneMasked: customer.phone_masked ?? "",
+      ordersCount: customer.orders_count,
     })),
     products: data.products.map((product) => ({
       id: String(product.id),
       name: product.name,
       sku: product.sku,
-      price: toNumber(product.price),
+      price: product.price,
       thumbnailUrl: product.main_image_thumbnail_url,
       status: product.status,
     })),

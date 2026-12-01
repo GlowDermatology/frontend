@@ -54,7 +54,8 @@ export async function AdminShell({
           <MobileNav label={admin ? t.sections : t.specialistSections}>
             <SidebarContent workspace={workspace} />
           </MobileNav>
-          <ActivityWatcher workspace={workspace} />
+          {/* The feed is admin-only (the API refuses specialists): their workspace never polls it. */}
+          {admin && <ActivityWatcher workspace="admin" />}
           <ActivityWatcher workspace={workspace} />
           <Suspense fallback={<CommandPaletteFallback />}>
             <CommandPaletteMount workspace={workspace} />

@@ -331,53 +331,7 @@ export type ApiBulkItemResult = Schemas["BulkItemResult"];
 export type ApiBulkStatusRequest = Schemas["BulkStatusRequest"];
 export type ApiProductBulkRequest = Schemas["ProductBulkRequest"];
 
-/* --- Live shell: activity feed and palette search (B5 `admin-ops-insights`) ---
- * Local until the backend schema with `admin_activity` / `admin_search` is committed; then switch
- * both aliases to `Schemas["…"]` (see `data/admin-activity.ts`, `data/admin-search.ts`). */
+/* --- Live shell: the activity feed and the palette search (B5 `admin-ops-insights`) --- */
 
-export interface ApiAdminActivity {
-  orders_processing: number;
-  appointments_pending: number;
-  delivery_issues_open: number;
-  latest_order: {
-    id: number;
-    created_at: string;
-    total: number | string;
-    customer_name: string;
-  } | null;
-  latest_appointment: {
-    id: number;
-    created_at: string;
-    start: string;
-    specialist_name: string;
-    customer_name: string;
-  } | null;
-  new_orders: number;
-  new_appointments: number;
-  generated_at: string;
-}
-
-export interface ApiAdminSearch {
-  orders: Array<{
-    id: number;
-    status: string;
-    total: number | string;
-    customer_name: string;
-    created_at: string;
-  }>;
-  customers: Array<{
-    id: number | string;
-    name: string;
-    phone_masked: string;
-    orders_count?: number | null;
-  }>;
-  products: Array<{
-    id: number | string;
-    name: string;
-    sku: string;
-    price: number | string;
-    main_image_thumbnail_url: string | null;
-    status: string;
-  }>;
-  specialists: Array<{ id: number | string; name: string; slug: string }>;
-}
+export type ApiAdminActivity = Schemas["Activity"];
+export type ApiAdminSearch = Schemas["Search"];

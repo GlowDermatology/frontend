@@ -73,7 +73,7 @@ export function actionEntries({ workspace, t, sidebarCollapsed }: ActionContext)
   if (workspace === "specialist") return common;
   return [
     make("newProduct", { icon: "plus", href: "/admin/products/new" }),
-    make("newAppointment", { icon: "calendar", href: "/admin/appointments" }),
+    make("newAppointment", { icon: "calendar", href: "/admin/appointments?new=1" }),
     make("newNotification", { icon: "bell", href: "/admin/notifications" }),
     make("exportOrders", { icon: "download", command: "export-orders" }),
     ...common,

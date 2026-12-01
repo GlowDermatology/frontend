@@ -32,4 +32,5 @@ export interface Activity {
   generatedAt: string;
 }
 
-export type ActivityResult = { ok: true; activity: Activity } | { ok: false; status: 401 | 502 };
+export type ActivityResult =
+  { ok: true; activity: Activity } | { ok: false; status: 401 | 403 | 502 };

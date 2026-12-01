@@ -6,7 +6,7 @@ import { apiAdminActivity } from "./api/admin-live";
 import { isApiError } from "./api/errors";
 import type { ApiAdminActivity } from "./api/types";
 import { getPendingAppointments } from "./appointments";
-import { verifyStaff } from "./auth";
+import { getMe, verifyStaff } from "./auth";
 import { mockActivity } from "./mock/activity";
 import { getIssueAlerts as mockIssueAlerts } from "./mock/delivery-issues.queries";
 import { getOrderStatusCounts } from "./orders";
@@ -18,8 +18,6 @@ import { dataSource } from "./source";
  * reports an order every 5 minutes and a booking every 7, so the toasts and pills can be demoed.
  */
 
-const toNumber = (value: number | string) => (typeof value === "number" ? value : Number(value));
-
 export function mapActivity(data: ApiAdminActivity): Activity {
   return {
     ordersProcessing: data.orders_processing,
@@ -28,7 +26,7 @@ export function mapActivity(data: ApiAdminActivity): Activity {
     latestOrder: data.latest_order && {
       id: data.latest_order.id,
       createdAt: data.latest_order.created_at,
-      total: toNumber(data.latest_order.total),
+      total: data.latest_order.total,
       customerName: data.latest_order.customer_name,
     },
     latestAppointment: data.latest_appointment && {
@@ -44,16 +42,20 @@ export function mapActivity(data: ApiAdminActivity): Activity {
   };
 }
 
-/** No session → 401 (the poll stops); an API failure → 502 (the poll backs off). */
+/** No session → 401, a specialist → 403 (the poll stops); an API failure → 502 (the poll backs off). */
 export async function getActivity(since: string | undefined): Promise<ActivityResult> {
   const session = await verifyStaff();
   if (!session.ok) return { ok: false, status: 401 };
+  // Admin-only (the API answers 403 to a specialist): the specialist workspace never polls it.
+  if ((await getMe())?.role === "specialist") return { ok: false, status: 403 };
   if ((await dataSource()) === "api" && session.mode === "api") {
     try {
       const { data } = await apiAdminActivity(session.token, since);
       return { ok: true, activity: mapActivity(data) };
     } catch (error) {
-      if (isApiError(error) && error.status === 401) return { ok: false, status: 401 };
+      if (isApiError(error) && (error.status === 401 || error.status === 403)) {
+        return { ok: false, status: error.status };
+      }
       if (isApiError(error)) return { ok: false, status: 502 };
       throw error;
     }

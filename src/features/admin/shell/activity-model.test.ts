@@ -198,6 +198,9 @@ describe("fetchActivity", () => {
     expect(await fetchActivity(null, (async () => json({}, { status: 401 })) as never)).toEqual({
       kind: "expired",
     });
+    expect(await fetchActivity(null, (async () => json({}, { status: 403 })) as never)).toEqual({
+      kind: "expired",
+    });
     const login = new Response("<html></html>", { headers: { "content-type": "text/html" } });
     expect(await fetchActivity(null, (async () => login) as never)).toEqual({ kind: "expired" });
     expect(await fetchActivity(null, (async () => json({}, { status: 502 })) as never)).toEqual({

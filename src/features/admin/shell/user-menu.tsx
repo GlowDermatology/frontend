@@ -33,6 +33,7 @@ import { readCsrfCookie } from "../shared/csrf";
 import { playChime, soundStore, unlockAudio } from "./activity-sound";
 import { shellCopy } from "./copy";
 import { liveCopy } from "./live-copy";
+import { clearSessionData } from "./palette/session-data";
 import { useNotificationUnread } from "./notification-unread";
 
 interface UserMenuProps {
@@ -90,6 +91,7 @@ export function UserMenu({
   };
 
   const signOut = () => {
+    clearSessionData();
     if (csrfRef.current) csrfRef.current.value = readCsrfCookie() || csrf;
     formRef.current?.requestSubmit();
   };

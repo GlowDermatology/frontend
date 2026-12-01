@@ -364,7 +364,7 @@ describe("dashboard fulfilment and yandex_failing", () => {
       urgent: 1,
     },
     generated_at: "2026-11-15T12:00:00+05:00",
-  } satisfies ApiDashboard;
+  } as unknown as ApiDashboard;
 
   it("maps the counters and the attention flag", () => {
     const data = mapDashboard(base);

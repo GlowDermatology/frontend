@@ -82,7 +82,9 @@ export async function fetchActivity(
   } catch {
     return { kind: "failed" };
   }
-  if (response.status === 401 || (response.ok && isLoginPage(response))) return { kind: "expired" };
+  // 403: a specialist (the feed is admin-only): nothing to poll.
+  if (response.status === 401 || response.status === 403 || (response.ok && isLoginPage(response)))
+    return { kind: "expired" };
   if (!response.ok) return { kind: "failed" };
   try {
     const activity = parseActivity(await response.json());

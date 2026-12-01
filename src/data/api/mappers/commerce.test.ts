@@ -575,7 +575,7 @@ describe("dashboard (§5.7)", () => {
         urgent: 0,
       },
       generated_at: "2026-10-24T12:05:00+05:00",
-    });
+    } as unknown as ApiDashboard);
     expect(data.series[0]?.label).toBe("07:00");
     expect(data.axisLabels).toEqual(["07:00", "14:00", "21:00"]);
     expect(data.stats.ordersNote).toBe("Kecha: 4 ta");

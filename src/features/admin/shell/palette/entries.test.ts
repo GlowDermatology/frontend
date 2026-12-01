@@ -244,3 +244,12 @@ describe("buildSections", () => {
     });
   });
 });
+
+describe("the New appointment action", () => {
+  it("opens the board with the booking dialog parameter", () => {
+    const action = actionEntries({ workspace: "admin", t, sidebarCollapsed: false }).find(
+      (a) => a.id === "action:newAppointment",
+    );
+    expect(action?.href).toBe("/admin/appointments?new=1");
+  });
+});

@@ -42,7 +42,8 @@ import {
 } from "./builders";
 import { buildSections, flatten, moveActive, type EntryGroup, type PaletteEntry } from "./entries";
 import { parseQuery } from "./query";
-import { recentStore, recordRecent } from "./recent";
+import { recordRecent, recentStore } from "./recent";
+import { clearSessionData } from "./session-data";
 import { AdminSearchController, createSearchFetcher } from "./search-controller";
 import { isApplePlatform, paletteKey } from "./shortcuts";
 
@@ -275,7 +276,7 @@ function PaletteBody({
           break;
         case "sign-out":
           // The recent records are this browser's, not the account's: they go with the session.
-          recentStore.clear();
+          clearSessionData();
           if (csrfRef.current) csrfRef.current.value = readCsrfCookie();
           formRef.current?.requestSubmit();
           return;

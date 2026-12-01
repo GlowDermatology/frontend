@@ -3,11 +3,28 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: d94f0472868db8666d44b08f64c21c3734d2cae0
- * Generated: 2026-12-01T15:58:14.518Z (openapi-typescript)
+ * Commit: eb43b591c70a3785ffcbf1dcc285d9bd4910059e
+ * Generated: 2026-12-01T23:26:47.066Z (openapi-typescript)
  */
 
 export interface paths {
+    "/api/v1/admin/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A cheap poll for the panel: the nav counts plus the newest order and booking and how many of each were created after `since` (five index-backed queries; `Cache-Control: no-store`). Like `nav-counts/` it is for administrators; a specialist account gets 403. */
+        get: operations["admin_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/analytics/summary/": {
         parameters: {
             query?: never;
@@ -914,6 +931,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/customer-tags/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every tag in display order (`position`). */
+        get: operations["admin_customer_tags_list"];
+        put?: never;
+        /** @description Appended after the last position. Audited `customer_tag.created`. */
+        post: operations["admin_customer_tags_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customer-tags/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Detaches the tag from its customers, then deletes it (positions are compacted). */
+        delete: operations["admin_customer_tags_destroy"];
+        options?: never;
+        head?: never;
+        /** @description The slug never changes (sending it is `slug` `read_only`); `name` merges per language. */
+        patch: operations["admin_customer_tags_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/customer-tags/order/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description `slugs` lists every current slug in the new order (`mismatch` otherwise). */
+        put: operations["admin_customer_tags_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/customers/": {
         parameters: {
             query?: never;
@@ -921,7 +991,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description `search`: the name contains the term, or (≥ 3 digits) the phone contains its digits, or (≥ 3 characters) the e-mail address contains it. `segment`: segment membership (rules or manual, active customers only). Orderings tie by `id`. Accounts without a phone yet show `phone: null` and their `email` (exports put the e-mail in the phone column). */
+        /** @description `search`: the name contains the term, or (≥ 3 digits) the phone contains its digits, or (≥ 3 characters) the e-mail address contains it. `segment`: segment membership (rules or manual, active customers only). `tag`: the slug of a customer tag (an unknown slug lists nobody). Orderings tie by `id`. Accounts without a phone yet show `phone: null` and their `email` (exports put the e-mail in the phone column). */
         get: operations["admin_customers_list"];
         put?: never;
         post?: never;
@@ -948,6 +1018,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/customers/{id}/appointments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The customer's appointments of any status, newest `start` first (`page_size` 20 or 50). Unknown customer → 404. */
+        get: operations["admin_customers_appointments_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/customers/{id}/cashback-adjustments/": {
         parameters: {
             query?: never;
@@ -963,6 +1050,42 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}/notes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The customer's staff notes, newest first (`page_size` 20 or 50). Unknown customer → 404. */
+        get: operations["admin_customers_notes_list"];
+        put?: never;
+        /** @description Adds a note; the signed-in staff member becomes its author. Audited `customer.note_added`. */
+        post: operations["admin_customers_notes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}/notes/{note_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes the note. Only its author, a manager or a superuser may; anyone else gets 403 `permission_denied`. Audited `customer.note_deleted`. */
+        delete: operations["admin_customers_notes_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Edits the text. Only the note's author, a manager or a superuser may; anyone else gets 403 `permission_denied`. Audited `customer.note_updated`. */
+        patch: operations["admin_customers_notes_partial_update"];
         trace?: never;
     };
     "/api/v1/admin/customers/{id}/sessions/": {
@@ -994,6 +1117,23 @@ export interface paths {
         post?: never;
         /** @description Sign one session of the customer out (reason `admin_revoked`; the device stops receiving pushes when no other session is left on it). Unknown or already ended session → 404. */
         delete: operations["admin_customers_sessions_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}/tags/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Replaces the customer's tag set with `tag_ids` (at most 20, duplicates collapse, `[]` clears it) and answers the resulting tags in display order. An unknown id → 400 `does_not_exist` on `tag_ids`; unknown customer → 404. Audited `customer.tags_set` when the set changes. */
+        put: operations["admin_customers_tags_set"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2118,6 +2258,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The panel's global search: at most five orders, customers, products and specialists. `q` is 2-64 characters (shorter or missing: four empty lists); `#123` or a number of at most 7 digits finds that order, 7+ digits (ignoring `+`, spaces, dashes) finds customers by phone, anything else is a name search (case, apostrophes and yo/ye folded). Phones come masked. Throttled per staff member (scope `admin_search`, 120/min). */
+        get: operations["admin_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/segments/": {
         parameters: {
             query?: never;
@@ -2979,6 +3136,23 @@ export interface paths {
         put?: never;
         /** @description Cancel an own `requested`/`confirmed` appointment before `BOOKING_CANCEL_MIN_LEAD_MINUTES`; else 409 `not_cancellable`. The slot is free again; no push. */
         post: operations["customer_appointments_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/reschedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Move an own `requested`/`confirmed` appointment to a new `start` (aware datetime), optionally at another `location_id` or for another `service_id` of the same specialist (the specialist never changes). Allowed while `can_reschedule` (the cancel rule), else 409 `reschedule_not_allowed`. The start is checked like booking (lead time, horizon, grid, hours, busy, own overlap; the appointment's own slot counts as free): `in_past`, `out_of_range`, `invalid`, `outside_working_hours`, `slot_unavailable` on `start`; a lost race answers 409 `slot_taken`; a start equal to the current slot answers 400 `invalid` on `start`. Status unchanged; event `rescheduled` (by the customer) and a `push.appointment` notice follow. 404 for another customer's appointment. */
+        post: operations["customer_appointments_reschedule"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4203,6 +4377,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialists/{id}/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A status per Tashkent day of `from … to` (default today … +30 days; at most 31 days, else 400 on `to`; clamped to today … the booking horizon) for one specialist, service and clinic, by the rules of `specialists/{id}/slots/` computed in one pass: `available` (`free_count` > 0, `first_slot`), `full` (working, no free start incl. the lead-time cut-off today) or `off` (no hours, closure, blocked day, day off or another clinic). `next_free` is the first free slot of the whole booking horizon, whatever the range. Cached publicly for 60 s. */
+        get: operations["customer_specialist_calendar_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialists/{id}/slots/": {
         parameters: {
             query?: never;
@@ -4379,6 +4570,38 @@ export interface components {
             expires_at: string;
             /** @description The e-mail was queued (delivered by the outbox). */
             sent: boolean;
+        };
+        /** @description ``GET activity/``: the nav counts plus the newest order and booking; cheap enough to poll. */
+        Activity: {
+            appointments_pending: number;
+            /** @description Open delivery issues (the exception queue). */
+            delivery_issues_open: number;
+            /** Format: date-time */
+            generated_at: string;
+            latest_appointment: components["schemas"]["ActivityAppointment"] | null;
+            latest_order: components["schemas"]["ActivityOrder"] | null;
+            /** @description Appointments created strictly after `since` (0 without it). */
+            new_appointments: number;
+            /** @description Orders created strictly after `since` (0 without it). */
+            new_orders: number;
+            orders_processing: number;
+        };
+        ActivityAppointment: {
+            /** Format: date-time */
+            created_at: string;
+            customer_name: string;
+            id: number;
+            specialist_name: string;
+            /** Format: date-time */
+            start: string;
+        };
+        ActivityOrder: {
+            /** Format: date-time */
+            created_at: string;
+            customer_name: string;
+            id: number;
+            /** @description So'm. */
+            total: number;
         };
         /**
          * @description ``Actor = {"id", "display_name"}``: the staff full name, else the email (``null`` = system).
@@ -5097,6 +5320,37 @@ export interface components {
             ids: number[];
             status: components["schemas"]["OrderStatusEnum"];
         };
+        Calendar: {
+            days: components["schemas"]["CalendarDay"][];
+            duration_min: number;
+            location_id: number;
+            /** @description First free slot of the whole booking horizon (not only the range). */
+            next_free: components["schemas"]["CalendarNextFree"] | null;
+            service_id: number;
+            specialist_id: number;
+        };
+        CalendarDay: {
+            /** Format: date */
+            date: string;
+            /** @description The earliest free start, "HH:MM" Tashkent. */
+            first_slot: string | null;
+            /** @description Free start times that day (0 unless `available`). */
+            free_count: number;
+            status: components["schemas"]["CalendarDayStatusEnum"];
+        };
+        /**
+         * @description * `available` - available
+         *     * `full` - full
+         *     * `off` - off
+         * @enum {string}
+         */
+        CalendarDayStatusEnum: "available" | "full" | "off";
+        CalendarNextFree: {
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            start_at: string;
+        };
         /** @description ``NotificationRecord.tests[]``: one test push of a revision to one test device. */
         CampaignTest: {
             /** Format: date-time */
@@ -5558,6 +5812,8 @@ export interface components {
         /** @description C§2.11 ``Appointment`` of the customer audience (``note`` is the customer's own note). */
         CustomerAppointment: {
             readonly can_cancel: boolean;
+            /** @description Same rule as `can_cancel`: `POST appointments/{id}/reschedule/` is allowed. */
+            readonly can_reschedule: boolean;
             /** Format: date-time */
             cancelled_at: string | null;
             readonly cancelled_by: (components["schemas"]["AppointmentCancelledByEnum"] | components["schemas"]["NullEnum"]) | null;
@@ -5636,6 +5892,8 @@ export interface components {
             /** Format: date-time */
             registered_at: string;
             status: components["schemas"]["CustomerStatusEnum"];
+            /** @description Staff tags, in display order. */
+            tags: components["schemas"]["CustomerTag"][];
             tier: components["schemas"]["CustomerTier"] | null;
             totals: components["schemas"]["CustomerTotals"];
             upcoming_appointments: number;
@@ -5876,6 +6134,24 @@ export interface components {
             id: number;
             name: string;
         };
+        /** @description One appointment of the customer, newest `start` first. */
+        CustomerHistoryAppointment: {
+            /** Format: date-time */
+            end: string;
+            id: number;
+            readonly location: components["schemas"]["CustomerHistoryRef"];
+            /** @description The price snapshotted at booking (so'm). */
+            price: number;
+            readonly service: components["schemas"]["CustomerHistoryRef"];
+            readonly specialist: components["schemas"]["CustomerHistoryRef"];
+            /** Format: date-time */
+            start: string;
+            status: components["schemas"]["AppointmentStatusEnum"];
+        };
+        CustomerHistoryRef: {
+            id: number;
+            name: string;
+        };
         /**
          * @description Contract §2.6 ``CustomerListItem``: the one renderer of ``GET customers/`` and of segment members.
          *
@@ -5953,6 +6229,22 @@ export interface components {
             push_enabled: boolean;
             /** Format: date-time */
             registered_at: string;
+        };
+        /** @description A staff note; ``author`` is ``null`` once the staff account is gone. */
+        CustomerNote: {
+            author: components["schemas"]["Actor"] | null;
+            body: string;
+            /** @description Whether the signed-in staff member may edit or delete it (its author, a manager or a superuser). */
+            readonly can_edit: boolean;
+            /** Format: date-time */
+            created_at: string;
+            id: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description ``POST`` and ``PATCH`` body: the trimmed text, 1..2000 characters. */
+        CustomerNoteWriteRequest: {
+            body: string;
         };
         CustomerOrderActions: {
             cancel: boolean;
@@ -6153,6 +6445,51 @@ export interface components {
             status: components["schemas"]["PaymentStatusEnum"];
             status_label: string;
         };
+        /** @description A customer tag (also the card's ``tags`` rows). */
+        CustomerTag: {
+            color: components["schemas"]["CustomerTagColorEnum"];
+            id: number;
+            readonly name: components["schemas"]["I18nText40"];
+            position: number;
+            slug: string;
+        };
+        /**
+         * @description * `gold` - gold
+         *     * `green` - green
+         *     * `blue` - blue
+         *     * `red` - red
+         *     * `purple` - purple
+         *     * `gray` - gray
+         * @enum {string}
+         */
+        CustomerTagColorEnum: "gold" | "green" | "blue" | "red" | "purple" | "gray";
+        /** @description Body of ``PUT customers/{id}/tags/``: the customer's complete tag set (empty clears it). */
+        CustomerTagIdsRequest: {
+            /** @description Ids of `customer-tags/`; at most 20; unknown id → `does_not_exist`. */
+            tag_ids: number[];
+        };
+        /** @description ``name``: ``uz`` 2..40 required; ``ru`` / ``en`` ≤ 40 optional (missing on create → ""). */
+        CustomerTagNameRequest: {
+            /** @default  */
+            en: string;
+            /** @default  */
+            ru: string;
+            uz: string;
+        };
+        /** @description Body of ``PUT customer-tags/order/``: every current slug, in the new order. */
+        CustomerTagOrderRequest: {
+            slugs: string[];
+        };
+        CustomerTagResults: {
+            results: components["schemas"]["CustomerTag"][];
+        };
+        /** @description ``POST customer-tags/``: ``name.uz`` 2..40 required; ``ru`` / ``en`` optional. */
+        CustomerTagWriteRequest: {
+            /** @default gray */
+            color: components["schemas"]["CustomerTagColorEnum"];
+            name: components["schemas"]["CustomerTagNameRequest"];
+            slug: string;
+        };
         CustomerTier: {
             next: components["schemas"]["NextTier"] | null;
             /** Format: decimal */
@@ -6172,6 +6509,8 @@ export interface components {
             store: number;
         };
         Dashboard: {
+            appointment_buckets: components["schemas"]["DashboardAppointmentBucket"][];
+            appointments: components["schemas"]["DashboardAppointments"];
             attention: components["schemas"]["DashboardAttention"];
             bucket: components["schemas"]["DashboardBucketEnum"];
             buckets: components["schemas"]["DashboardBucket"][];
@@ -6180,11 +6519,41 @@ export interface components {
             fulfilment: components["schemas"]["DashboardFulfilment"];
             /** Format: date-time */
             generated_at: string;
+            /** @description `{status: count}` of the orders created in the window (every status present). */
+            orders_by_status: {
+                [key: string]: number;
+            };
+            previous: components["schemas"]["DashboardPrevious"];
+            previous_appointments: components["schemas"]["DashboardAppointments"];
             previous_period_orders: number;
             range: components["schemas"]["DashboardRangeEnum"];
             stats: components["schemas"]["DashboardStats"];
             /** Format: date */
             to: string;
+            /** @description At most 5, by line total, over the orders paid in the window and not cancelled. */
+            top_products: components["schemas"]["DashboardTopProduct"][];
+        };
+        DashboardAppointmentBucket: {
+            /** @description Booked appointments starting in the bucket. */
+            count: number;
+            /**
+             * Format: date-time
+             * @description A bucket start of `buckets` (same list, same order).
+             */
+            start: string;
+        };
+        /** @description Appointments whose `start` lies in the window. */
+        DashboardAppointments: {
+            /** @description Requested, confirmed or attended (not cancelled or rejected). */
+            booked: number;
+            /** @description Cancelled or rejected. */
+            cancelled: number;
+            /** @description Attended. */
+            completed: number;
+            /** @description Confirmed, never marked attended, and already over. */
+            no_show: number;
+            /** @description Sum of the price of the attended ones (so'm). */
+            revenue: number;
         };
         DashboardAttention: {
             bts_failed: number;
@@ -6229,6 +6598,14 @@ export interface components {
             /** @description Open urgent delivery issues. */
             urgent: number;
         };
+        /** @description The window of the same length just before the current one. */
+        DashboardPrevious: {
+            new_customers: number;
+            /** @description Orders created in it (= `previous_period_orders`). */
+            orders: number;
+            /** @description Payments confirmed in it, net of refunds (as `stats.revenue`). */
+            revenue: number;
+        };
         /**
          * @description * `today` - today
          *     * `week` - week
@@ -6244,6 +6621,15 @@ export interface components {
             out_of_stock: number;
             revenue: number;
             total_customers: number;
+        };
+        DashboardTopProduct: {
+            /** @description The product id. */
+            id: number;
+            /** @description The name on the order line at checkout. */
+            name: string;
+            quantity: number;
+            /** @description Sum of line totals (so'm, before cashback and delivery). */
+            revenue: number;
         };
         DayBlock: {
             end: string;
@@ -7784,12 +8170,26 @@ export interface components {
             page_size: number;
             results: components["schemas"]["CustomerAppointment"][];
         };
+        PaginatedCustomerHistoryAppointmentList: {
+            count: number;
+            page: number;
+            page_count: number;
+            page_size: number;
+            results: components["schemas"]["CustomerHistoryAppointment"][];
+        };
         PaginatedCustomerListItemList: {
             count: number;
             page: number;
             page_count: number;
             page_size: number;
             results: components["schemas"]["CustomerListItem"][];
+        };
+        PaginatedCustomerNoteList: {
+            count: number;
+            page: number;
+            page_count: number;
+            page_size: number;
+            results: components["schemas"]["CustomerNote"][];
         };
         PaginatedCustomerOrderSummaryList: {
             count: number;
@@ -7804,6 +8204,13 @@ export interface components {
             page_count: number;
             page_size: number;
             results: components["schemas"]["CustomerSession"][];
+        };
+        PaginatedCustomerTagList: {
+            count: number;
+            page: number;
+            page_count: number;
+            page_size: number;
+            results: components["schemas"]["CustomerTag"][];
         };
         PaginatedDeliveryIssueList: {
             count: number;
@@ -8073,6 +8480,15 @@ export interface components {
         };
         PatchedCustomerCartQuantityRequest: {
             quantity?: number;
+        };
+        /** @description ``POST`` and ``PATCH`` body: the trimmed text, 1..2000 characters. */
+        PatchedCustomerNoteWriteRequest: {
+            body?: string;
+        };
+        /** @description ``PATCH customer-tags/{id}/``: the slug never changes; ``name`` merges per language. */
+        PatchedCustomerTagPatchRequest: {
+            color?: components["schemas"]["CustomerTagColorEnum"];
+            name?: components["schemas"]["CustomerTagNameRequest"];
         };
         /**
          * @description ``PATCH hero-slides/{id}/``: every key optional. ``headline`` / ``subtitle`` / ``badge`` leaves are
@@ -8874,6 +9290,15 @@ export interface components {
          * @enum {string}
          */
         RequestedViaEnum: "app" | "admin";
+        /** @description The specialist never changes: only the start, and optionally the clinic and the service. */
+        RescheduleRequest: {
+            /** @description Default: the booked clinic. */
+            location_id?: number;
+            /** @description Default: the booked service (one of the same specialist's active services otherwise). */
+            service_id?: number;
+            /** Format: date-time */
+            start: string;
+        };
         ResetPasswordRequest: {
             password: string;
             verification_token: string;
@@ -9123,6 +9548,49 @@ export interface components {
         /** @description ``GET specialists/{id}/conflicts/``: open future appointments the schedule no longer covers. */
         ScheduleConflicts: {
             results: components["schemas"]["AppointmentItem"][];
+        };
+        /** @description ``GET search/``: at most five rows per section. */
+        Search: {
+            customers: components["schemas"]["SearchCustomer"][];
+            orders: components["schemas"]["SearchOrder"][];
+            products: components["schemas"]["SearchProduct"][];
+            specialists: components["schemas"]["SearchSpecialist"][];
+        };
+        SearchCustomer: {
+            id: number;
+            name: string;
+            /** @description Orders of any status. */
+            orders_count: number;
+            /** @description `+998 90 *** ** 67`; null for an account without a phone. */
+            phone_masked: string | null;
+        };
+        SearchOrder: {
+            /** Format: date-time */
+            created_at: string;
+            customer_name: string;
+            id: number;
+            status: components["schemas"]["OrderStatusEnum"];
+            /** @description So'm. */
+            total: number;
+        };
+        SearchProduct: {
+            id: number;
+            /**
+             * Format: uri
+             * @description 400 px WebP variant.
+             */
+            main_image_thumbnail_url: string | null;
+            name: string;
+            /** @description So'm. */
+            price: number;
+            /** @description The Billz id. */
+            sku: string;
+            status: components["schemas"]["ProductStatusEnum"];
+        };
+        SearchSpecialist: {
+            id: number;
+            name: string;
+            slug: string;
         };
         /** @description Contract §2.8 ``Segment``; the counts come from ``selectors.segment_stats``. */
         Segment: {
@@ -10132,6 +10600,84 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    admin_activity: {
+        parameters: {
+            query?: {
+                /** @description ISO 8601 with an offset (percent-encode `+`). Rows created strictly after it count as new; older than 24 hours is clamped to 24 hours; omitted: `new_*` are 0. */
+                since?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     admin_analytics_summary: {
         parameters: {
             query?: {
@@ -15000,6 +15546,399 @@ export interface operations {
             };
         };
     };
+    admin_customer_tags_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: 20 | 50 | 100 | 200;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCustomerTagList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_customer_tags_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerTagWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTag"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_customer_tags_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_customer_tags_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCustomerTagPatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTag"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_customer_tags_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerTagOrderRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTagResults"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     admin_customers_list: {
         parameters: {
             query?: {
@@ -15025,6 +15964,8 @@ export interface operations {
                  *     * `deleted` - deleted
                  */
                 status?: "active" | "deleted";
+                /** @description Only customers carrying the tag with this slug. */
+                tag?: string;
             };
             header?: never;
             path?: never;
@@ -15175,6 +16116,86 @@ export interface operations {
             };
         };
     };
+    admin_customers_appointments_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: 20 | 50;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCustomerHistoryAppointmentList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     admin_customers_cashback_adjustments_create: {
         parameters: {
             query?: never;
@@ -15199,6 +16220,326 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CashbackAdjustmentResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_customers_notes_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: 20 | 50;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCustomerNoteList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_customers_notes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerNoteWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerNote"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_customers_notes_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_customers_notes_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCustomerNoteWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerNote"];
                 };
             };
             400: {
@@ -15360,6 +16701,87 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_customers_tags_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerTagIdsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTagResults"];
+                };
             };
             400: {
                 headers: {
@@ -21726,6 +23148,84 @@ export interface operations {
             };
         };
     };
+    admin_search: {
+        parameters: {
+            query?: {
+                /** @description 2-64 characters; shorter (or missing): four empty sections. `#123` or a number of at most 7 digits: that order; 7+ digits (`+`, spaces and dashes ignored): customer phone; otherwise a name search. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Search"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     admin_segments_list: {
         parameters: {
             query?: {
@@ -27057,6 +28557,106 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAppointment"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_appointments_reschedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description Client-generated UUID; replays return the stored response with `Idempotent-Replayed: true`. */
+                "Idempotency-Key": string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id": string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform": "android" | "ios" | "web";
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleRequest"];
             };
         };
         responses: {
@@ -33980,6 +35580,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Specialist"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_specialist_calendar_list: {
+        parameters: {
+            query: {
+                /** @description YYYY-MM-DD */
+                from?: string;
+                location_id: number;
+                service_id: number;
+                /** @description YYYY-MM-DD */
+                to?: string;
+            };
+            header?: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id"?: string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform"?: "android" | "ios" | "web";
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
                 };
             };
             400: {

@@ -17,6 +17,9 @@ import { useCopy } from "@/lib/i18n/admin-context";
 
 import { kitCopy } from "./copy";
 import { Icon, type IconName } from "./icon";
+import { dismissToast, pushToast, type ToastDismissReason } from "./toast-queue";
+
+export type { ToastDismissReason };
 
 /**
  * `success` confirms a completed action; `info` explains why nothing happened; `warning` says the
@@ -50,6 +53,12 @@ export interface ToastInput {
    * moves to the field, so a second assertive message would compete with both.
    */
   polite?: boolean;
+  /**
+   * Called exactly once when the toast goes away: `"action"` (its action was used), `"close"`
+   * (the close button), `"timeout"` (the duration elapsed) or `"evicted"` (pushed out by a newer
+   * toast beyond the visible cap).
+   */
+  onDismiss?: (reason: ToastDismissReason) => void;
 }
 
 interface ToastItem extends ToastInput {
@@ -80,8 +89,6 @@ const TONES: Record<ToastTone, { icon: IconName; chip: string }> = {
   danger: { icon: "alert-circle", chip: "bg-danger-soft text-danger" },
 };
 
-const MAX_VISIBLE = 3;
-
 type Show = (toast: ToastInput) => void;
 
 const ToastContext = createContext<Show | null>(null);
@@ -94,15 +101,22 @@ const ToastContext = createContext<Show | null>(null);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(0);
+  /* Mirrors `toasts` for the event handlers, so callbacks fire once, outside state updaters. */
+  const queue = useRef<ToastItem[]>([]);
 
-  const dismiss = useCallback((id: number) => {
-    setToasts((current) => current.filter((t) => t.id !== id));
+  const dismiss = useCallback((id: number, reason: ToastDismissReason) => {
+    const next = dismissToast(queue.current, id, reason);
+    queue.current = next.toasts;
+    setToasts(next.toasts);
+    next.notifications.forEach((fire) => fire());
   }, []);
 
   const show = useCallback((toast: ToastInput) => {
     nextId.current += 1;
-    const id = nextId.current;
-    setToasts((current) => [...current.slice(-(MAX_VISIBLE - 1)), { ...toast, id }]);
+    const next = pushToast(queue.current, { ...toast, id: nextId.current });
+    queue.current = next.toasts;
+    setToasts(next.toasts);
+    next.notifications.forEach((fire) => fire());
   }, []);
 
   const urgent = toasts.filter((toast) => toastRegion(toast) === "alert");
@@ -133,7 +147,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function Toast({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: number) => void }) {
+function Toast({
+  toast,
+  onDismiss,
+}: {
+  toast: ToastItem;
+  onDismiss: (id: number, reason: ToastDismissReason) => void;
+}) {
   const t = useCopy(kitCopy);
   const tone = toast.tone ?? "success";
   const lifetime = toastDuration(toast);
@@ -143,7 +163,7 @@ function Toast({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: number)
   useEffect(() => {
     if (paused || remaining.current === null) return;
     const started = Date.now();
-    const timer = window.setTimeout(() => onDismiss(toast.id), remaining.current);
+    const timer = window.setTimeout(() => onDismiss(toast.id, "timeout"), remaining.current);
     return () => {
       window.clearTimeout(timer);
       if (remaining.current !== null) {
@@ -152,7 +172,8 @@ function Toast({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: number)
     };
   }, [paused, toast.id, onDismiss]);
 
-  const close = () => onDismiss(toast.id);
+  const close = () => onDismiss(toast.id, "close");
+  const used = () => onDismiss(toast.id, "action");
   const action = toast.action;
   const actionClass =
     "mt-1 self-start rounded-sm text-[13px] leading-[18px] font-bold text-gold-ink underline decoration-gold/50 underline-offset-4 hover:decoration-gold";
@@ -188,7 +209,7 @@ function Toast({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: number)
               href={action.href}
               onClick={() => {
                 action.onClick?.();
-                close();
+                used();
               }}
               className={actionClass}
             >
@@ -199,7 +220,7 @@ function Toast({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: number)
               type="button"
               onClick={() => {
                 action.onClick?.();
-                close();
+                used();
               }}
               className={actionClass}
             >

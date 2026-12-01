@@ -44,6 +44,11 @@ const uz = {
   /** The overline beside the brand in the specialist workspace (instead of "Admin"). */
   specialistBadge: "Mutaxassis",
   openMenu: "Menyuni ochish",
+  sidebar: {
+    collapse: "Menyuni yig‘ish",
+    expand: "Menyuni yoyish",
+    shortcut: "Ctrl+B",
+  },
   closeMenu: "Menyuni yopish",
   loading: "Yuklanmoqda…",
   nav,
@@ -215,6 +220,11 @@ export const shellCopy = {
     specialistSections: "Разделы специалиста",
     specialistBadge: "Специалист",
     openMenu: "Открыть меню",
+    sidebar: {
+      collapse: "Свернуть меню",
+      expand: "Развернуть меню",
+      shortcut: "Ctrl+B",
+    },
     closeMenu: "Закрыть меню",
     loading: "Загрузка…",
     nav: navRu,
@@ -322,6 +332,11 @@ export const shellCopy = {
     specialistSections: "Specialist sections",
     specialistBadge: "Specialist",
     openMenu: "Open menu",
+    sidebar: {
+      collapse: "Collapse sidebar",
+      expand: "Expand sidebar",
+      shortcut: "Ctrl+B",
+    },
     closeMenu: "Close menu",
     loading: "Loading…",
     nav: navEn,

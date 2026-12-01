@@ -10,6 +10,7 @@ import { GlobalSearch } from "./global-search";
 import { IssuesAlert, IssuesAlertFallback } from "./issues-alert";
 import { MobileNav } from "./mobile-nav";
 import { SidebarContent } from "./sidebar";
+import { SIDEBAR_ID } from "./sidebar-toggle";
 import { HeaderProfile, HeaderProfileFallback } from "./header-profile";
 
 /**
@@ -39,8 +40,11 @@ export async function AdminShell({
       >
         {t.skipToContent}
       </a>
-      <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 overflow-y-auto border-r border-line bg-surface-raised lg:block">
-        <SidebarContent workspace={workspace} />
+      <aside
+        id={SIDEBAR_ID}
+        className="gd-aside sticky top-0 hidden h-dvh shrink-0 overflow-x-hidden overflow-y-auto border-r border-line bg-surface-raised lg:block"
+      >
+        <SidebarContent workspace={workspace} rail />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

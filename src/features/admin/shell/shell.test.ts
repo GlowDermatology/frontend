@@ -62,10 +62,14 @@ describe("NavLink", () => {
       Omit<Parameters<typeof Link>[0], "children"> & { children?: ReactNode }
     >;
     const orders = renderToStaticMarkup(
-      createElement(NavLink, { section: "orders", href: "/admin/orders" }, "x"),
+      createElement(NavLink, { section: "orders", href: "/admin/orders", label: "Orders" }, "x"),
     );
     const products = renderToStaticMarkup(
-      createElement(NavLink, { section: "products", href: "/admin/products" }, "x"),
+      createElement(
+        NavLink,
+        { section: "products", href: "/admin/products", label: "Products" },
+        "x",
+      ),
     );
     expect(orders).toContain('aria-current="page"');
     expect(products).not.toContain("aria-current");

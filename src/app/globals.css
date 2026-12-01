@@ -1173,3 +1173,76 @@ html:has([data-auth-layout]) {
     animation-play-state: paused;
   }
 }
+
+/* ---- Admin desktop sidebar: expanded (248px) / collapsed icon rail (76px) -----------------------
+   `<html data-sidebar="collapsed">` is set before the first paint by the inline head script
+   (`features/admin/shell/sidebar-state.ts`) and kept in step by `SidebarToggle`. The mobile drawer
+   has no `.gd-aside`, so it never collapses. Labels stay in the DOM (opacity only), so the
+   accessible names do not change; the width eases over 200ms (none under reduced motion). */
+.gd-aside {
+  width: 248px;
+  transition: width 200ms ease;
+}
+.gd-aside .gd-nav-link {
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    padding 200ms ease,
+    background-color 150ms ease;
+}
+.gd-aside .gd-rail-fade {
+  transition: opacity 150ms ease;
+}
+.gd-brand-mono::before {
+  content: "G";
+}
+.gd-aside .gd-brand-mono {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.gd-aside .gd-billz {
+  overflow: hidden;
+  white-space: nowrap;
+  transition: padding 200ms ease;
+}
+html[data-sidebar="collapsed"] .gd-aside {
+  width: 76px;
+}
+html[data-sidebar="collapsed"] .gd-aside .gd-nav-link {
+  padding-inline: 16px;
+}
+html[data-sidebar="collapsed"] .gd-aside .gd-rail-fade {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-sidebar="collapsed"] .gd-aside .gd-brand-mono {
+  opacity: 1;
+}
+html[data-sidebar="collapsed"] .gd-aside .gd-billz {
+  padding-inline: 22px;
+}
+/* The count pill shrinks to a dot on the icon; its number moves into the link's tooltip. */
+html[data-sidebar="collapsed"] .gd-aside .gd-nav-count {
+  position: absolute;
+  top: 6px;
+  left: 30px;
+  height: 10px;
+  min-width: 10px;
+  width: 10px;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0;
+  line-height: 0;
+  border: 2px solid var(--gd-surface-raised);
+  box-sizing: content-box;
+  margin: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-aside,
+  .gd-aside .gd-nav-link,
+  .gd-aside .gd-rail-fade,
+  .gd-aside .gd-brand-mono,
+  .gd-aside .gd-billz {
+    transition: none;
+  }
+}

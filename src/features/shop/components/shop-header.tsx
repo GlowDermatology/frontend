@@ -60,6 +60,8 @@ export function ShopHeader({ locale, dict }: { locale: Locale; dict: ShopDiction
 
         <div className="flex items-center gap-1 max-[359px]:gap-0 sm:gap-2">
           <HeaderSearch
+            locale={locale}
+            copy={dict.search}
             action={shopPath(locale, { kind: "catalog" })}
             label={dict.header.searchLabel}
             placeholder={dict.header.searchPlaceholder}

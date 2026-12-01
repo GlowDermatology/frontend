@@ -22,12 +22,11 @@ interface PlannedSeoFields {
 }
 
 /**
- * Optional on any API version: a product's brand and pre-promotion price
- * (no real source in the API yet; `sku` is in the contract since
+ * Optional on any API version: a product's pre-promotion price
+ * (no real source in the API yet; the brand is a real `{slug, name}` since B2; `sku` is in the contract since
  * feat/customer-web, the Billz article code).
  */
 interface PlannedBrand {
-  brand?: string | null;
   /** The price before the promotion, for a struck-through «AKSIYA» price. */
   old_price?: number | null;
 }
@@ -50,6 +49,8 @@ export type ApiCustomerCategory = Omit<Schemas["CustomerCategory"], Exclude<SeoK
     description?: string | null;
   };
 export type ApiCustomerCategoryList = { results: ApiCustomerCategory[] };
+export type ApiCustomerSuggest = Schemas["Suggest"];
+export type ApiCustomerFacets = Schemas["Facets"];
 export type ApiCustomerBanner = Schemas["CustomerBanner"];
 export type ApiCustomerBannerList = Schemas["CustomerBannerList"];
 export type ApiClinic = Schemas["Location"];

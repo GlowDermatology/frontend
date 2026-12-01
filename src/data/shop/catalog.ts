@@ -5,24 +5,33 @@ import { cacheLife, cacheTag } from "next/cache";
 import {
   apiCatalogBanners,
   apiCatalogCategories,
+  apiCatalogFacets,
+  apiCatalogFacetsForVisitor,
   apiCatalogProduct,
   apiCatalogProducts,
   apiCatalogProductsForVisitor,
+  apiCatalogSuggest,
 } from "@/data/api/customer/catalog";
 import {
   mapBanner,
   mapCategory,
+  mapFacets,
   mapProduct,
   mapProductCard,
   mapProductPage,
   mapService,
   mapSettings,
   mapSpecialist,
+  mapSuggestions,
 } from "@/data/api/customer/mappers";
 import { apiServices, apiSpecialists } from "@/data/api/customer/professionals";
 import { apiPublicSettings } from "@/data/api/customer/settings";
 import { isApiError } from "@/data/api/errors";
+import { mockFacets, mockSuggest } from "@/data/mock/shop-search";
+import { dataSource } from "@/data/source";
 import type {
+  CatalogFacets,
+  CatalogSuggestions,
   ShopBanner,
   ShopCategory,
   ShopPage,
@@ -35,7 +44,9 @@ import type {
 import type { Locale } from "@/lib/i18n/locales";
 import {
   CATALOG_PAGE_SIZE,
+  EMPTY_CATALOG_QUERY,
   catalogApiQuery,
+  catalogFacetsApiQuery,
   isActiveSearch,
   type CatalogQuery,
 } from "@/features/shop/routing/catalog-query";
@@ -128,6 +139,54 @@ export async function listProducts(
   return { page: await getCachedProductPage(locale, effective), query: effective };
 }
 
+async function getCachedFacets(locale: Locale, query: CatalogQuery): Promise<CatalogFacets> {
+  "use cache";
+  cacheLife("catalog");
+  cacheTag(shopTags.products);
+  const { data } = await apiCatalogFacets(locale, catalogFacetsApiQuery(query));
+  return mapFacets(data);
+}
+
+/**
+ * The filter choices (brands, skin types, concerns, price range) of a catalog view, each counted
+ * with the other filters applied. Browsing is cached and shared like the product list (only the
+ * fields that change the counts are in the cache key: not the sort, size or page); with a search
+ * it is a per-visitor request, like the search itself. Works in mock mode too.
+ */
+export async function getCatalogFacets(
+  locale: Locale,
+  query: CatalogQuery,
+): Promise<CatalogFacets> {
+  const relevant: CatalogQuery = {
+    ...EMPTY_CATALOG_QUERY,
+    q: query.q,
+    category: query.category,
+    inStock: query.inStock,
+    brands: query.brands,
+    skinTypes: query.skinTypes,
+    concerns: query.concerns,
+    priceMin: query.priceMin,
+    priceMax: query.priceMax,
+  };
+  if ((await dataSource()) === "mock") return mockFacets(locale, relevant);
+  if (isActiveSearch(relevant.q)) {
+    const { data } = await apiCatalogFacetsForVisitor(locale, catalogFacetsApiQuery(relevant));
+    return mapFacets(data);
+  }
+  return getCachedFacets(locale, relevant);
+}
+
+/**
+ * Search-as-you-type for the header and catalog search box: up to 6 products, 3 categories and 3
+ * brands whose name matches `q` (already normalised, at least 2 characters). Per visitor and
+ * never cached here (the route sets the shared-cache headers). Throws `ApiError` when the API fails.
+ */
+export async function suggestCatalog(locale: Locale, q: string): Promise<CatalogSuggestions> {
+  if ((await dataSource()) === "mock") return mockSuggest(locale, q);
+  const { data } = await apiCatalogSuggest(locale, q);
+  return mapSuggestions(data, hosts());
+}
+
 /** Products for the home page: promoted ones first, then the newest, `count` in all. */
 export async function getFeaturedProducts(locale: Locale, count = 8): Promise<ShopProductCard[]> {
   "use cache";
@@ -175,11 +234,8 @@ export async function getRelatedProducts(
 ): Promise<ShopProductCard[]> {
   if (!product.category) return [];
   const { page } = await listProducts(locale, {
-    q: "",
+    ...EMPTY_CATALOG_QUERY,
     category: product.category.slug,
-    sort: "default",
-    inStock: false,
-    page: 1,
   });
   return page.items.filter((item) => item.id !== product.id).slice(0, count);
 }

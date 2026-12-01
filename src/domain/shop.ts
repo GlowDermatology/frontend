@@ -61,6 +61,8 @@ export interface ShopProductCard {
   available: number;
   inStock: boolean;
   brand: string | null;
+  /** The brand slug (the catalog `?brand=` value), when the API sends one. */
+  brandSlug?: string | null;
   /** The store's stock-keeping code, when the API sends one. */
   sku: string | null;
   /** Language the texts are in (`uz` when a ru/en page fell back); `null` from an older API. */
@@ -219,6 +221,50 @@ export interface ShopPage<T> {
   pageCount: number;
   pageSize: number;
 }
+
+/** A product in the search dropdown (`catalog/suggest/`): just enough to draw and open it. */
+export interface SuggestedProduct {
+  id: number;
+  /** URL segment (the slug, else the id). */
+  segment: string;
+  name: string;
+  price: number;
+  /** 400 px photo `next/image` may optimise, else `null`. */
+  thumb: string | null;
+  /** Units a customer can buy now; 0 = sold out. */
+  available: number;
+}
+
+export interface SuggestedName {
+  slug: string;
+  name: string;
+}
+
+/** Search-as-you-type answer: the products, categories and brands matching a term. */
+export interface CatalogSuggestions {
+  products: SuggestedProduct[];
+  categories: SuggestedName[];
+  brands: SuggestedName[];
+}
+
+export const EMPTY_SUGGESTIONS: CatalogSuggestions = { products: [], categories: [], brands: [] };
+
+/** One choice of a catalog filter with the number of products it would show. */
+export interface FacetValue {
+  slug: string;
+  name: string;
+  count: number;
+}
+
+/** The filter choices of a catalog view (`catalog/facets/`). `price` is `null` when no product matches. */
+export interface CatalogFacets {
+  brands: FacetValue[];
+  skinTypes: FacetValue[];
+  concerns: FacetValue[];
+  price: { min: number; max: number } | null;
+}
+
+export const EMPTY_FACETS: CatalogFacets = { brands: [], skinTypes: [], concerns: [], price: null };
 
 /** Low-stock threshold for the "only N left" note (presentation only). */
 export const LOW_STOCK_THRESHOLD = 5;

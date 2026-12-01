@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -17,6 +18,7 @@ import { commonCopy } from "../copy/common";
 import { shopHref, shopPath } from "../routing/routes";
 import { readShopCsrf } from "../shared/action-client";
 import { LanguageMenuSub } from "./language-switcher";
+import { SearchBox, type SearchCopy } from "./search-box";
 
 /**
  * The header's client code: the account menu (reads the readable signed-in
@@ -293,59 +295,19 @@ export function ShopMenu({ links, openLabel, closeLabel, language, theme }: Menu
 }
 
 interface SearchProps {
+  locale: Locale;
   /** The catalog's path (the form submits `GET {action}?q=`). */
-  action: string;
+  action: Route;
   label: string;
   placeholder: string;
   submitLabel: string;
   openLabel: string;
   closeLabel: string;
-}
-
-function SearchForm({
-  action,
-  label,
-  placeholder,
-  submitLabel,
-  autoFocus,
-  className,
-}: Omit<SearchProps, "openLabel" | "closeLabel"> & { autoFocus?: boolean; className?: string }) {
-  return (
-    <form
-      role="search"
-      aria-label={label}
-      action={action}
-      method="get"
-      className={cn("relative flex", className)}
-    >
-      <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-full border border-line bg-surface-raised pr-1 pl-4 text-ink-muted shadow-sm transition-[border-color,box-shadow] duration-150 focus-within:border-gold focus-within:shadow-[0_0_0_3px_var(--gd-gold-soft)] hover:border-line-strong">
-        <span className="sr-only">{label}</span>
-        <input
-          type="search"
-          name="q"
-          maxLength={100}
-          placeholder={placeholder}
-          autoComplete="off"
-          enterKeyHint="search"
-          autoFocus={autoFocus}
-          className="h-10 min-w-0 flex-1 bg-transparent text-[14px] leading-5 text-ink placeholder:text-ink-muted focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
-        />
-        <button
-          type="submit"
-          aria-label={submitLabel}
-          title={submitLabel}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-gold-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold-ink"
-        >
-          <Icon name="search" size={19} />
-        </button>
-      </label>
-    </form>
-  );
+  copy: SearchCopy;
 }
 
 /**
- * The header's product search (DESIGN §F): a field submitting `GET` to the catalog's `q` from
- * 600 px; on phones an icon that opens the same field in a panel under the header (Escape or a
+ * The header's product search (DESIGN §F): the suggesting `SearchBox` from 600 px; on phones an icon that opens the same field in a panel under the header (Escape or a
  * click outside closes it and returns focus to the icon).
  */
 export function HeaderSearch(props: SearchProps) {
@@ -376,7 +338,11 @@ export function HeaderSearch(props: SearchProps) {
 
   return (
     <>
-      <SearchForm {...form} className="hidden w-[clamp(180px,22vw,300px)] sm:flex" />
+      <SearchBox
+        {...form}
+        variant="header"
+        className="hidden w-[clamp(180px,22vw,300px)] sm:flex"
+      />
       <div ref={rootRef} className="sm:hidden">
         <button
           ref={buttonRef}
@@ -398,7 +364,15 @@ export function HeaderSearch(props: SearchProps) {
             open && "animate-pop-in",
           )}
         >
-          {open ? <SearchForm {...form} autoFocus /> : null}
+          {open ? (
+            <SearchBox
+              {...form}
+              variant="header"
+              align="fill"
+              autoFocus
+              onNavigate={() => setOpen(false)}
+            />
+          ) : null}
         </div>
       </div>
     </>

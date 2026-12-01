@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: 2984f1da35b098fefb9b65578e163928d357c799
- * Generated: 2026-12-01T11:36:45.853Z (openapi-typescript)
+ * Commit: f09b803fd32b75b944d553f743f2c603c08514f0
+ * Generated: 2026-12-01T15:27:04.184Z (openapi-typescript)
  */
 
 export interface paths {
@@ -638,6 +638,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/brands/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_brands_list"];
+        put?: never;
+        post: operations["admin_brands_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/brands/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_brands_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description A brand that products still use is refused: 409 `brand_in_use`. Positions are compacted. */
+        delete: operations["admin_brands_destroy"];
+        options?: never;
+        head?: never;
+        /** @description The slug never changes (sending it is `slug` `read_only`); `name` merges per language. */
+        patch: operations["admin_brands_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/brands/order/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description `slugs` lists every current slug in the new order (`mismatch` otherwise). */
+        put: operations["admin_brands_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cashback/policy-versions/": {
         parameters: {
             query?: never;
@@ -793,6 +844,57 @@ export interface paths {
         head?: never;
         /** @description Deactivate after reassigning active specialists and resolving upcoming visits. */
         patch: operations["admin_clinics_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/concerns/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_concerns_list"];
+        put?: never;
+        post: operations["admin_concerns_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/concerns/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_concerns_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Detaches the concern from its products, then deletes it (positions are compacted). */
+        delete: operations["admin_concerns_destroy"];
+        options?: never;
+        head?: never;
+        /** @description The slug never changes (sending it is `slug` `read_only`); `name` merges per language. */
+        patch: operations["admin_concerns_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/concerns/order/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description `slugs` lists every current slug in the new order (`mismatch` otherwise). */
+        put: operations["admin_concerns_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/customers/": {
@@ -2116,6 +2218,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/skin-types/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_skin_types_list"];
+        put?: never;
+        post: operations["admin_skin_types_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/skin-types/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_skin_types_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Detaches the skin type from its products, then deletes it (positions are compacted). */
+        delete: operations["admin_skin_types_destroy"];
+        options?: never;
+        head?: never;
+        /** @description The slug never changes (sending it is `slug` `read_only`); `name` merges per language. */
+        patch: operations["admin_skin_types_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/skin-types/order/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description `slugs` lists every current slug in the new order (`mismatch` otherwise). */
+        put: operations["admin_skin_types_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/specialist/appointments/": {
         parameters: {
             query?: never;
@@ -3109,6 +3262,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/facets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The filter counts of `catalog/products/`: the same filter parameters, and each facet is counted with every *other* filter applied (its own left out), so the list a customer is choosing from does not shrink to the choice. Only active brands, skin types and concerns with at least one visible product are listed, plus the ones currently selected even at 0, by position; `price` is the cheapest and dearest product under every filter but the price range (null when none). Public cache 60 s. */
+        get: operations["customer_catalog_facets_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/feed/": {
         parameters: {
             query?: never;
@@ -3175,6 +3345,23 @@ export interface paths {
         };
         /** @description One visible product by its website slug (B-W1); the same shape as the id route. */
         get: operations["customer_catalog_products_by_slug_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/suggest/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Search-as-you-type: up to 6 visible products (best match first), 3 categories and 3 brands whose name contains the term (prefix matches first). A term under 2 characters after the search folding answers 200 with three empty lists. Its own throttle scope `catalog_suggest` (120/min per visitor). Public cache 30 s. */
+        get: operations["customer_catalog_suggest_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4433,6 +4620,18 @@ export interface components {
             /** @description `unsupported_claim`, `inci_mismatch`, `confirm_packaging`, `seo_title_long`, `seo_description_long`, `unverified_number` (a small count the data does not state). */
             warnings: string[];
         };
+        /** @description ``name``: ``uz`` 2..60 required; ``ru`` / ``en`` ≤ 60 optional (missing on create → ""). */
+        AttributeNameRequest: {
+            /** @default  */
+            en: string;
+            /** @default  */
+            ru: string;
+            uz: string;
+        };
+        /** @description Body of ``PUT <list>/order/``: every current slug, in the new order. */
+        AttributeOrderRequest: {
+            slugs: string[];
+        };
         /**
          * @description * `all` - all
          *     * `segment` - segment
@@ -4674,6 +4873,30 @@ export interface components {
             name: string;
             role: components["schemas"]["SpecialistRoleEnum"];
             services: components["schemas"]["BookingService"][];
+        };
+        /** @description A brand / skin type / concern; instances come from ``selectors.attribute_queryset``. */
+        Brand: {
+            /** Format: date-time */
+            created_at: string;
+            id: number;
+            is_active: boolean;
+            readonly name: components["schemas"]["I18nText60"];
+            position: number;
+            /** @description Every product that has it, whatever its status. */
+            product_count: number;
+            slug: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        BrandResults: {
+            results: components["schemas"]["Brand"][];
+        };
+        /** @description ``POST`` and ``PATCH`` (``partial``; the slug is then read-only: it never changes). */
+        BrandWriteRequest: {
+            /** @default true */
+            is_active: boolean;
+            name: components["schemas"]["AttributeNameRequest"];
+            slug: string;
         };
         /** @description One row of a bulk answer: ``ok`` or the refusal the single-row endpoint would have answered. */
         BulkItemResult: {
@@ -5083,6 +5306,30 @@ export interface components {
             phone_mask: string | null;
             purpose: components["schemas"]["OtpPurposeEnum"];
             resend_in: number;
+        };
+        /** @description A brand / skin type / concern; instances come from ``selectors.attribute_queryset``. */
+        Concern: {
+            /** Format: date-time */
+            created_at: string;
+            id: number;
+            is_active: boolean;
+            readonly name: components["schemas"]["I18nText60"];
+            position: number;
+            /** @description Every product that has it, whatever its status. */
+            product_count: number;
+            slug: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ConcernResults: {
+            results: components["schemas"]["Concern"][];
+        };
+        /** @description ``POST`` and ``PATCH`` (``partial``; the slug is then read-only: it never changes). */
+        ConcernWriteRequest: {
+            /** @default true */
+            is_active: boolean;
+            name: components["schemas"]["AttributeNameRequest"];
+            slug: string;
         };
         /** @description ``POST orders/{id}/confirm-return/`` (Yandex Delivery plan §3.8): the parcel is physically back. */
         ConfirmReturnRequest: {
@@ -5964,6 +6211,24 @@ export interface components {
          * @enum {string}
          */
         EventSourceEnum: "system" | "bts" | "admin" | "yandex";
+        FacetPrice: {
+            max: number;
+            min: number;
+        };
+        Facets: {
+            brands: components["schemas"]["FacetValue"][];
+            concerns: components["schemas"]["FacetValue"][];
+            /** @description Cheapest and dearest product under every other filter; null if none. */
+            price: components["schemas"]["FacetPrice"] | null;
+            skin_types: components["schemas"]["FacetValue"][];
+        };
+        FacetValue: {
+            /** @description Visible products with this value under every other filter. */
+            count: number;
+            /** @description In the requested language, else Uzbek. */
+            name: string;
+            slug: string;
+        };
         FreeSlots: {
             /** Format: date */
             date: string;
@@ -7305,6 +7570,13 @@ export interface components {
             page_size: number;
             results: components["schemas"]["BlockedPeriod"][];
         };
+        PaginatedBrandList: {
+            count: number;
+            page: number;
+            page_count: number;
+            page_size: number;
+            results: components["schemas"]["Brand"][];
+        };
         PaginatedCategoryList: {
             count: number;
             page: number;
@@ -7318,6 +7590,13 @@ export interface components {
             page_count: number;
             page_size: number;
             results: components["schemas"]["ClinicSpecialist"][];
+        };
+        PaginatedConcernList: {
+            count: number;
+            page: number;
+            page_count: number;
+            page_size: number;
+            results: components["schemas"]["Concern"][];
         };
         PaginatedCustomerAppointmentList: {
             count: number;
@@ -7418,6 +7697,13 @@ export interface components {
             page_size: number;
             results: components["schemas"]["Segment"][];
         };
+        PaginatedSkinTypeList: {
+            count: number;
+            page: number;
+            page_count: number;
+            page_size: number;
+            results: components["schemas"]["SkinType"][];
+        };
         PaginatedStaffListItemList: {
             count: number;
             page: number;
@@ -7500,6 +7786,13 @@ export interface components {
             /** Format: date-time */
             starts_at?: string | null;
             title?: components["schemas"]["BannerTitlePatchRequest"];
+        };
+        /** @description ``POST`` and ``PATCH`` (``partial``; the slug is then read-only: it never changes). */
+        PatchedBrandPatchRequest: {
+            /** @default true */
+            is_active: boolean;
+            name?: components["schemas"]["AttributeNameRequest"];
+            slug?: string;
         };
         PatchedCategoryPatchFormRequest: {
             /** Format: binary */
@@ -7592,6 +7885,13 @@ export interface components {
             /** @description Optional on create (derived from the name). */
             slug?: string;
         };
+        /** @description ``POST`` and ``PATCH`` (``partial``; the slug is then read-only: it never changes). */
+        PatchedConcernPatchRequest: {
+            /** @default true */
+            is_active: boolean;
+            name?: components["schemas"]["AttributeNameRequest"];
+            slug?: string;
+        };
         PatchedCustomerCartQuantityRequest: {
             quantity?: number;
         };
@@ -7675,11 +7975,17 @@ export interface components {
          */
         PatchedProductPatchRequest: {
             billz_id?: string;
+            /** @description An existing brand id; null removes the brand. */
+            brand_id?: number | null;
             category?: string | null;
+            /** @description Ids of existing `concerns/`; replaces the product's set (`[]` clears it). */
+            concern_ids?: number[];
             price?: number;
             /** @default false */
             promo: boolean;
             seo?: components["schemas"]["SeoTextsRequest"];
+            /** @description Ids of existing `skin-types/`; replaces the product's set (`[]` clears it). */
+            skin_type_ids?: number[];
             /** @description Optional on create (derived from the Uzbek name). */
             slug?: string;
             /** @default hidden */
@@ -7707,6 +8013,13 @@ export interface components {
         PatchedSegmentWriteRequest: {
             name?: string;
             rules?: components["schemas"]["SegmentRulesRequest"];
+        };
+        /** @description ``POST`` and ``PATCH`` (``partial``; the slug is then read-only: it never changes). */
+        PatchedSkinTypePatchRequest: {
+            /** @default true */
+            is_active: boolean;
+            name?: components["schemas"]["AttributeNameRequest"];
+            slug?: string;
         };
         /**
          * @description ``PATCH staff/{id}/`` body: ``full_name``, ``is_manager`` and/or ``email`` (the login address: the
@@ -7804,7 +8117,11 @@ export interface components {
             billz_id: string;
             billz_name: string;
             billz_price: number | null;
+            /** @description The brand id (`brands/`); null = none. */
+            brand_id: number | null;
             readonly category: string | null;
+            /** @description Ids of `concerns/`, by position. */
+            readonly concern_ids: number[];
             /** Format: date-time */
             created_at: string;
             id: number;
@@ -7827,6 +8144,8 @@ export interface components {
             promo: boolean;
             readonly seo: components["schemas"]["SeoTexts"];
             readonly seo_status: components["schemas"]["SeoStatus"];
+            /** @description Ids of `skin-types/`, by position. */
+            readonly skin_type_ids: number[];
             /** @description The website URL segment (B-W1): unique, editable. */
             slug: string;
             status: components["schemas"]["ProductStatusEnum"];
@@ -7835,6 +8154,11 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
             volume: string;
+        };
+        ProductBrand: {
+            /** @description In the requested language, else Uzbek. */
+            name: string;
+            slug: string;
         };
         /**
          * @description * `publish` - publish
@@ -7863,6 +8187,8 @@ export interface components {
         };
         ProductCard: {
             available: number;
+            /** @description Null when the product has no active brand. */
+            brand: components["schemas"]["ProductBrand"] | null;
             category: components["schemas"]["ProductCategory"] | null;
             /**
              * @description Language of `name` (and, where set, the other texts): the requested language, or `uz` when the name fell back to Uzbek or to the Billz name.
@@ -7920,6 +8246,8 @@ export interface components {
         ProductChangeKindEnum: "created" | "price_changed" | "activated" | "hidden" | "promo_added" | "promo_removed" | "updated";
         ProductDetail: {
             available: number;
+            /** @description Null when the product has no active brand. */
+            brand: components["schemas"]["ProductBrand"] | null;
             category: components["schemas"]["ProductCategory"] | null;
             /**
              * @description Language of `name` (and, where set, the other texts): the requested language, or `uz` when the name fell back to Uzbek or to the Billz name.
@@ -8099,11 +8427,17 @@ export interface components {
          */
         ProductWriteRequest: {
             billz_id: string;
+            /** @description An existing brand id; null removes the brand. */
+            brand_id?: number | null;
             category?: string | null;
+            /** @description Ids of existing `concerns/`; replaces the product's set (`[]` clears it). */
+            concern_ids?: number[];
             price: number;
             /** @default false */
             promo: boolean;
             seo?: components["schemas"]["SeoTextsRequest"];
+            /** @description Ids of existing `skin-types/`; replaces the product's set (`[]` clears it). */
+            skin_type_ids?: number[];
             /** @description Optional on create (derived from the Uzbek name). */
             slug?: string;
             /** @default hidden */
@@ -8868,6 +9202,30 @@ export interface components {
          * @enum {string}
          */
         ShipmentViaEnum: "webhook" | "polling";
+        /** @description A brand / skin type / concern; instances come from ``selectors.attribute_queryset``. */
+        SkinType: {
+            /** Format: date-time */
+            created_at: string;
+            id: number;
+            is_active: boolean;
+            readonly name: components["schemas"]["I18nText60"];
+            position: number;
+            /** @description Every product that has it, whatever its status. */
+            product_count: number;
+            slug: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        SkinTypeResults: {
+            results: components["schemas"]["SkinType"][];
+        };
+        /** @description ``POST`` and ``PATCH`` (``partial``; the slug is then read-only: it never changes). */
+        SkinTypeWriteRequest: {
+            /** @default true */
+            is_active: boolean;
+            name: components["schemas"]["AttributeNameRequest"];
+            slug: string;
+        };
         Slot: {
             /** @description "HH:MM" Tashkent. */
             end: string;
@@ -9364,6 +9722,31 @@ export interface components {
          * @enum {string}
          */
         StockStatusEnum: "in_stock" | "out_of_stock";
+        Suggest: {
+            /** @description Up to 3. */
+            brands: components["schemas"]["SuggestName"][];
+            /** @description Up to 3. */
+            categories: components["schemas"]["SuggestName"][];
+            /** @description Up to 6. */
+            products: components["schemas"]["SuggestProduct"][];
+        };
+        SuggestName: {
+            name: string;
+            slug: string;
+        };
+        SuggestProduct: {
+            /** @description Units a customer can buy now (as on the product card). */
+            available: number;
+            id: number;
+            /**
+             * Format: uri
+             * @description 400 px WebP variant.
+             */
+            main_image_thumbnail_url: string | null;
+            name: string;
+            price: number;
+            slug: string;
+        };
         /** @description The courier-dispatch switch: ``suspended`` is in effect now (``until`` passed → ``false``). */
         Suspension: {
             note: string;
@@ -12460,6 +12843,477 @@ export interface operations {
             };
         };
     };
+    admin_brands_list: {
+        parameters: {
+            query?: {
+                is_active?: boolean;
+                page?: number;
+                page_size?: 20 | 50 | 100 | 200;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedBrandList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_brands_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Brand"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_brands_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Brand"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_brands_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_brands_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedBrandPatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Brand"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_brands_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttributeOrderRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandResults"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     admin_cashback_policy_versions_create: {
         parameters: {
             query?: never;
@@ -13344,6 +14198,477 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicLocation"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_concerns_list: {
+        parameters: {
+            query?: {
+                is_active?: boolean;
+                page?: number;
+                page_size?: 20 | 50 | 100 | 200;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedConcernList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_concerns_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConcernWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Concern"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_concerns_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Concern"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_concerns_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_concerns_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedConcernPatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Concern"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_concerns_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttributeOrderRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConcernResults"];
                 };
             };
             400: {
@@ -17989,6 +19314,8 @@ export interface operations {
     admin_products_list: {
         parameters: {
             query?: {
+                /** @description A brand slug, or `none` for products without a brand. */
+                brand?: string;
                 /** @description A category slug, or `none` for products without a category. */
                 category?: string;
                 /** @description Download the filtered list as a file instead of the JSON page. */
@@ -20702,6 +22029,477 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_skin_types_list: {
+        parameters: {
+            query?: {
+                is_active?: boolean;
+                page?: number;
+                page_size?: 20 | 50 | 100 | 200;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSkinTypeList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_skin_types_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkinTypeWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinType"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_skin_types_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinType"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_skin_types_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_skin_types_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSkinTypePatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinType"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_skin_types_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttributeOrderRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkinTypeResults"];
+                };
             };
             400: {
                 headers: {
@@ -26731,6 +28529,89 @@ export interface operations {
             };
         };
     };
+    customer_catalog_facets_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Brand slugs, comma-separated (at most 10). */
+                brand?: string;
+                category?: string;
+                /** @description Concern slugs, comma-separated (at most 10). */
+                concern?: string;
+                in_stock?: boolean;
+                /** @description Highest price, in so'm. */
+                price_max?: number;
+                /** @description Lowest price, in so'm. */
+                price_min?: number;
+                promo?: boolean;
+                search?: string;
+                /** @description Skin-type slugs, comma-separated (at most 10). */
+                skin_type?: string;
+            };
+            header?: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id"?: string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform"?: "android" | "ios" | "web";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Facets"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
     customer_catalog_feed_list: {
         parameters: {
             query?: {
@@ -26807,7 +28688,11 @@ export interface operations {
     customer_catalog_products_list: {
         parameters: {
             query?: {
+                /** @description Brand slugs, comma-separated (at most 10). */
+                brand?: string;
                 category?: string;
+                /** @description Concern slugs, comma-separated (at most 10). */
+                concern?: string;
                 in_stock?: boolean;
                 /**
                  * @description * `default` - default
@@ -26817,9 +28702,15 @@ export interface operations {
                  */
                 ordering?: "default" | "price" | "-price" | "name";
                 page?: number;
-                page_size?: 20 | 50;
+                page_size?: 20 | 40 | 50 | 60;
+                /** @description Highest price, in so'm. */
+                price_max?: number;
+                /** @description Lowest price, in so'm. */
+                price_min?: number;
                 promo?: boolean;
                 search?: string;
+                /** @description Skin-type slugs, comma-separated (at most 10). */
+                skin_type?: string;
             };
             header?: {
                 /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
@@ -26982,6 +28873,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_catalog_suggest_retrieve: {
+        parameters: {
+            query?: {
+                /** @description 2 to 64 characters (after the search folding); shorter terms answer three empty lists. */
+                q?: string;
+            };
+            header?: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id"?: string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform"?: "android" | "ios" | "web";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggest"];
                 };
             };
             400: {

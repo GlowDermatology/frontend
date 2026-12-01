@@ -185,7 +185,7 @@ describe("the hero slide mapper", () => {
       main_image_url: "https://media.test/p/12.webp",
       available: 3,
       stock_status: "in_stock",
-      brand: "Ducray",
+      brand: { slug: "ducray", name: "Ducray" },
     };
     const slide = mapHeroSlide(
       { ...API_SLIDE, product: { ...API_SLIDE.product, visible: true, card: card as never } },

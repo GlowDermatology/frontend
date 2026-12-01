@@ -108,6 +108,7 @@ export function ProductGrid({
   priorityCount = 0,
   headingLevel,
   label,
+  withSidebar = false,
 }: {
   products: ReadonlyArray<ShopProductCard>;
   locale: Locale;
@@ -116,11 +117,16 @@ export function ProductGrid({
   priorityCount?: number;
   headingLevel?: "h2" | "h3";
   label?: string;
+  /** Beside the catalog's filter sidebar: one column fewer until the page is at its widest. */
+  withSidebar?: boolean;
 }) {
   return (
     <ul
       aria-label={label}
-      className="m-0 grid list-none grid-cols-2 gap-x-[clamp(12px,2vw,24px)] gap-y-[clamp(28px,3vw,44px)] p-0 sm:grid-cols-3 nav:grid-cols-4"
+      className={cn(
+        "m-0 grid list-none grid-cols-2 gap-x-[clamp(12px,2vw,24px)] gap-y-[clamp(28px,3vw,44px)] p-0 sm:grid-cols-3",
+        withSidebar ? "nav:grid-cols-3 min-[90rem]:grid-cols-4" : "nav:grid-cols-4",
+      )}
     >
       {products.map((product, index) => (
         <li key={product.id}>

@@ -278,6 +278,7 @@ export interface ShopAppointment {
   price: number;
   note: string | null;
   canCancel: boolean;
+  canReschedule: boolean;
   cancelledBy: "customer" | "admin" | null;
 }
 
@@ -288,6 +289,27 @@ export interface ShopSlots {
   price: number;
   workingHours: { start: string; end: string } | null;
   slots: ReadonlyArray<{ start: string; end: string; startAt: string }>;
+}
+
+/** How one day of a specialist's calendar looks (customer API `specialists/{id}/calendar/`). */
+export type CalendarDayStatus = "available" | "full" | "off";
+
+export interface ShopCalendarDay {
+  date: string;
+  status: CalendarDayStatus;
+  freeCount: number;
+  /** Earliest free start of an available day, "HH:MM". */
+  firstSlot: string | null;
+}
+
+export interface ShopCalendar {
+  specialistId: number;
+  locationId: number;
+  serviceId: number;
+  durationMin: number;
+  days: ReadonlyArray<ShopCalendarDay>;
+  /** First free start of the whole booking horizon; `time` is "HH:MM" (Tashkent). */
+  nextFree: { date: string; startAt: string; time: string } | null;
 }
 
 /** Where an inbox item leads (contract §2.12); external links are https only. */

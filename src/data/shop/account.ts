@@ -27,6 +27,7 @@ import {
   apiRegions,
 } from "@/data/api/customer/commerce";
 import { isApiError } from "@/data/api/errors";
+import { findReschedulable } from "@/features/shop/booking/reschedule";
 import type { ShopPage } from "@/domain/shop";
 import type {
   ShopAddress,
@@ -111,6 +112,24 @@ export async function getAppointments(
   const hosts = serverEnv.mediaHosts();
   const data = (await apiAppointments(locale, scope, page)).data;
   return mapPage(data, (item) => mapAppointment(item, hosts));
+}
+
+/**
+ * The customer's upcoming appointment `id` when it may still be rescheduled
+ * (`can_reschedule`), else `null`. There is no single-appointment read, so
+ * this pages through the upcoming list (a few pages at most).
+ */
+export async function getRescheduleTarget(
+  locale: Locale,
+  id: number,
+): Promise<ShopAppointment | null> {
+  for (let page = 1; page <= 5; page += 1) {
+    const list = await getAppointments(locale, "upcoming", page);
+    const found = findReschedulable(list.items, id);
+    if (found) return found;
+    if (list.items.some((item) => item.id === id) || page >= list.pageCount) return null;
+  }
+  return null;
 }
 
 export async function getInbox(

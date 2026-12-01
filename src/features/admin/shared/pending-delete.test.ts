@@ -57,6 +57,15 @@ describe("beacon body", () => {
     expect(parseBeaconBody(buildBeaconBody("tok", items))).toEqual({ csrf: "tok", items });
   });
 
+  it("carries the attribute kinds by slug", () => {
+    const items = [
+      { kind: "brand" as const, id: "cerave" },
+      { kind: "skin-type" as const, id: "dry" },
+      { kind: "concern" as const, id: "acne" },
+    ];
+    expect(parseBeaconBody(buildBeaconBody("tok", items))).toEqual({ csrf: "tok", items });
+  });
+
   it("rejects anything else", () => {
     expect(parseBeaconBody("")).toBeNull();
     expect(parseBeaconBody("{")).toBeNull();

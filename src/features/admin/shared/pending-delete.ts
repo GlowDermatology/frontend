@@ -39,7 +39,9 @@ export function dismissOutcome(reason: ToastDismissReason): "undo" | "commit" {
   return reason === "action" ? "undo" : "commit";
 }
 
-export type PendingKind = "banner" | "category";
+/** What can be deleted through the undo window; the attribute kinds are keyed by slug. */
+export const PENDING_KINDS = ["banner", "category", "brand", "skin-type", "concern"] as const;
+export type PendingKind = (typeof PENDING_KINDS)[number];
 
 export interface PendingDeleteItem {
   kind: PendingKind;
@@ -71,9 +73,9 @@ export function parseBeaconBody(text: string): { csrf: string; items: PendingDel
   for (const item of items as unknown[]) {
     if (typeof item !== "object" || item === null) return null;
     const { kind, id } = item as { kind?: unknown; id?: unknown };
-    if (kind !== "banner" && kind !== "category") return null;
+    if (!(PENDING_KINDS as ReadonlyArray<unknown>).includes(kind)) return null;
     if (typeof id !== "string" || id.length === 0 || id.length > 64) return null;
-    parsed.push({ kind, id });
+    parsed.push({ kind: kind as PendingKind, id });
   }
   return { csrf, items: parsed };
 }

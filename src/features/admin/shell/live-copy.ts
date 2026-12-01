@@ -35,6 +35,7 @@ const uz = {
     keys: "↑↓ tanlash · Enter ochish · Ctrl+Enter yangi oynada · Esc yopish",
     groups: {
       smart: "Tezkor",
+      search: "Qidirish",
       orders: "Buyurtmalar",
       customers: "Mijozlar",
       products: "Mahsulotlar",
@@ -117,6 +118,7 @@ export const liveCopy = {
       keys: "↑↓ выбор · Enter открыть · Ctrl+Enter в новой вкладке · Esc закрыть",
       groups: {
         smart: "Быстрое",
+        search: "Поиск",
         orders: "Заказы",
         customers: "Клиенты",
         products: "Товары",
@@ -193,6 +195,7 @@ export const liveCopy = {
       keys: "↑↓ select · Enter open · Ctrl+Enter new tab · Esc close",
       groups: {
         smart: "Quick",
+        search: "Search",
         orders: "Orders",
         customers: "Customers",
         products: "Products",

@@ -109,6 +109,24 @@ export const SPECIALIST_NAV_ITEMS: ReadonlyArray<SpecialistNavItem> = [
   { section: "settings", href: "/admin/settings", icon: "sliders" },
 ];
 
+/** Whether a staff member may manage staff (the manager-only items): a manager or a superuser. */
+export function canManageStaff(me: { is_manager?: boolean; is_superuser?: boolean }): boolean {
+  return Boolean(me.is_manager || me.is_superuser);
+}
+
+/**
+ * The single source of truth of who sees which page: the sidebar and the command palette both
+ * read it. The admin workspace lists `NAV_ITEMS` minus the manager-only ones for a non-manager;
+ * the specialist workspace lists its own pages.
+ */
+export function accessibleNavItems(
+  workspace: Workspace,
+  isManager: boolean,
+): ReadonlyArray<NavItem | SpecialistNavItem> {
+  if (workspace === "specialist") return SPECIALIST_NAV_ITEMS;
+  return NAV_ITEMS.filter((item) => !item.managerOnly || isManager);
+}
+
 const SECTIONS: Record<Workspace, ReadonlySet<string>> = {
   admin: new Set<string>(NAV_ITEMS.map((item) => item.section)),
   specialist: new Set<string>(SPECIALIST_NAV_ITEMS.map((item) => item.section)),

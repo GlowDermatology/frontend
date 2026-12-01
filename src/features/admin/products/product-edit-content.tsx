@@ -8,8 +8,10 @@ import { requestNow } from "@/data/now";
 import { getCatalogStats, getProduct } from "@/data/products";
 import { getSceneSetup } from "@/data/scenes";
 import { catalogDataCopy } from "@/domain/copy/catalog";
+import { productDisplayName } from "@/domain/product";
 import { getAdminLocale, getFormat } from "@/lib/i18n/admin-locale";
 
+import { RecordVisit } from "../shell/palette/record-visit";
 import { ProductEditor } from "./product-editor";
 
 export async function ProductEditContent({ params }: { params: Promise<{ productId: string }> }) {
@@ -34,13 +36,21 @@ export async function ProductEditContent({ params }: { params: Promise<{ product
     : catalogDataCopy[locale].neverSynced;
 
   return (
-    <ProductEditor
-      product={product}
-      assistant={assistant}
-      scenes={scenes}
-      categories={categories}
-      attributes={attributes}
-      lastSyncLabel={lastSync}
-    />
+    <>
+      <RecordVisit
+        kind="product"
+        id={product.id}
+        title={productDisplayName(product)}
+        subtitle={product.billzId}
+      />
+      <ProductEditor
+        product={product}
+        assistant={assistant}
+        scenes={scenes}
+        categories={categories}
+        attributes={attributes}
+        lastSyncLabel={lastSync}
+      />
+    </>
   );
 }

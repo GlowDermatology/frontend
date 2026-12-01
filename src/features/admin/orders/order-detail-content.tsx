@@ -4,6 +4,7 @@ import { requireStaff } from "@/data/auth";
 import { requestNow } from "@/data/now";
 import { getOrder } from "@/data/orders";
 
+import { RecordVisit } from "../shell/palette/record-visit";
 import { OrderDetailView } from "./order-detail-view";
 
 export async function OrderDetailContent({ params }: { params: Promise<{ orderId: string }> }) {
@@ -16,5 +17,10 @@ export async function OrderDetailContent({ params }: { params: Promise<{ orderId
   ]);
   if (!order) notFound();
 
-  return <OrderDetailView initialOrder={order} now={now.toISOString()} />;
+  return (
+    <>
+      <RecordVisit kind="order" id={String(order.id)} subtitle={order.customer.name} />
+      <OrderDetailView initialOrder={order} now={now.toISOString()} />
+    </>
+  );
 }

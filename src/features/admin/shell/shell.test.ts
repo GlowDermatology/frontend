@@ -154,12 +154,15 @@ describe("static pieces", () => {
     expect(renderToStaticMarkup(createElement(LocaleFlag, { locale: "ru" }))).toContain("#0039a6");
   });
 
-  it("localizes the search field from the provider", async () => {
-    const { GlobalSearch } = await import("./global-search");
-    expect(within("ru", createElement(GlobalSearch))).toContain(
-      'placeholder="Заказ, клиент или товар"',
-    );
-    expect(within("en", createElement(GlobalSearch))).toContain("Search");
-    expect(renderToStaticMarkup(createElement(GlobalSearch))).toContain("Qidirish");
+  it("localizes the palette's search trigger from the provider and renders Ctrl K on the server", async () => {
+    const { CommandPalette } = await import("./palette/command-palette");
+    const palette = createElement(CommandPalette, { workspace: "admin", isManager: true });
+    const ru = within("ru", palette);
+    expect(ru).toContain("Поиск заказов, клиентов, товаров…");
+    expect(ru).toContain("Ctrl K");
+    expect(within("en", palette)).toContain("Search orders, customers, products…");
+    expect(
+      renderToStaticMarkup(createElement(CommandPalette, { workspace: "admin", isManager: false })),
+    ).toContain("Buyurtma, mijoz, mahsulot qidirish…");
   });
 });

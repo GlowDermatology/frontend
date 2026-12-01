@@ -16,7 +16,7 @@ import { LiveNavPill } from "./live-pills";
 import { NavLink } from "./nav-link";
 import { NotificationDot } from "./notification-dot";
 import { SidebarToggle } from "./sidebar-toggle";
-import { NAV_ITEMS, SPECIALIST_NAV_ITEMS, type NavItem } from "./nav-items";
+import { canManageStaff, NAV_ITEMS, SPECIALIST_NAV_ITEMS, type NavItem } from "./nav-items";
 
 /**
  * The brand row: the wordmark with the collapse button at its right end. The collapsed rail swaps
@@ -82,7 +82,7 @@ async function SpecialistPendingCount() {
  */
 async function ManagerOnly({ children }: { children: ReactNode }) {
   const me = await getMe();
-  if (!me || !(me.is_manager || me.is_superuser)) return null;
+  if (!me || !canManageStaff(me)) return null;
   return <>{children}</>;
 }
 

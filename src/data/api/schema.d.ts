@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: dfdde527fd10beb004b108919e0f5d251b1799f6
- * Generated: 2026-12-01T12:12:05.813Z (openapi-typescript)
+ * Commit: 8b2c355b4d0f902fe880f57d45b26eadb4d4b5f2
+ * Generated: 2026-12-01T12:49:00.082Z (openapi-typescript)
  */
 
 export interface paths {
@@ -645,10 +645,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The shared behaviour; a subclass names its ``kind`` and serializers. */
         get: operations["admin_brands_list"];
         put?: never;
-        /** @description The shared behaviour; a subclass names its ``kind`` and serializers. */
         post: operations["admin_brands_create"];
         delete?: never;
         options?: never;
@@ -663,7 +661,6 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The shared behaviour; a subclass names its ``kind`` and serializers. */
         get: operations["admin_brands_retrieve"];
         put?: never;
         post?: never;
@@ -856,10 +853,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The shared behaviour; a subclass names its ``kind`` and serializers. */
         get: operations["admin_concerns_list"];
         put?: never;
-        /** @description The shared behaviour; a subclass names its ``kind`` and serializers. */
         post: operations["admin_concerns_create"];
         delete?: never;
         options?: never;
@@ -874,7 +869,6 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The shared behaviour; a subclass names its ``kind`` and serializers. */
         get: operations["admin_concerns_retrieve"];
         put?: never;
         post?: never;
@@ -2231,10 +2225,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The shared behaviour; a subclass names its ``kind`` and serializers. */
         get: operations["admin_skin_types_list"];
         put?: never;
-        /** @description The shared behaviour; a subclass names its ``kind`` and serializers. */
         post: operations["admin_skin_types_create"];
         delete?: never;
         options?: never;
@@ -2249,7 +2241,6 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The shared behaviour; a subclass names its ``kind`` and serializers. */
         get: operations["admin_skin_types_retrieve"];
         put?: never;
         post?: never;

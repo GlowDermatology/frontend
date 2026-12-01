@@ -15,8 +15,10 @@ import type { Locale } from "@/lib/i18n/locales";
 import type { AccountSection } from "../account/account-shell";
 import { useShopSession } from "../account/session-context";
 import { commonCopy } from "../copy/common";
+import { wishlistCopy } from "../copy/wishlist";
 import { shopHref, shopPath } from "../routing/routes";
 import { readShopCsrf } from "../shared/action-client";
+import { useWishlist } from "../wishlist/wishlist-store";
 import { LanguageMenuSub } from "./language-switcher";
 import { SearchBox, type SearchCopy } from "./search-box";
 
@@ -50,6 +52,7 @@ export function AccountLink({ locale }: { locale: Locale }) {
   const items: ReadonlyArray<{ kind: AccountSection; label: string; icon: IconName }> = [
     { kind: "orders", label: copy.nav.orders, icon: "receipt" },
     { kind: "appointments", label: copy.nav.appointments, icon: "calendar" },
+    { kind: "wishlist", label: copy.nav.wishlist, icon: "heart" },
     { kind: "cashback", label: copy.nav.cashback, icon: "coins" },
     { kind: "account", label: copy.nav.account, icon: "sliders" },
   ];
@@ -196,6 +199,31 @@ export function CartLink({ locale, label }: { locale: Locale; label: string }) {
       className={iconLink}
     >
       <Icon name="bag" size={22} />
+      {count ? (
+        <span aria-hidden="true" className={badgeClass}>
+          {count > 99 ? "99+" : count}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+/** The header's saved-products link with its count (signed-in customers only). */
+export function WishlistLink({ locale }: { locale: Locale }) {
+  const { summary, signedInHint } = useShopSession();
+  const { ids, loaded } = useWishlist();
+  if (!signedInHint || summary?.signedIn === false) return null;
+  const copy = wishlistCopy[locale].header;
+  const count = loaded ? ids.length : 0;
+  return (
+    <Link
+      href={shopPath(locale, { kind: "wishlist" })}
+      prefetch={false}
+      aria-label={count ? copy.linkWith(count) : copy.link}
+      title={copy.link}
+      className={cn(iconLink, "max-sm:hidden")}
+    >
+      <Icon name="heart" size={22} />
       {count ? (
         <span aria-hidden="true" className={badgeClass}>
           {count > 99 ? "99+" : count}

@@ -242,6 +242,18 @@ export const uz = {
       hintZoomed: "Ko‘rish uchun suring · kichraytirish uchun bosing",
     },
     noImage: "Rasm hali qo‘shilmagan",
+    save: "Saqlash",
+    saved: "Saqlangan",
+    share: "Ulashish",
+    linkCopied: "Havola nusxalandi",
+    shareFailed: "Ulashib bo‘lmadi. Havolani brauzer manzil satridan nusxalang.",
+    quantity: "Miqdori",
+    decreaseQuantity: "Miqdorni kamaytirish",
+    increaseQuantity: "Miqdorni oshirish",
+    stickyLabel: "Savatga tez qo‘shish",
+    recentTitle: "Yaqinda ko‘rganlaringiz",
+    recentClear: "Tozalash",
+    recentClearLabel: "Yaqinda ko‘rilganlar ro‘yxatini tozalash",
   },
   specialists: {
     title: "Mutaxassislar",
@@ -277,6 +289,9 @@ export const uz = {
     version: (version: string) => `Versiya ${version}`,
     empty: "Matn hali e’lon qilinmagan.",
     docsLabel: "Boshqa hujjatlar",
+    analyticsTitle: "Sayt statistikasi",
+    analyticsBody:
+      "Sayt qanday ishlatilishini tushunish uchun faqat o‘zimizning anonim statistikamizni yuritamiz: ko‘rilgan sahifalar, qidiruvlar va savatga qo‘shishlar kabi harakatlar tasodifiy sessiya raqami bilan saqlanadi. Uchinchi tomon xizmatlari ishlatilmaydi va ma’lumotlar hech kimga berilmaydi. Statistika 180 kun saqlanadi, so‘ng o‘chiriladi. Brauzeringizda «Do Not Track» yoki «Global Privacy Control» yoqilgan bo‘lsa, hech narsa yuborilmaydi.",
   },
   placeholder: {
     cartTitle: "Savat",

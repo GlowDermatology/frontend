@@ -10,6 +10,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { removeCartItem, setCartQuantity } from "@/data/shop/commerce.actions";
 import type { PaymentProvider, ShopCart, ShopCartLine } from "@/domain/shop-account";
+import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/cn";
 import type { Locale } from "@/lib/i18n/locales";
 
@@ -18,6 +19,7 @@ import { FormAlert } from "../account/controls";
 import { useShopSession } from "../account/session-context";
 import { failureText, useShopAction } from "../account/use-shop-action";
 import { EmptyState } from "../components/empty-state";
+import { QuantityStepper } from "../components/quantity-stepper";
 import { ordersCopy } from "../copy/orders";
 import { shopPath } from "../routing/routes";
 import { CheckoutRecovery } from "./checkout-recovery";
@@ -51,37 +53,19 @@ function Stepper({
   onChange: (quantity: number) => void;
 }) {
   const copy = ordersCopy[locale].cart;
-  const max = Math.max(line.maxQuantity, line.quantity);
-  const button =
-    "flex size-10 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-gold-soft disabled:cursor-not-allowed disabled:text-line-strong disabled:hover:bg-transparent";
   return (
-    <div
-      role="group"
-      aria-label={`${copy.quantity}: ${line.name}`}
-      className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface-raised p-0.5"
-    >
-      <button
-        type="button"
-        className={button}
-        aria-label={copy.decrease(line.name)}
-        disabled={busy || line.quantity <= 1}
-        onClick={() => onChange(line.quantity - 1)}
-      >
-        <Icon name="minus" size={18} />
-      </button>
-      <output aria-live="polite" className="min-w-8 text-center text-label tabular-nums">
-        {line.quantity}
-      </output>
-      <button
-        type="button"
-        className={button}
-        aria-label={copy.increase(line.name)}
-        disabled={busy || line.quantity >= max || line.maxReached || line.status !== "ok"}
-        onClick={() => onChange(line.quantity + 1)}
-      >
-        <Icon name="plus" size={18} />
-      </button>
-    </div>
+    <QuantityStepper
+      value={line.quantity}
+      max={line.maxQuantity}
+      busy={busy}
+      lockIncrease={line.maxReached || line.status !== "ok"}
+      onChange={onChange}
+      labels={{
+        group: `${copy.quantity}: ${line.name}`,
+        decrease: copy.decrease(line.name),
+        increase: copy.increase(line.name),
+      }}
+    />
   );
 }
 
@@ -147,7 +131,15 @@ export function CartView({ locale, initial, canCheckout, supportPhone, providers
       setCartQuantity({ locale, productId: line.productId, quantity, csrf }),
     );
     setBusyLine(null);
-    if (result.ok) apply(result.data);
+    if (result.ok) {
+      apply(result.data);
+      if (quantity < line.quantity) {
+        track("remove_from_cart", {
+          product_id: line.productId,
+          quantity: line.quantity - quantity,
+        });
+      }
+    }
   };
 
   const remove = async (line: ShopCartLine) => {
@@ -156,6 +148,7 @@ export function CartView({ locale, initial, canCheckout, supportPhone, providers
     setBusyLine(null);
     if (result.ok) {
       apply(result.data);
+      track("remove_from_cart", { product_id: line.productId, quantity: line.quantity });
       setNotice(copy.removed(line.name));
     }
   };

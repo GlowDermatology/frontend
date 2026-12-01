@@ -61,3 +61,21 @@ export const recentProductsStore = createLocalStore<RecentProduct[]>(RECENT_PROD
 export function useRecentlyViewed(): RecentProduct[] {
   return useLocalStore(recentProductsStore);
 }
+
+/** The list after viewing `entry`: it goes first, an earlier row of the same product is dropped, at most `RECENT_PRODUCTS_MAX` stay. */
+export function withRecentProduct(
+  rows: ReadonlyArray<RecentProduct>,
+  entry: RecentProduct,
+): RecentProduct[] {
+  return [entry, ...rows.filter((row) => row.id !== entry.id)].slice(0, RECENT_PRODUCTS_MAX);
+}
+
+/** Records a product page view (newest first, deduplicated by product). */
+export function recordRecentProduct(entry: Omit<RecentProduct, "at">, now = Date.now()): void {
+  recentProductsStore.set((rows) => withRecentProduct(rows, { ...entry, at: now }));
+}
+
+/** Empties the list (the "Clear" button). */
+export function clearRecentProducts(): void {
+  recentProductsStore.clear();
+}

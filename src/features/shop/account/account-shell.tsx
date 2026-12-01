@@ -19,13 +19,14 @@ import { buildShopMetadata } from "../seo/metadata";
  */
 
 export type AccountSection =
-  "orders" | "appointments" | "cashback" | "qr" | "inbox" | "account" | "sessions";
+  "orders" | "appointments" | "cashback" | "qr" | "wishlist" | "inbox" | "account" | "sessions";
 
 const SECTIONS: ReadonlyArray<{ section: AccountSection; icon: IconName }> = [
   { section: "orders", icon: "receipt" },
   { section: "appointments", icon: "calendar" },
   { section: "cashback", icon: "coins" },
   { section: "qr", icon: "qr" },
+  { section: "wishlist", icon: "heart" },
   { section: "inbox", icon: "bell" },
   { section: "account", icon: "user" },
   { section: "sessions", icon: "shield-check" },

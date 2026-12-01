@@ -4,7 +4,7 @@
  *
  * Source: openapi/schema.yaml of the backend repository
  * Commit: 1f3f217c19f2cc0ec998e3d973bd441d645a5723
- * Generated: 2026-12-01T22:34:03.116Z (openapi-typescript)
+ * Generated: 2026-12-01T22:37:30.135Z (openapi-typescript)
  */
 
 export interface paths {

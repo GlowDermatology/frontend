@@ -151,7 +151,8 @@ export function mapProductCard(
     renditions: renditions(api.main_image_renditions, mediaHosts),
     available,
     inStock: api.stock_status === "in_stock" && available > 0,
-    brand: optionalText(api.brand),
+    brand: optionalText(api.brand?.name),
+    brandSlug: optionalText(api.brand?.slug),
     sku: optionalText(api.sku),
     contentLanguage: contentLanguageOf(api.content_language),
     oldPrice:

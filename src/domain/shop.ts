@@ -61,6 +61,8 @@ export interface ShopProductCard {
   available: number;
   inStock: boolean;
   brand: string | null;
+  /** The brand slug (the catalog `?brand=` value), when the API sends one. */
+  brandSlug?: string | null;
   /** The store's stock-keeping code, when the API sends one. */
   sku: string | null;
   /** Language the texts are in (`uz` when a ru/en page fell back); `null` from an older API. */

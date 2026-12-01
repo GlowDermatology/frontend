@@ -44,6 +44,7 @@ import { homeCopy, type HomeCopy } from "../copy/home";
 import { HomeLocations, type VisitLocation } from "../components/home-locations";
 import { CategoryCard } from "../components/category-card";
 import { Container, Eyebrow, textLink } from "../components/layout-primitives";
+import { RecentRail } from "../product/recent-rail";
 import { SpecialistPortrait } from "../components/specialist-card";
 import { getShopDictionary, type ShopDictionary } from "../content";
 import { localizeVolume } from "../content/volume";
@@ -1209,6 +1210,14 @@ export function ShopHome({ locale }: { locale: Locale }) {
       <Suspense fallback={<SectionSkeleton />}>
         <Rails locale={locale} />
       </Suspense>
+      <RecentRail
+        locale={locale}
+        title={dict.product.recentTitle}
+        clear={dict.product.recentClear}
+        clearLabel={dict.product.recentClearLabel}
+        className="pb-[clamp(40px,5vw,72px)]"
+        contained
+      />
       <Suspense fallback={<CampaignsSkeleton />}>
         <Campaigns locale={locale} />
       </Suspense>

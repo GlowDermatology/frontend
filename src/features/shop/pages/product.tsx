@@ -18,13 +18,16 @@ type LocaleInput = Locale | Promise<Locale>;
 import { cn } from "@/lib/cn";
 
 import { localizeVolume } from "../content/volume";
-import { AddToCart, type AddToCartState } from "../components/add-to-cart";
+import type { AddToCartState } from "../components/add-to-cart";
 import { Container, Eyebrow, sectionSpacing, textLink } from "../components/layout-primitives";
 import { ProductGrid } from "../components/product-card";
 import { ProductGallery } from "../components/product-gallery";
 import { ShopBreadcrumbs } from "../components/shop-breadcrumbs";
 import { ProductGridSkeleton, ProductSkeleton } from "../components/skeletons";
 import { getShopDictionary, type ShopDictionary } from "../content";
+import { ProductBuy } from "../product/product-buy";
+import { ProductView } from "../product/product-view";
+import { RecentRail } from "../product/recent-rail";
 import { shopPath } from "../routing/routes";
 import { productDescription, productTitle, type UzTexts } from "../seo/describe";
 import { JsonLd } from "../seo/json-ld-script";
@@ -255,6 +258,13 @@ async function ProductBody({
           ),
         ]}
       />
+      <ProductView
+        id={product.id}
+        slug={product.segment}
+        name={product.name}
+        price={product.price}
+        image={product.renditions.square?.thumb ?? product.imageThumb ?? product.image}
+      />
       <ShopBreadcrumbs items={crumbs} label={dict.product.breadcrumbLabel} />
       <article
         aria-labelledby="product-title"
@@ -303,15 +313,32 @@ async function ProductBody({
             ) : null}
           </div>
           <StockLine product={product} dict={dict} />
-          <AddToCart
+          <ProductBuy
             locale={locale}
             productId={product.id}
+            name={product.name}
             productPath={path}
+            url={url}
+            shareText={
+              product.shortDescription || [product.brand, product.name].filter(Boolean).join(" ")
+            }
             state={state}
+            maxQuantity={product.maxQuantity}
+            priceLabel={formatPrice(product.price, locale)}
+            thumb={product.renditions.square?.thumb ?? product.imageThumb ?? product.image}
             labels={{
               add: dict.product.addToCart,
               soldOut: state === "sales_off" ? dict.product.addToCart : dict.product.soldOut,
               salesOff: dict.product.salesOff,
+              save: dict.product.save,
+              saved: dict.product.saved,
+              share: dict.product.share,
+              linkCopied: dict.product.linkCopied,
+              shareFailed: dict.product.shareFailed,
+              quantity: dict.product.quantity,
+              decreaseQuantity: dict.product.decreaseQuantity,
+              increaseQuantity: dict.product.increaseQuantity,
+              stickyLabel: dict.product.stickyLabel,
             }}
           />
           {state === "sold_out" ? (
@@ -366,6 +393,14 @@ async function ProductBody({
       <Suspense fallback={<ProductGridSkeleton count={4} />}>
         <Related locale={locale} product={product} dict={dict} />
       </Suspense>
+      <RecentRail
+        locale={locale}
+        excludeId={product.id}
+        title={dict.product.recentTitle}
+        clear={dict.product.recentClear}
+        clearLabel={dict.product.recentClearLabel}
+        className="pb-[clamp(56px,7vw,112px)]"
+      />
     </Container>
   );
 }

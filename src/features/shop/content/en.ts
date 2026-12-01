@@ -232,6 +232,18 @@ export const en: ShopDictionary = {
       hintZoomed: "Move to look around · click to zoom out",
     },
     noImage: "No image yet",
+    save: "Save",
+    saved: "Saved",
+    share: "Share",
+    linkCopied: "Link copied",
+    shareFailed: "Could not share. Copy the link from the browser’s address bar.",
+    quantity: "Quantity",
+    decreaseQuantity: "Decrease quantity",
+    increaseQuantity: "Increase quantity",
+    stickyLabel: "Quick add to cart",
+    recentTitle: "Recently viewed",
+    recentClear: "Clear",
+    recentClearLabel: "Clear the recently viewed list",
   },
   specialists: {
     title: "Specialists",
@@ -267,6 +279,9 @@ export const en: ShopDictionary = {
     version: (version) => `Version ${version}`,
     empty: "This text has not been published yet.",
     docsLabel: "Other documents",
+    analyticsTitle: "Site statistics",
+    analyticsBody:
+      "To understand how the site is used we keep our own anonymous statistics: pages viewed, searches and add-to-cart actions are stored under a random session number. No third-party services are used and the data is shared with no one. Statistics are kept for 180 days and then deleted. If your browser sends “Do Not Track” or “Global Privacy Control”, nothing is sent.",
   },
   placeholder: {
     cartTitle: "Cart",

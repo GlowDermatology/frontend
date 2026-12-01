@@ -10,6 +10,7 @@ import { homeCopy } from "./home";
 import { inboxCopy } from "./inbox";
 import { loyaltyCopy } from "./loyalty";
 import { ordersCopy } from "./orders";
+import { wishlistCopy } from "./wishlist";
 
 /** The private-area copy modules: same keys in uz/ru/en, no empty strings, the uz ‘ mark. */
 
@@ -22,6 +23,7 @@ const MODULES = {
   inboxCopy,
   loyaltyCopy,
   ordersCopy,
+  wishlistCopy,
 };
 
 function leaves(value: unknown, prefix = ""): string[] {

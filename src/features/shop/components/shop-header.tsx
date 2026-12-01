@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n/locales";
 
 import type { ShopDictionary } from "../content";
 import { shopPath } from "../routing/routes";
-import { AccountLink, CartLink, HeaderSearch, ShopMenu } from "./header-islands";
+import { AccountLink, CartLink, HeaderSearch, ShopMenu, WishlistLink } from "./header-islands";
 import { LanguageLinks } from "./language-switcher";
 import { gutter, textLink } from "./layout-primitives";
 
@@ -70,6 +70,7 @@ export function ShopHeader({ locale, dict }: { locale: Locale; dict: ShopDiction
             closeLabel={dict.header.searchClose}
           />
           <AccountLink locale={locale} />
+          <WishlistLink locale={locale} />
           <CartLink locale={locale} label={dict.header.cart} />
           <ShopMenu
             links={links}

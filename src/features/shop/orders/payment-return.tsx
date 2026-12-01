@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { orderStatus, simulatePayment } from "@/data/shop/commerce.actions";
 import type { ShopOrderSummary } from "@/domain/shop-account";
+import { trackOnce } from "@/lib/analytics/track";
 import { cn } from "@/lib/cn";
 import type { Locale } from "@/lib/i18n/locales";
 
@@ -36,6 +37,10 @@ export function PaymentReturn({
   const startedAt = useRef<number | null>(null);
   const [phase, setPhase] = useState<PaymentPhase>(() => paymentPhase(initial, 0));
   const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    if (phase === "paid") trackOnce(`purchase:${orderId}`, "purchase", { order_id: orderId });
+  }, [phase, orderId]);
 
   useEffect(() => {
     if (!keepPolling(phase)) return;

@@ -12,6 +12,7 @@ import { bookAppointment, freeSlots } from "@/data/shop/commerce.actions";
 import type { ShopLocation } from "@/domain/shop";
 import type { ShopAppointment, ShopSlots } from "@/domain/shop-account";
 import { useIdempotencyKey } from "@/lib/actions/idempotency";
+import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/cn";
 import {
   addDays,
@@ -101,6 +102,7 @@ export function BookingFlow({
   const bookRunner = useShopAction(locale);
   const key = useIdempotencyKey();
   const signedIn = useSignedInHint();
+  const [startedTracking, setStartedTracking] = useState(false);
 
   const specialist = specialists.find((item) => item.id === selection.specialist) ?? null;
   const service = specialist?.services.find((item) => item.id === selection.service) ?? null;
@@ -116,6 +118,11 @@ export function BookingFlow({
 
   const update = (patch: Partial<Selection>) => {
     const next = { ...selection, ...patch };
+    // The first thing the visitor picks (not a reset) starts the funnel, once per visit to the page.
+    if (!startedTracking && Object.values(patch).some((value) => value !== null)) {
+      setStartedTracking(true);
+      track("booking_start");
+    }
     if (
       next.specialist !== selection.specialist ||
       next.service !== selection.service ||
@@ -187,6 +194,7 @@ export function BookingFlow({
       ),
     );
     if (result.ok) {
+      track("booking_confirmed", { service_id: service.id, specialist_id: specialist.id });
       setBooked(result.data);
       return;
     }

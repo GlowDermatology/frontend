@@ -114,6 +114,16 @@ async function LegalBody({ locale, kind }: { locale: Locale; kind: LegalKind }) 
           ) : (
             <EmptyState title={title} body={dict.legal.empty} />
           )}
+          {kind === "privacy" ? (
+            <section aria-labelledby="analytics-note" className="mt-10 border-t border-line pt-8">
+              <h2 id="analytics-note" className="m-0 font-serif text-headline-sm font-semibold">
+                {dict.legal.analyticsTitle}
+              </h2>
+              <p className="mt-4 mb-0 text-[17px] leading-[30px] text-pretty text-ink">
+                {dict.legal.analyticsBody}
+              </p>
+            </section>
+          ) : null}
         </article>
         <nav aria-label={dict.legal.docsLabel} className="nav:pt-[clamp(32px,5vw,72px)]">
           <ul className="m-0 flex list-none flex-col gap-3 border-t border-line p-0 pt-5 nav:sticky nav:top-6">

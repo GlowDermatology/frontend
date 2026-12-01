@@ -268,7 +268,7 @@ export function StaffView(props: StaffViewProps) {
         >
           <StaffToolbar query={query} />
           {rows.length > 0 ? (
-            <ScrollRegion label={t.table}>
+            <ScrollRegion stickyHeader label={t.table}>
               <table className="data-table min-w-[960px] transition-opacity duration-150 group-data-[pending]:opacity-60">
                 <caption className="sr-only">{t.title}</caption>
                 <thead>

@@ -23,7 +23,7 @@ export function CustomersTable({ customers, t, fmt, locale }: CustomersTableProp
   const c = t.table;
   const status = customerDataCopy[locale].status;
   return (
-    <ScrollRegion label={c.label}>
+    <ScrollRegion stickyHeader label={c.label}>
       <table className="data-table min-w-[960px] transition-opacity duration-150 group-data-[pending]:opacity-60">
         <caption className="sr-only">{c.caption}</caption>
         <thead className="uppercase">

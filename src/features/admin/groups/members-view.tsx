@@ -144,7 +144,7 @@ export function MembersView({
         className="overflow-hidden rounded-lg bg-surface-raised shadow-sm"
       >
         {rows.length > 0 ? (
-          <ScrollRegion ref={tableRef} label={m.tableLabel}>
+          <ScrollRegion stickyHeader ref={tableRef} label={m.tableLabel}>
             <table className="data-table min-w-[900px]">
               <thead>
                 <tr>

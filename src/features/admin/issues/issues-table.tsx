@@ -74,6 +74,7 @@ export function IssuesTable({ issues }: { issues: DeliveryIssue[] }) {
   return (
     <>
       <ScrollRegion
+        stickyHeader
         label={t.table.label}
         className="transition-opacity duration-150 group-data-[pending]:opacity-60"
       >

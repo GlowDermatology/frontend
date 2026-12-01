@@ -86,6 +86,7 @@ export async function ProductsTable({ products, categories, sort, sortHref }: Pr
   const ascending = sort !== "name_desc";
   return (
     <ScrollRegion
+      stickyHeader
       label={t.label}
       className="transition-opacity duration-150 group-data-[pending]:opacity-60"
     >

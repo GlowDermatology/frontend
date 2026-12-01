@@ -70,7 +70,7 @@ export function AuditTable({
   const columns = ipVisible ? 8 : 7;
 
   return (
-    <ScrollRegion label={t.label}>
+    <ScrollRegion stickyHeader label={t.label}>
       <table
         className={cn(
           "data-table transition-opacity duration-150 group-data-[pending]:opacity-60 motion-reduce:transition-none",

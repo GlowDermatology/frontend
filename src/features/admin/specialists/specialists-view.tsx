@@ -90,7 +90,7 @@ export function SpecialistsView({ page, query, clinics }: SpecialistsViewProps) 
         >
           <DirectoryToolbar query={query} />
           {rows.length > 0 ? (
-            <ScrollRegion label={t.tableLabel}>
+            <ScrollRegion stickyHeader label={t.tableLabel}>
               <table className="data-table min-w-[960px] transition-opacity duration-150 group-data-[pending]:opacity-60">
                 <caption className="sr-only">{t.caption}</caption>
                 <thead className="uppercase">

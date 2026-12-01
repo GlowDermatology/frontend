@@ -133,7 +133,7 @@ export function HistoryTable({
           />
         </div>
         <HistoryToolbar query={query} customerParam={customerParam} />
-        <ScrollRegion ref={regionRef} label={h.region}>
+        <ScrollRegion stickyHeader ref={regionRef} label={h.region}>
           <table className="data-table min-w-[960px]">
             <thead>
               <tr>

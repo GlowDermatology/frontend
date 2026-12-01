@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: 561f87100b99c88647a5eec1a3ce419b5b20673f
- * Generated: 2026-11-29T10:18:51.600Z (openapi-typescript)
+ * Commit: 2984f1da35b098fefb9b65578e163928d357c799
+ * Generated: 2026-12-01T11:36:45.853Z (openapi-typescript)
  */
 
 export interface paths {
@@ -1498,6 +1498,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/bulk-status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description `transition` for up to 50 orders. Every order goes through the single `transition/` rules in its own transaction: a refusal (`not_found`, `invalid_transition`, `order_busy`, ...) fails that order only and is reported in its result (`code` and `message` are the single endpoint's); the others are applied. Duplicated ids are processed once; results follow the request order. */
+        post: operations["admin_orders_bulk_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/status-counts/": {
         parameters: {
             query?: never;
@@ -1740,6 +1757,23 @@ export interface paths {
         put?: never;
         /** @description Build a scene around a saved image's product (`studio` / `ai_scene` with `template_id`) or propose its 4:5 and square crops (`fit`). 202 with a new job, 200 with the image's queued/running job. The product itself is never redrawn: the photo's own pixels are pasted back. Refusals (as the job's `error.code`): `scene_product_cut_off`, `scene_hand_covers_product`, `scene_occlusion_needs_ai`, `scene_occlusion_not_fillable`, `scene_custom_refused`, `scene_no_product`, `scene_mask_unusable`, `scene_product_drift`, `scene_result_rejected`. `ai_scene` takes `template_id` or `custom_prompt`. */
         post: operations["admin_scene_jobs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/bulk/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description One action for up to 50 products: `publish` / `hide` (status), `set_category` (needs `category`), `set_promo` / `clear_promo`. Every product goes through the single `PATCH products/{id}/` rules in its own transaction: a refusal (`not_found`, `validation_error` for an active product without a category or an image, ...) fails that product only and is reported in its result; the others are applied. Duplicated ids are processed once; results follow the request order. */
+        post: operations["admin_products_bulk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4362,7 +4396,7 @@ export interface components {
         AssistantJobOutcomeEnum: "pending" | "applied" | "partial" | "discarded";
         AssistantJobResult: {
             suggestions: components["schemas"]["AssistantSuggestion"][];
-            /** @description Job-level notes by `code`: `rejected` {key, reason} (reason `too_long`, `unsupported_number`, `unsupported_spf`, `empty`, `pos_label`, `unknown_icon`), `skipped` {key, reason} (the model could not write the key truthfully; short English reason), `unchanged` {key} (it equals the current value), `dropped` {count}, `extracted` {brand, volume} (photos). */
+            /** @description Job-level notes by `code`: `rejected` {key, reason} (reason `too_long`, `unsupported_number`, `unsupported_spf`, `empty`, `pos_label`, `unknown_icon`, `wrong_language`: not in the key's language, `duplicate`: the same text as another field), `skipped` {key, reason} (the model could not write the key truthfully; short English reason), `unchanged` {key} (it equals the current value), `dropped` {count}, `extracted` {brand, volume} (photos). */
             warnings: {
                 [key: string]: unknown;
             }[];
@@ -4640,6 +4674,26 @@ export interface components {
             name: string;
             role: components["schemas"]["SpecialistRoleEnum"];
             services: components["schemas"]["BookingService"][];
+        };
+        /** @description One row of a bulk answer: ``ok`` or the refusal the single-row endpoint would have answered. */
+        BulkItemResult: {
+            /** @description The error code of the refusal; absent when `ok`. */
+            code?: string;
+            id: number;
+            /** @description The refusal's message in the request language; absent when `ok`. */
+            message?: string;
+            ok: boolean;
+        };
+        BulkResult: {
+            failed: number;
+            results: components["schemas"]["BulkItemResult"][];
+            succeeded: number;
+        };
+        /** @description ``POST orders/bulk-status/``: the single transition's ``status`` for up to 50 orders. */
+        BulkStatusRequest: {
+            /** @description 1–50 ids; duplicates are processed once. */
+            ids: number[];
+            status: components["schemas"]["OrderStatusEnum"];
         };
         /** @description ``NotificationRecord.tests[]``: one test push of a revision to one test device. */
         CampaignTest: {
@@ -7782,6 +7836,31 @@ export interface components {
             updated_at: string;
             volume: string;
         };
+        /**
+         * @description * `publish` - publish
+         *     * `hide` - hide
+         *     * `set_category` - set_category
+         *     * `set_promo` - set_promo
+         *     * `clear_promo` - clear_promo
+         * @enum {string}
+         */
+        ProductBulkActionEnum: "publish" | "hide" | "set_category" | "set_promo" | "clear_promo";
+        /**
+         * @description ``POST products/bulk/``: one action for up to 50 products.
+         *
+         *     ``set_category`` needs ``category`` (a slug, as in the product update); ``set_promo`` takes an optional
+         *     ``promo`` (default ``true``; ``false`` clears the promo like ``clear_promo``). A non-null ``category`` /
+         *     ``promo`` sent with another action is refused (``read_only``).
+         */
+        ProductBulkRequest: {
+            action: components["schemas"]["ProductBulkActionEnum"];
+            /** @description A category slug; required for `set_category`. */
+            category?: string | null;
+            /** @description 1–50 ids; duplicates are processed once. */
+            ids: number[];
+            /** @description `set_promo` only: the new promo flag (default `true`). */
+            promo?: boolean | null;
+        };
         ProductCard: {
             available: number;
             category: components["schemas"]["ProductCategory"] | null;
@@ -7941,6 +8020,10 @@ export interface components {
             active: number;
             billz: components["schemas"]["BillzStatus"];
             hidden: number;
+            /** @description Products with 0 < stock <= `low_stock_threshold`. */
+            low_stock: number;
+            /** @description The `LOW_STOCK_THRESHOLD` setting (>= 1). */
+            low_stock_threshold: number;
             new_from_billz: number;
             out_of_stock: number;
             total: number;
@@ -10608,7 +10691,7 @@ export interface operations {
                  */
                 ordering?: "-at" | "at";
                 page?: number;
-                page_size?: 20 | 50;
+                page_size?: 20 | 50 | 100;
                 /** @description The start of a request id (8–64 characters `A-Z a-z 0-9 -`): entries whose stored request id begins with it. */
                 request_id?: string;
             };
@@ -13338,7 +13421,7 @@ export interface operations {
                  */
                 ordering?: "-registered_at" | "registered_at" | "name" | "-name" | "lifetime_total" | "-lifetime_total" | "balance" | "-balance";
                 page?: number;
-                page_size?: 20 | 50;
+                page_size?: 20 | 50 | 100;
                 search?: string;
                 segment?: number;
                 /**
@@ -16694,7 +16777,7 @@ export interface operations {
                  */
                 ordering?: "-created_at" | "created_at";
                 page?: number;
-                page_size?: 6 | 10 | 25 | 50;
+                page_size?: 6 | 10 | 25 | 50 | 100;
                 /**
                  * @description * `pending` - pending
                  *     * `paid` - paid
@@ -17407,6 +17490,88 @@ export interface operations {
             };
         };
     };
+    admin_orders_bulk_status: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated UUID; replays return the stored response with `Idempotent-Replayed: true`. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkStatusRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResult"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     admin_orders_status_counts: {
         parameters: {
             query?: {
@@ -17549,7 +17714,7 @@ export interface operations {
                  */
                 ordering?: "-created_at" | "created_at";
                 page?: number;
-                page_size?: 20 | 50;
+                page_size?: 20 | 50 | 100;
                 /**
                  * @description * `today` - today
                  *     * `week` - week
@@ -17835,9 +18000,10 @@ export interface operations {
                  *     * `-name` - -name
                  */
                 ordering?: "default" | "name" | "-name";
+                /** @description Alias of `stock=out` when `true`; ignored when `stock` is given. */
                 out_of_stock?: boolean;
                 page?: number;
-                page_size?: 8;
+                page_size?: 8 | 20 | 50 | 100;
                 promo?: boolean;
                 search?: string;
                 /**
@@ -17845,6 +18011,13 @@ export interface operations {
                  *     * `hidden` - hidden
                  */
                 status?: "active" | "hidden";
+                /**
+                 * @description `out`: no stock left; `low`: 0 < stock <= `low_stock_threshold` of `products/stats/`. Wins over `out_of_stock` when both are given.
+                 *
+                 *     * `low` - low
+                 *     * `out` - out
+                 */
+                stock?: "low" | "out";
             };
             header?: never;
             path?: never;
@@ -18693,6 +18866,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SceneJob"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_products_bulk: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated UUID; replays return the stored response with `Idempotent-Replayed: true`. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductBulkRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResult"];
                 };
             };
             400: {

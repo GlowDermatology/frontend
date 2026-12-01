@@ -208,6 +208,8 @@ export function mapCatalogStats(api: ApiProductStats, now: Date): CatalogStats {
     hidden: api.hidden,
     newFromBillz: api.new_from_billz,
     outOfStock: api.out_of_stock,
+    lowStock: api.low_stock,
+    lowStockThreshold: api.low_stock_threshold,
     billzConnected: api.billz.connected,
     lastSyncAt: api.billz.last_sync_at,
     lastSyncLabel: lastSyncLabel(api.billz.last_sync_at, now),
@@ -225,7 +227,7 @@ export function productFilterParams(
     category: query.category,
     status: query.status,
     promo: query.promo === "yes" ? true : query.promo === "no" ? false : undefined,
-    out_of_stock: query.outOfStock ? true : undefined,
+    stock: query.stock,
     is_new: query.onlyNew ? true : undefined,
     ordering: query.sort === "default" ? undefined : ORDERING[query.sort],
   };

@@ -22,6 +22,7 @@ import { ProductsToolbar } from "./products-toolbar";
 import {
   hasActiveProductFilters,
   parseProductQuery,
+  PRODUCTS_PAGE_SIZES,
   productListHref,
   withKnownCategory,
 } from "./query";
@@ -105,6 +106,7 @@ export async function ProductsContent({ searchParams }: { searchParams: Promise<
               categories={categories}
               sort={query.sort}
               sortHref={productListHref({ ...query, sort: NEXT_SORT[query.sort], page: 1 })}
+              lowStockThreshold={stats.lowStockThreshold}
             />
           ) : (
             <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
@@ -115,7 +117,7 @@ export async function ProductsContent({ searchParams }: { searchParams: Promise<
               <p className="m-0 text-body-sm text-ink-muted">{t.emptyLead}</p>
               {hasActiveProductFilters(query) && (
                 <Link
-                  href={productListHref({ sort: query.sort })}
+                  href={productListHref({ sort: query.sort, pageSize: query.pageSize })}
                   className={buttonStyles({ variant: "secondary", size: "sm", className: "mt-2" })}
                 >
                   <Icon name="close" size={16} />
@@ -131,7 +133,11 @@ export async function ProductsContent({ searchParams }: { searchParams: Promise<
             <Pagination
               page={page.page}
               pageCount={page.pageCount}
-              hrefFor={(p): Route => productListHref({ ...query, page: p })}
+              pageSize={query.pageSize}
+              sizes={PRODUCTS_PAGE_SIZES}
+              hrefFor={(p, size): Route =>
+                productListHref({ ...query, page: p, ...(size ? { pageSize: size } : {}) })
+              }
             />
             <span className="flex items-center gap-2 text-caption font-normal text-ink-muted">
               <Icon name="lock" size={14} />

@@ -33,7 +33,9 @@ const uz = {
     noCategory: "Tanlanmagan",
     inPromo: "Aksiyada",
     notInPromo: "Aksiyasiz",
-    outOfStock: "Faqat tugaganlar",
+    stock: "Qoldiq",
+    stockLow: "Kam qolgan",
+    stockOut: "Tugagan",
     clear: "Filtrlarni tozalash",
   },
   table: {
@@ -238,7 +240,9 @@ export const productsCopy = {
       noCategory: "Без категории",
       inPromo: "В акции",
       notInPromo: "Без акции",
-      outOfStock: "Только закончившиеся",
+      stock: "Остаток",
+      stockLow: "Заканчиваются",
+      stockOut: "Закончились",
       clear: "Сбросить фильтры",
     },
     table: {
@@ -442,7 +446,9 @@ export const productsCopy = {
       noCategory: "No category",
       inPromo: "On promotion",
       notInPromo: "Not on promotion",
-      outOfStock: "Out of stock only",
+      stock: "Stock",
+      stockLow: "Low stock",
+      stockOut: "Out of stock",
       clear: "Clear filters",
     },
     table: {

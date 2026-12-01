@@ -214,9 +214,9 @@ describe("mock products: stats, export and import job", () => {
   });
 
   it("exports every matching row regardless of paging", async () => {
-    const all = await exportProducts({ outOfStock: false, onlyNew: false, sort: "default" });
+    const all = await exportProducts({ onlyNew: false, sort: "default" });
     expect(all).toHaveLength(248);
-    const out = await exportProducts({ outOfStock: true, onlyNew: false, sort: "default" });
+    const out = await exportProducts({ stock: "out", onlyNew: false, sort: "default" });
     expect(out).toHaveLength(7);
   });
 

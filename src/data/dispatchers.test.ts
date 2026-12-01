@@ -91,7 +91,6 @@ const PAYMENT_QUERY = {
 };
 
 const PRODUCT_QUERY = {
-  outOfStock: false,
   onlyNew: false,
   sort: "default" as const,
   page: 1,
@@ -188,7 +187,7 @@ describe("dispatchers in api mode", () => {
     const page = await d.products.listProducts({
       ...PRODUCT_QUERY,
       q: "serum",
-      outOfStock: true,
+      stock: "out",
       sort: "name_asc",
       page: 2,
     });
@@ -196,7 +195,7 @@ describe("dispatchers in api mode", () => {
       "/api/v1/admin/products/",
       expect.objectContaining({
         search: "serum",
-        out_of_stock: true,
+        stock: "out",
         ordering: "name",
         page: 2,
         page_size: 8,

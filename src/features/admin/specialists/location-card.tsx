@@ -9,6 +9,7 @@ import { FormErrorSummary } from "@/components/ui/form-errors";
 import { Icon } from "@/components/ui/icon";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Switch } from "@/components/ui/switch";
+import { useUnsavedGuard } from "@/components/ui/leave-guard";
 import { useToast } from "@/components/ui/toast";
 import { locationFormValues } from "@/data/api/mappers/clinic";
 import { saveClinic } from "@/data/clinic.actions";
@@ -104,6 +105,7 @@ export function ClinicDialog({
     JSON.stringify(data) !== JSON.stringify(baseline) ||
     Number.isNaN(data.latitude) ||
     Number.isNaN(data.longitude);
+  useUnsavedGuard(dirty && !busy);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

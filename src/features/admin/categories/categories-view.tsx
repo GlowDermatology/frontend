@@ -21,6 +21,7 @@ import { PageHeader } from "../shared/page-header";
 import { ReorderButtons } from "../shared/reorder-buttons";
 import { ListFilterBar, useListFilter } from "../shared/list-filter";
 import { useRowDrag } from "../shared/row-drag";
+import { usePendingDelete } from "../shared/use-pending-delete";
 import { upsertRow, useOrderedList } from "../shared/use-ordered-list";
 import { CategoryDialog } from "./category-dialog";
 import { categoriesCopy } from "./copy";
@@ -61,20 +62,32 @@ export function CategoriesView({ categories, exportHref }: CategoriesViewProps) 
         return !row.imageUrl && preview?.startsWith("blob:") ? { ...row, imageUrl: preview } : row;
       }),
   });
-  const { rowProps } = useRowDrag(move);
+  const { visible, schedule } = usePendingDelete(items, {
+    kind: "category",
+    keyOf: slugOf,
+    idOf: slugOf,
+    nameOf: (category) => category.name.uz,
+    remove: (category) => runAction((csrf) => deleteCategory(category.slug, csrf)),
+    onRemoved: (category) => apply((rows) => rows.filter((item) => item.slug !== category.slug)),
+    toast: copy.toast,
+  });
+  // A pending delete hides its row, so the visible index is not the list index.
+  const moveVisible = (from: number, to: number): boolean => {
+    const a = items.findIndex((item) => item.slug === visible[from]?.slug);
+    const b = items.findIndex((item) => item.slug === visible[to]?.slug);
+    return a < 0 || b < 0 ? false : move(a, b);
+  };
+  const { rowProps } = useRowDrag(moveVisible);
   const filter = useListFilter<Category>(
     (category) => [category.name.uz, category.name.ru, category.name.en, category.slug],
     (category) => category.isActive,
   );
-  const shown = items.filter(filter.matches).length;
+  const shown = visible.filter(filter.matches).length;
   const [dialog, setDialog] = useState<DialogState>(null);
   // Mounts a fresh dialog (and form) for every opening.
   const [instance, setInstance] = useState(0);
   const idempotency = useIdempotencyKey();
   const [deleting, setDeleting] = useState<Category | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleteBusy, setDeleteBusy] = useState(false);
-  const deleteInFlight = useRef(false);
   const addButton = useRef<HTMLButtonElement>(null);
   const deletedSlug = useRef<string | null>(null);
 
@@ -94,31 +107,18 @@ export function CategoriesView({ categories, exportHref }: CategoriesViewProps) 
     });
   };
 
-  const confirmDelete = async () => {
-    // Synchronous guard: a double click must not send a second DELETE.
-    if (!deleting || deleteInFlight.current) return;
-    deleteInFlight.current = true;
-    setDeleteBusy(true);
-    setDeleteError(null);
-    const result = await runAction((csrf) => deleteCategory(deleting.slug, csrf));
-    deleteInFlight.current = false;
-    setDeleteBusy(false);
-    if (!result.ok) {
-      setDeleteError(result.error);
-      toast({ tone: "danger", title: copy.toast.failed, description: result.error });
-      return;
-    }
+  // The row goes at once; the server delete waits for the undo toast to end (`usePendingDelete`).
+  const confirmDelete = () => {
+    if (!deleting) return;
+    schedule(deleting);
     deletedSlug.current = deleting.slug;
-    const slug = deleting.slug;
-    apply((rows) => rows.filter((item) => item.slug !== slug));
     setDeleting(null);
-    toast({ tone: "success", title: copy.toast.deleted, description: deleting.name.uz });
   };
 
   return (
     <>
       <PageHeader
-        eyebrow={t.eyebrow(fmt.number(items.length))}
+        eyebrow={t.eyebrow(fmt.number(visible.length))}
         title={t.title}
         actions={
           <>
@@ -144,8 +144,8 @@ export function CategoriesView({ categories, exportHref }: CategoriesViewProps) 
         aria-label={t.region}
         className="overflow-hidden rounded-lg bg-surface-raised shadow-sm"
       >
-        {items.length > 0 && <ListFilterBar label={t.filter} filter={filter} />}
-        {items.length > 0 ? (
+        {visible.length > 0 && <ListFilterBar label={t.filter} filter={filter} />}
+        {visible.length > 0 ? (
           <ScrollRegion label={t.table}>
             <table className="data-table min-w-[820px]">
               <thead>
@@ -166,7 +166,7 @@ export function CategoriesView({ categories, exportHref }: CategoriesViewProps) 
                 </tr>
               </thead>
               <tbody>
-                {items.map((category, index) =>
+                {visible.map((category, index) =>
                   !filter.matches(category) ? null : (
                     <tr key={category.slug} {...(filter.filtered ? {} : rowProps(index))}>
                       <td>
@@ -180,8 +180,8 @@ export function CategoriesView({ categories, exportHref }: CategoriesViewProps) 
                             <ReorderButtons
                               subject={category.name.uz}
                               index={index}
-                              count={items.length}
-                              onMove={move}
+                              count={visible.length}
+                              onMove={moveVisible}
                             />
                           )}
                         </span>
@@ -248,7 +248,6 @@ export function CategoriesView({ categories, exportHref }: CategoriesViewProps) 
                               t.removeBlocked(fmt.number(category.productCount))
                             }
                             onClick={() => {
-                              setDeleteError(null);
                               setDeleting(category);
                             }}
                             className="hover:text-danger"
@@ -301,7 +300,6 @@ export function CategoriesView({ categories, exportHref }: CategoriesViewProps) 
       <AlertDialog
         open={deleting !== null}
         onOpenChange={(open) => {
-          if (deleteBusy) return;
           if (!open) setDeleting(null);
         }}
         onCloseAutoFocus={(event) => {
@@ -323,23 +321,12 @@ export function CategoriesView({ categories, exportHref }: CategoriesViewProps) 
           )
         }
       >
-        {deleteError && (
-          <p
-            role="alert"
-            className="m-0 flex items-start gap-1.5 text-body-sm font-semibold text-ink"
-          >
-            <Icon name="alert-circle" size={16} className="mt-px shrink-0 text-danger" />
-            {deleteError}
-          </p>
-        )}
         <div className="mt-1.5 flex flex-wrap justify-end gap-2">
           <AlertDialogCancel asChild>
-            <Button variant="outline" disabledReason={deleteBusy && copy.remove.cancelBusy}>
-              {copy.remove.cancel}
-            </Button>
+            <Button variant="outline">{copy.remove.cancel}</Button>
           </AlertDialogCancel>
-          <Button variant="destructive" onClick={confirmDelete} busy={deleteBusy}>
-            {deleteBusy ? copy.remove.busy : copy.remove.confirm}
+          <Button variant="destructive" onClick={confirmDelete}>
+            {copy.remove.confirm}
           </Button>
         </div>
       </AlertDialog>

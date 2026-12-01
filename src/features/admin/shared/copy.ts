@@ -12,6 +12,30 @@ const uz = {
   /** The synthetic `network_error` of a Server Action call that never reached the server. */
   network: "API bilan bog‘lanib bo‘lmadi. Qayta urinib ko‘ring.",
 
+  /** Selecting rows of a list and acting on them at once (orders, products). */
+  bulk: {
+    barLabel: "Tanlangan qatorlar ustidagi amallar",
+    selected: (n: number) => `${n} ta tanlandi`,
+    clear: "Tanlovni bekor qilish",
+    selectAll: "Sahifadagi hamma qatorlarni tanlash",
+    selectRow: (name: string) => `${name} qatorini tanlash`,
+    limit: (max: number) => `Bir vaqtda ko‘pi bilan ${max} ta qatorni tanlash mumkin.`,
+    cancel: "Bekor qilish",
+    result: {
+      allOk: (n: number) => `${n} ta qator yangilandi`,
+      partial: (ok: number, failed: number) => `${ok} ta yangilandi, ${failed} tasi bajarilmadi`,
+      allFailed: (n: number) => `Hech narsa o‘zgarmadi: ${n} ta qator rad etildi`,
+      details: "Tafsilotlar",
+      detailsTitle: "Bajarilmagan qatorlar",
+      detailsLead: "Quyidagi qatorlar o‘zgarmadi; qolganlari yangilandi.",
+      id: "ID",
+      reason: "Sabab",
+      noReason: "Sabab ko‘rsatilmagan.",
+      close: "Yopish",
+      failedTitle: "Amal bajarilmadi",
+    },
+  },
+
   pagination: {
     nav: "Sahifalar",
     previous: "Oldingi sahifa",
@@ -97,6 +121,29 @@ export const sharedCopy = {
     loading: "Загрузка…",
     network: "Не удалось связаться с API. Попробуйте ещё раз.",
 
+    bulk: {
+      barLabel: "Действия над выбранными строками",
+      selected: (n: number) => `Выбрано: ${n}`,
+      clear: "Снять выбор",
+      selectAll: "Выбрать все строки на странице",
+      selectRow: (name: string) => `Выбрать строку: ${name}`,
+      limit: (max: number) => `За один раз можно выбрать не больше ${max} строк.`,
+      cancel: "Отмена",
+      result: {
+        allOk: (n: number) => `Обновлено строк: ${n}`,
+        partial: (ok: number, failed: number) => `Обновлено: ${ok}, не выполнено: ${failed}`,
+        allFailed: (n: number) => `Ничего не изменилось: отклонено строк — ${n}`,
+        details: "Подробности",
+        detailsTitle: "Строки, которые не изменились",
+        detailsLead: "Эти строки не изменились; остальные обновлены.",
+        id: "ID",
+        reason: "Причина",
+        noReason: "Причина не указана.",
+        close: "Закрыть",
+        failedTitle: "Действие не выполнено",
+      },
+    },
+
     pagination: {
       nav: "Страницы",
       previous: "Предыдущая страница",
@@ -179,6 +226,29 @@ export const sharedCopy = {
   en: {
     loading: "Loading…",
     network: "Could not reach the API. Please try again.",
+
+    bulk: {
+      barLabel: "Actions on the selected rows",
+      selected: (n: number) => `${n} selected`,
+      clear: "Clear selection",
+      selectAll: "Select all rows on this page",
+      selectRow: (name: string) => `Select row: ${name}`,
+      limit: (max: number) => `You can select at most ${max} rows at a time.`,
+      cancel: "Cancel",
+      result: {
+        allOk: (n: number) => `${n} ${pluralEn(n, ["row", "rows"])} updated`,
+        partial: (ok: number, failed: number) => `${ok} updated, ${failed} failed`,
+        allFailed: (n: number) => `Nothing changed: ${n} ${pluralEn(n, ["row", "rows"])} refused`,
+        details: "Details",
+        detailsTitle: "Rows that did not change",
+        detailsLead: "These rows were not changed; the others were updated.",
+        id: "ID",
+        reason: "Reason",
+        noReason: "No reason given.",
+        close: "Close",
+        failedTitle: "Action failed",
+      },
+    },
 
     pagination: {
       nav: "Pages",

@@ -50,7 +50,7 @@ export interface PaymentListQuery {
   pageSize: number;
 }
 
-export const PAYMENT_PAGE_SIZES = [20, 50] as const;
+export const PAYMENT_PAGE_SIZES = [20, 50, 100] as const;
 
 /** Refund states that keep a new refund of the same order from starting. */
 export const OPEN_REFUND_STATES: ReadonlyArray<RefundState> = [

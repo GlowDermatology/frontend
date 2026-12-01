@@ -18,7 +18,6 @@ import {
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import { AlertDialog, AlertDialogCancel } from "@/components/ui/dialog";
 import { AffixInput, Field, TextArea, TextInput, textareaClass } from "@/components/ui/field";
 import { FormSelect } from "@/components/ui/form-controls";
 import { FormErrorSummary } from "@/components/ui/form-errors";
@@ -26,6 +25,8 @@ import { Icon } from "@/components/ui/icon";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { SelectOption } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useUnsavedGuard } from "@/components/ui/leave-guard";
+import { waitForGuardRelease } from "@/components/ui/leave-guard-model";
 import { useToast } from "@/components/ui/toast";
 import {
   deleteProductImage,
@@ -223,7 +224,6 @@ export function ProductEditor({
   const [lang, setLang] = useState<ContentLanguage>("uz");
   const [seoLang, setSeoLang] = useState<ContentLanguage>("uz");
   const [altLang, setAltLang] = useState<ContentLanguage>("uz");
-  const [leaveOpen, setLeaveOpen] = useState(false);
   /** A refusal that belongs to the whole form (Billz unreachable): shown under the header. */
   const [formError, setFormError] = useState<string | null>(null);
   const { confirm, dialog: recommendedDialog } = useRecommendedConfirm();
@@ -388,8 +388,9 @@ export function ProductEditor({
     "texts.uz.description": copy.recommended.description,
   } as const;
 
-  const submit = async (values: ProductFormValues) => {
-    if (inFlight.current) return;
+  /** Resolves `true` when the product was saved. */
+  const submit = async (values: ProductFormValues): Promise<boolean> => {
+    if (inFlight.current) return false;
     inFlight.current = true;
     try {
       // Recommended but not required (photos, the Uzbek description): asked only when it is
@@ -404,21 +405,21 @@ export function ProductEditor({
         if (choice === "fix") {
           await afterDialogsClose();
           revealField(missing[0]!);
-          return;
+          return false;
         }
         // The question's dialog hands focus back as it closes: let it, so a field error
         // revealed after the save keeps the focus.
         await afterDialogsClose();
       }
       setSaving(true);
-      await save(values);
+      return await save(values);
     } finally {
       inFlight.current = false;
       setSaving(false);
     }
   };
 
-  const save = async (values: ProductFormValues) => {
+  const save = async (values: ProductFormValues): Promise<boolean> => {
     setFormError(null);
     const { result, createdId } = await persistProduct({
       saved,
@@ -446,7 +447,7 @@ export function ProductEditor({
       } else {
         toast({ tone: "danger", title: t.notSaved, description: result.error });
       }
-      return;
+      return false;
     }
     clearPendingImages(pending);
     errorsUi.clear();
@@ -454,12 +455,32 @@ export function ProductEditor({
     setSaved(result.data);
     toast({ tone: "success", title: t.saved, description: t.savedLead });
     const newId = createdId ?? (saved === null ? result.data.id : null);
-    if (newId && redirectOnCreate) router.replace(`/admin/products/${newId}` as Route);
+    if (newId && redirectOnCreate) {
+      // The guard is already off (a save in flight is not guarded): let it drop its history
+      // entry before replacing the URL.
+      await waitForGuardRelease();
+      router.replace(`/admin/products/${newId}` as Route);
+    }
+    return true;
   };
 
   // Built inside the event handler (not during render) so the ref reads in
   // `submit` are event-time accesses.
   const onSubmit = (event: FormEvent<HTMLFormElement>) => handleSubmit(submit, onInvalid)(event);
+
+  // Unsaved edits: the shared guard (in-app links, Back, closing the tab); off while a save is in
+  // flight. "Save and leave" runs the ordinary submit (recommended-fields question included).
+  const saveAndLeave = () =>
+    new Promise<boolean>((resolve) => {
+      handleSubmit(
+        async (values) => resolve(await submit(values)),
+        (fieldErrors) => {
+          onInvalid(fieldErrors);
+          resolve(false);
+        },
+      )().catch(() => resolve(false));
+    });
+  useUnsavedGuard(isDirty && !saving, { onSave: saveAndLeave });
 
   const complete = Object.fromEntries(
     CONTENT_LANGUAGES.map((l) => [l, isTextComplete(texts[l])]),
@@ -542,15 +563,7 @@ export function ProductEditor({
           </h1>
           <div className="flex flex-wrap gap-2">
             <AssistantMenu ai={ai} draft={liveDraft} />
-            <Link
-              href="/admin/products"
-              onClick={(event) => {
-                if (!isDirty) return;
-                event.preventDefault();
-                setLeaveOpen(true);
-              }}
-              className={buttonStyles({ variant: "ghost" })}
-            >
+            <Link href="/admin/products" className={buttonStyles({ variant: "ghost" })}>
               {t.cancel}
             </Link>
             <Button type="submit" className="px-5" busy={saving}>
@@ -1043,22 +1056,6 @@ export function ProductEditor({
         </div>
         {recommendedDialog}
       </form>
-
-      <AlertDialog
-        open={leaveOpen}
-        onOpenChange={setLeaveOpen}
-        title={t.leaveTitle}
-        description={<p className="m-0 text-[14px] leading-5 text-ink">{t.leaveLead}</p>}
-      >
-        <div className="mt-1.5 flex flex-wrap justify-end gap-2">
-          <AlertDialogCancel className={buttonStyles({ variant: "outline" })}>
-            {t.stay}
-          </AlertDialogCancel>
-          <Button variant="destructive" onClick={() => router.push("/admin/products")}>
-            {t.leave}
-          </Button>
-        </div>
-      </AlertDialog>
     </>
   );
 }

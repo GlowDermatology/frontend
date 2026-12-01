@@ -1,6 +1,11 @@
 import "server-only";
 
-import type { AuditEntry, AuditFacets, AuditFilters } from "@/domain/audit";
+import {
+  AUDIT_PAGE_SIZE,
+  type AuditEntry,
+  type AuditFacets,
+  type AuditFilters,
+} from "@/domain/audit";
 
 import { apiAuditFacets, apiListAuditLog } from "./api/admin";
 import { auditFilterParams, mapAuditEntry, mapAuditFacets } from "./api/mappers/audit";
@@ -16,19 +21,17 @@ import type { Page } from "./types";
  * offer and whether the IP column exists. Mock mode is the superuser's view.
  */
 
-export const AUDIT_PAGE_SIZE = 20;
-
 export async function listAuditLog(filters: AuditFilters): Promise<Page<AuditEntry>> {
   if ((await dataSource()) === "api") {
     const token = await requireApiToken();
     const { data } = await apiListAuditLog(token, {
       ...auditFilterParams(filters),
       page: filters.page,
-      page_size: AUDIT_PAGE_SIZE,
+      page_size: filters.pageSize ?? AUDIT_PAGE_SIZE,
     });
     return mapPage(data, mapAuditEntry);
   }
-  return mock.listAuditLog(filters, AUDIT_PAGE_SIZE);
+  return mock.listAuditLog(filters, filters.pageSize ?? AUDIT_PAGE_SIZE);
 }
 
 /** `GET /api/v1/admin/audit-log/facets/`; mock mode: the superuser tier (everything, IPs shown). */

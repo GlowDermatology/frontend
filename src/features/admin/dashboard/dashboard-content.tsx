@@ -1,8 +1,10 @@
 import { Icon } from "@/components/ui/icon";
 import { requireStaff } from "@/data/auth";
+import { isApiError } from "@/data/api/errors";
 import { getDashboard } from "@/data/dashboard";
 import { requestNow } from "@/data/now";
 import { getRecentOrders } from "@/data/orders";
+import { getCatalogStats } from "@/data/products";
 import { orderLabelsCopy } from "@/domain/copy/orders";
 import {
   validateCustomRange,
@@ -30,6 +32,11 @@ export async function DashboardContent({ searchParams }: { searchParams: Promise
   const t = dashboardCopy[locale];
   const fmt = createFormatter(locale);
   const today = toLocalIsoDate(now);
+  // The low-stock card is an extra: an API failure there never blanks the dashboard.
+  const catalog = await getCatalogStats().catch((error: unknown) => {
+    if (isApiError(error)) return null;
+    throw error;
+  });
 
   // A custom range is checked with the backend's rules first; the API stays
   // the authority (its 400 comes back as `errors`). An invalid range shows
@@ -114,7 +121,7 @@ export async function DashboardContent({ searchParams }: { searchParams: Promise
           alert={data.stats.outOfStock > 0}
           label={t.stats.outOfStock}
           value={fmt.number(data.stats.outOfStock)}
-          href="/admin/products?out=1"
+          href="/admin/products?stock=out"
           note={
             <span className="flex items-center gap-1 font-bold text-ink">
               {t.stats.seeList}
@@ -134,6 +141,15 @@ export async function DashboardContent({ searchParams }: { searchParams: Promise
             </span>
           }
         />
+        {catalog && (
+          <StatCard
+            icon="alert-triangle"
+            label={t.stats.lowStock}
+            value={fmt.number(catalog.lowStock)}
+            href="/admin/products?stock=low"
+            note={t.stats.lowStockNote(catalog.lowStockThreshold)}
+          />
+        )}
       </div>
 
       {data.fulfilment && <FulfilmentBoard counters={data.fulfilment} t={t.fulfilment} fmt={fmt} />}

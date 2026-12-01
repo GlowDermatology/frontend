@@ -45,7 +45,7 @@ import {
 
 const product = productFixture as ApiProduct;
 const page = pageFixture as ApiPaginatedProducts;
-const stats = statsFixture as ApiProductStats;
+const stats = { low_stock: 5, low_stock_threshold: 3, ...statsFixture } as ApiProductStats;
 const NOW = new Date("2026-10-24T12:05:30+05:00");
 
 describe("mapProduct", () => {
@@ -212,6 +212,8 @@ describe("catalog stats", () => {
       hidden: 14,
       newFromBillz: 4,
       outOfStock: 7,
+      lowStock: 5,
+      lowStockThreshold: 3,
       billzConnected: true,
       lastSyncAt: "2026-10-24T12:03:00+05:00",
       lastSyncLabel: "2 daqiqa oldin",
@@ -236,7 +238,6 @@ describe("catalog stats", () => {
 
 describe("product query → API params", () => {
   const base = {
-    outOfStock: false,
     onlyNew: false,
     sort: "default" as const,
     page: 1,
@@ -249,7 +250,6 @@ describe("product query → API params", () => {
       category: undefined,
       status: undefined,
       promo: undefined,
-      out_of_stock: undefined,
       is_new: undefined,
       ordering: undefined,
       page: undefined,
@@ -265,7 +265,7 @@ describe("product query → API params", () => {
         category: "none",
         status: "hidden",
         promo: "yes",
-        outOfStock: true,
+        stock: "out",
         onlyNew: true,
         sort: "name_desc",
         page: 3,
@@ -275,7 +275,7 @@ describe("product query → API params", () => {
       category: "none",
       status: "hidden",
       promo: true,
-      out_of_stock: true,
+      stock: "out",
       is_new: true,
       ordering: "-name",
       page: 3,

@@ -172,7 +172,7 @@ export const CUSTOMER_SORTS: ReadonlyArray<CustomerSort> = [
 export const CUSTOMER_SORT_LABEL: Record<CustomerSort, string> = customerDataCopy.uz.sort;
 
 /** Page sizes of the customers list (contract §1.5: 20, 50). */
-export const CUSTOMER_PAGE_SIZES = [20, 50] as const;
+export const CUSTOMER_PAGE_SIZES = [20, 50, 100] as const;
 export type CustomerPageSize = (typeof CUSTOMER_PAGE_SIZES)[number];
 
 /** Filters, ordering and page of the customers list as the URL carries them. */

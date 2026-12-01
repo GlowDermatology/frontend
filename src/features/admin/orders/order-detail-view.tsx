@@ -29,6 +29,8 @@ import { useIdempotencyKey } from "../shared/idempotency";
 import { ORDER_STATUS_META } from "../shared/status";
 import { CancelOrderDialog } from "./cancel-order-dialog";
 import { ConfirmReturnDialog } from "./confirm-return-dialog";
+import { printCopy } from "./print/copy";
+import { printHref, type PrintDoc } from "./print/document";
 import { ordersCopy, type OrdersCopy } from "./copy";
 import { OpenIssuesSection, OrderDeliveryCard } from "./delivery-card";
 import { dispatchOffer, dispatchTimeoutToast, dispatchToast, withOpenIssue } from "./delivery-view";
@@ -101,6 +103,7 @@ export function OrderDetailView({ initialOrder, now: initialNow }: OrderDetailVi
   const copy = useCopy(ordersCopy);
   const t = copy.detail;
   const tt = copy.toast;
+  const p = useCopy(printCopy);
   const labels = useCopy(orderLabelsCopy);
   const fmt = useFormat();
   const [order, setOrder] = useState(initialOrder);
@@ -255,6 +258,14 @@ export function OrderDetailView({ initialOrder, now: initialNow }: OrderDetailVi
     });
   };
 
+  // The documents open in a new tab (they have no shell, and the order page stays as it is).
+  const openPrint = (doc: PrintDoc) =>
+    window.open(printHref(order.id, doc), "_blank", "noopener,noreferrer");
+  const printItems: ActionMenuItem[] = [
+    { key: "invoice", label: p.menu.invoice, onSelect: () => openPrint("invoice") },
+    { key: "packing", label: p.menu.packing, onSelect: () => openPrint("packing") },
+  ];
+
   const statusItems: ActionMenuItem[] = order.availableActions.transitions.map((status) => ({
     key: status,
     label: labels.status[status],
@@ -312,6 +323,21 @@ export function OrderDetailView({ initialOrder, now: initialNow }: OrderDetailVi
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <ActionMenu
+            label={p.menu.label}
+            items={printItems}
+            triggerClassName={cn(
+              buttonStyles({ variant: "secondary", className: headerButton }),
+              "data-[state=open]:bg-surface",
+            )}
+            trigger={
+              <>
+                <Icon name="receipt" size={18} />
+                {p.menu.trigger}
+                <Icon name="chevron-down" size={16} />
+              </>
+            }
+          />
           {/* While a change runs the menu is busy: focusable, says so, does not open. */}
           <ActionMenu
             label={t.statusMenu}

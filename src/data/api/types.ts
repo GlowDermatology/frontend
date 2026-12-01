@@ -318,3 +318,8 @@ export type ApiSceneTemplateSave = Schemas["SceneTemplateSaveRequest"];
 export type ApiBannerImageCreate = Schemas["BannerImageCreateRequest"];
 export type ApiBannerImageUse = Schemas["BannerImageUseRequest"];
 export type ApiBannerImageUseResult = Schemas["BannerImageUseResponse"];
+
+export type ApiBulkResult = Schemas["BulkResult"];
+export type ApiBulkItemResult = Schemas["BulkItemResult"];
+export type ApiBulkStatusRequest = Schemas["BulkStatusRequest"];
+export type ApiProductBulkRequest = Schemas["ProductBulkRequest"];

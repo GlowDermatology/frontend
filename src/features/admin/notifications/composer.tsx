@@ -15,6 +15,7 @@ import { FormErrorSummary } from "@/components/ui/form-errors";
 import { FormDateTimePicker, FormPhoneInput, FormSelect } from "@/components/ui/form-controls";
 import { Icon } from "@/components/ui/icon";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useUnsavedGuard } from "@/components/ui/leave-guard";
 import { useToast } from "@/components/ui/toast";
 import { saveNotificationDraft, updateNotificationDraft } from "@/data/notifications.actions";
 import { notificationDataCopy } from "@/domain/copy/notifications";
@@ -205,8 +206,10 @@ export function Composer({
     handleSubmit,
     reset,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<Values>({ resolver, defaultValues: defaults, shouldFocusError: false });
+  // Unsaved edits (the fields or a picked picture): the shared guard, off while the draft is saved.
+  useUnsavedGuard((isDirty || image !== null) && !isSubmitting);
   const labels = {
     kind: c.kind,
     title: c.title,

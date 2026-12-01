@@ -1,4 +1,9 @@
-import { productDisplayName as displayName, stockLevel, type Product } from "@/domain/product";
+import {
+  LOW_STOCK_THRESHOLD,
+  productDisplayName as displayName,
+  stockLevel,
+  type Product,
+} from "@/domain/product";
 
 import { lastSyncLabel } from "../api/mappers/products";
 import { DEMO_NOW, referenceNow } from "../config";
@@ -22,7 +27,7 @@ function matches(product: Product, query: ProductListQuery): boolean {
   if (query.status && product.status !== query.status) return false;
   if (query.promo === "yes" && !product.promo) return false;
   if (query.promo === "no" && product.promo) return false;
-  if (query.outOfStock && stockLevel(product.stock) !== "out") return false;
+  if (query.stock && stockLevel(product.stock) !== query.stock) return false;
   if (query.onlyNew && !product.isNewFromBillz) return false;
   return true;
 }
@@ -60,6 +65,8 @@ export async function getCatalogStats(): Promise<CatalogStats> {
     hidden: PRODUCTS.filter((p) => p.status === "hidden").length,
     newFromBillz: PRODUCTS.filter((p) => p.isNewFromBillz).length,
     outOfStock: PRODUCTS.filter((p) => stockLevel(p.stock) === "out").length,
+    lowStock: PRODUCTS.filter((p) => stockLevel(p.stock) === "low").length,
+    lowStockThreshold: LOW_STOCK_THRESHOLD,
     billzConnected: true,
     lastSyncAt: MOCK_LAST_SYNC_AT,
     lastSyncLabel: lastSyncLabel(MOCK_LAST_SYNC_AT, referenceNow()),

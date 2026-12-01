@@ -2,6 +2,12 @@
 
 import { z } from "zod";
 
+import {
+  BULK_MAX,
+  PRODUCT_BULK_ACTIONS,
+  type BulkResult,
+  type ProductBulkInput,
+} from "@/domain/bulk";
 import { catalogDataCopy, type CatalogDataCopy } from "@/domain/copy/catalog";
 import type { Job } from "@/domain/job";
 import {
@@ -23,6 +29,7 @@ import {
   sessionToken,
 } from "./action-guard";
 import {
+  apiBulkProducts,
   apiCreateProduct,
   apiDeleteProductImage,
   apiGetProduct,
@@ -47,6 +54,7 @@ import {
   productPatchBody,
 } from "./api/mappers/products";
 import { getJob } from "./jobs";
+import { mapBulkResult } from "./api/mappers/bulk";
 import * as mock from "./mock/products.actions";
 import { searchActiveProducts } from "./products";
 import {
@@ -433,4 +441,56 @@ export async function searchProducts(
   } catch (error) {
     return toActionResult(error);
   }
+}
+
+/**
+ * One action for up to 50 selected products (`POST products/bulk/`, idempotent by the client's
+ * key): publish, hide, set a category, set or clear the promo flag. ONE request and one
+ * `refresh()`; a refusal (an active product needs a category and a photo, ...) fails that product
+ * only and comes back in its result row.
+ */
+export async function bulkProducts(
+  ids: number[],
+  input: ProductBulkInput,
+  key: string,
+  csrf: string,
+): Promise<ActionResult<BulkResult>> {
+  const guard = await guardAction(csrf);
+  if (!guard.ok) return guard;
+  const locale = await getAdminLocale();
+  const m = catalogDataCopy[locale];
+  const parsed = z
+    .object({
+      ids: z.array(z.int().positive()).min(1).max(BULK_MAX),
+      action: z.enum(PRODUCT_BULK_ACTIONS),
+      category: z.string().trim().min(1).max(64).optional(),
+      key: idempotencyKeySchemas[locale],
+    })
+    .refine((value) => value.action !== "set_category" || value.category !== undefined, {
+      error: m.categoryUnknown,
+      path: ["category"],
+    })
+    .safeParse({ ids, action: input.action, category: input.category, key });
+  if (!parsed.success) return fieldErrorsFrom(parsed.error, m.checkFields);
+  const body = parsed.data;
+  const unique = [...new Set(body.ids)];
+  if ((await dataSource()) === "api") {
+    return apiMutation("bulkProducts", async () => {
+      try {
+        const { data } = await apiBulkProducts(
+          sessionToken(guard.session),
+          {
+            ids: unique,
+            action: body.action,
+            ...(body.action === "set_category" ? { category: body.category } : {}),
+          },
+          body.key,
+        );
+        return { ok: true, data: mapBulkResult(data) };
+      } catch (error) {
+        return toActionResult(error);
+      }
+    });
+  }
+  return mock.bulkProducts(unique, { action: body.action, category: body.category }, locale);
 }

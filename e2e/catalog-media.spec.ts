@@ -1,11 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 
 import { BACKEND_DIR, deleteCatalogRows } from "./backend-shell";
 import { kitCopy } from "../src/components/ui/copy";
 import { saveAnyway } from "./catalog-helpers";
 import { API_URL } from "./env";
-import { heading, toast, watchPage } from "./helpers";
+import { heading, settleDeferredDelete, toast, watchPage } from "./helpers";
 
 /**
  * Category images (gap ADM-5.1) and banner URL links (gap X-BANNER-URL),
@@ -16,6 +16,8 @@ import { heading, toast, watchPage } from "./helpers";
 
 const IMAGE = join(__dirname, "..", "public", "mock", "banner-night.png");
 const SLUG_PREFIX = "e2e-kat-";
+const isDemo = async (page: Page) => page.getByText("Demo ma’lumotlar").first().isVisible();
+
 const TITLE_PREFIX = "e2e banner";
 
 test.afterEach(() => {
@@ -77,6 +79,7 @@ test("a category gets an image, shows its thumbnail, loses it and is deleted", a
   await page.getByRole("alertdialog").getByRole("button", { name: "O‘chirish" }).click();
   await expect(toast(page, "Kategoriya o‘chirildi")).toBeVisible();
   await expect(row).toHaveCount(0);
+  await settleDeferredDelete(page, "Kategoriya o‘chirildi", row, await isDemo(page));
   watcher.assertClean();
 });
 
@@ -126,5 +129,6 @@ test("a banner links to an https page and the app's banner list carries it", asy
   await row.getByRole("button", { name: /— o‘chirish$/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "O‘chirish" }).click();
   await expect(row).toHaveCount(0);
+  await settleDeferredDelete(page, "Banner o‘chirildi", row, await isDemo(page));
   watcher.assertClean();
 });

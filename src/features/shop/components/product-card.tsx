@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { localizeVolume } from "../content/volume";
 import type { ShopDictionary } from "../content";
 import { shopPath } from "../routing/routes";
+import { WishlistHeart } from "../wishlist/wishlist-heart";
 import { ProductImage } from "./product-image";
 
 interface ProductCardProps {
@@ -19,6 +20,8 @@ interface ProductCardProps {
   sizes?: string;
   priority?: boolean;
   headingLevel?: "h2" | "h3";
+  /** Hides the saved-products heart (the saved page has its own remove button). */
+  hideHeart?: boolean;
 }
 
 /** 2 columns on phones, 3 from 600 px, 4 from 1152 px (the page is at most 1280 px wide). */
@@ -37,6 +40,7 @@ export function ProductCard({
   sizes = PRODUCT_GRID_SIZES,
   priority = false,
   headingLevel: Heading = "h3",
+  hideHeart = false,
 }: ProductCardProps) {
   const state = stockState(product.available, product.inStock);
   return (
@@ -49,6 +53,15 @@ export function ProductCard({
         seed={product.id}
         zoom
       />
+      {hideHeart ? null : (
+        <WishlistHeart
+          locale={locale}
+          productId={product.id}
+          name={product.name}
+          labels={{ save: dict.product.save, saved: dict.product.saved }}
+          className="absolute top-1 right-1 z-10"
+        />
+      )}
       <div className="flex flex-1 flex-col gap-1.5 px-0.5">
         {/* Always one badge row tall, badges or not, so cards line up. */}
         <div className="flex h-6 flex-nowrap items-center gap-2 overflow-hidden">

@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { cancelOrder, reorder, startPayment } from "@/data/shop/commerce.actions";
 import type { PaymentProvider } from "@/domain/shop-account";
 import { useIdempotencyKey } from "@/lib/actions/idempotency";
+import { track } from "@/lib/analytics/track";
 import type { Locale } from "@/lib/i18n/locales";
 
 import { FormAlert, FormNote } from "../account/controls";
@@ -76,6 +77,7 @@ export function OrderActions({
       await run((csrf) => reorder({ locale, orderId, idempotencyKey: reorderKey.key, csrf })),
     );
     if (result.ok) {
+      track("reorder", { order_id: orderId });
       setCartQuantity(cartBadgeQuantity(result.data));
       router.push(shopPath(locale, { kind: "cart" }));
     }

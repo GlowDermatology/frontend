@@ -27,7 +27,7 @@ export type PublicRoute =
 
 /**
  * Private pages (noindex, never cached, session cookies): the customer's
- * cart, checkout, orders, cashback and QR, booking, inbox, account and its
+ * cart, checkout, orders, cashback and QR, booking, inbox, saved products, account and its
  * «Faol seanslar» list, and the sign-in page.
  */
 export type PrivateRoute =
@@ -42,6 +42,7 @@ export type PrivateRoute =
   | { kind: "cashback" }
   | { kind: "qr" }
   | { kind: "inbox" }
+  | { kind: "wishlist" }
   | { kind: "sessions" };
 
 export type ShopRoute = PublicRoute | PrivateRoute;
@@ -72,6 +73,7 @@ const SEGMENTS: Record<"uz" | "intl", Record<StaticKind, string>> = {
     cashback: "cashback",
     qr: "qr-kod",
     inbox: "xabarlar",
+    wishlist: "saqlanganlar",
     sessions: "faol-seanslar",
   },
   intl: {
@@ -95,6 +97,7 @@ const SEGMENTS: Record<"uz" | "intl", Record<StaticKind, string>> = {
     cashback: "cashback",
     qr: "qr",
     inbox: "inbox",
+    wishlist: "wishlist",
     sessions: "sessions",
   },
 };
@@ -120,6 +123,7 @@ export const PRIVATE_KINDS: ReadonlySet<ShopRouteKind> = new Set<ShopRouteKind>(
   "cashback",
   "qr",
   "inbox",
+  "wishlist",
   "sessions",
 ]);
 

@@ -7,8 +7,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { homeActionAccent, homeActionStyles } from "@/components/brand/home-actions";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { useOptionalToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { useIdempotencyKey } from "@/lib/actions/idempotency";
+import { track } from "@/lib/analytics/track";
 import type { Locale } from "@/lib/i18n/locales";
 
 import { useShopSession } from "../account/session-context";
@@ -16,6 +18,7 @@ import { addToCart } from "../cart/cart-seam";
 import { ordersCopy } from "../copy/orders";
 import { shopHref, shopPath } from "../routing/routes";
 import { hasSignedInHint } from "../shared/action-client";
+import { QUANTITY_HARD_MAX, addReturnPath, clampQuantity, parseQtyParam } from "./quantity";
 
 export type AddToCartState = "available" | "sold_out" | "sales_off";
 
@@ -26,6 +29,14 @@ interface AddToCartProps {
   productPath: string;
   state: AddToCartState;
   compact?: boolean;
+  /** How many to add (the product page's picker); 1 when omitted. */
+  quantity?: number;
+  /** The most one line can hold, to clamp a `?qty=` replay; the API's cap when omitted. */
+  maxQuantity?: number;
+  /** A replayed `?qty=` tells the picker what it restored. */
+  onQuantityRestored?: (quantity: number) => void;
+  /** `toast`: the result is a toast, not the inline card (the sticky bar has no room for it). */
+  feedbackMode?: "inline" | "toast";
   labels: { add: string; soldOut: string; salesOff: string };
 }
 
@@ -47,21 +58,42 @@ export function AddToCart({
   state,
   labels,
   compact = false,
+  quantity = 1,
+  maxQuantity = QUANTITY_HARD_MAX,
+  onQuantityRestored,
+  feedbackMode = "inline",
 }: AddToCartProps) {
   const router = useRouter();
+  const toast = useOptionalToast();
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Feedback>(null);
   const key = useIdempotencyKey();
   const { setCartQuantity } = useShopSession();
   const copy = ordersCopy[locale].addToCart;
+  const viaToast = feedbackMode === "toast" && toast !== null;
 
-  const onClick = () => {
+  const onClick = (override?: number) => {
+    const wanted = clampQuantity(override ?? quantity, maxQuantity);
     setFeedback(null);
     startTransition(async () => {
-      const outcome = await addToCart({ locale, productId, quantity: 1, idempotencyKey: key.key });
+      const outcome = await addToCart({
+        locale,
+        productId,
+        quantity: wanted,
+        idempotencyKey: key.key,
+      });
       if (outcome.kind === "added") {
         key.renew();
+        track("add_to_cart", { product_id: productId, quantity: wanted });
         setCartQuantity(outcome.cartQuantity);
+        if (viaToast) {
+          toast({
+            title: copy.added,
+            description: copy.inCart(outcome.lineQuantity),
+            action: { label: copy.viewCart, href: shopPath(locale, { kind: "cart" }) },
+          });
+          return;
+        }
         setFeedback({
           kind: "added",
           lineQuantity: outcome.lineQuantity,
@@ -71,30 +103,36 @@ export function AddToCart({
       }
       if (outcome.kind === "unavailable") {
         if (outcome.code === "idempotency_key_reused") key.renew();
-        setFeedback({ kind: "error", message: outcome.message });
+        if (viaToast) toast({ title: outcome.message, tone: "danger" });
+        else setFeedback({ kind: "error", message: outcome.message });
         return;
       }
       // Signed out: sign in, then come back here and add it (`?add=` replays the intent).
-      const back = `${productPath}${productPath.includes("?") ? "&" : "?"}add=${productId}`;
+      const back = addReturnPath(productPath, productId, wanted);
       router.push(shopHref(locale, { kind: "signIn" }, { next: back }));
     });
   };
 
   const onClickRef = useRef(onClick);
+  const restoredRef = useRef(onQuantityRestored);
   useEffect(() => {
     onClickRef.current = onClick;
+    restoredRef.current = onQuantityRestored;
   });
 
-  // Back from sign-in with `?add={id}`: add the product the visitor asked for.
+  // Back from sign-in with `?add={id}&qty={n}`: add what the visitor asked for.
   useEffect(() => {
     if (compact || state !== "available") return;
     const url = new URL(window.location.href);
     if (url.searchParams.get("add") !== String(productId) || !hasSignedInHint()) return;
+    const restored = parseQtyParam(url.searchParams.get("qty"), maxQuantity);
     url.searchParams.delete("add");
+    url.searchParams.delete("qty");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-    const timer = window.setTimeout(() => onClickRef.current(), 0);
+    restoredRef.current?.(restored);
+    const timer = window.setTimeout(() => onClickRef.current(restored), 0);
     return () => window.clearTimeout(timer);
-  }, [compact, state, productId]);
+  }, [compact, state, productId, maxQuantity]);
 
   const compactButton = homeActionStyles({ compact: true, className: "w-full" });
   if (state !== "available") {
@@ -119,7 +157,7 @@ export function AddToCart({
       <Button
         size="xl"
         lift
-        onClick={onClick}
+        onClick={() => onClick()}
         disabled={pending}
         aria-busy={pending || undefined}
         className={compact ? compactButton : "w-full gap-2.5 sm:w-auto sm:min-w-[280px]"}

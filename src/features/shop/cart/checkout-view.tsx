@@ -33,6 +33,7 @@ import {
   type ShopDeliveryOption,
 } from "@/domain/shop-delivery";
 import { useIdempotencyKey } from "@/lib/actions/idempotency";
+import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/cn";
 import type { Locale } from "@/lib/i18n/locales";
 
@@ -260,6 +261,9 @@ export function CheckoutView({
     [locale, runQuote],
   );
 
+  useEffect(() => {
+    track("checkout_start");
+  }, []);
   useEffect(() => {
     const restorePage = (event: PageTransitionEvent) => {
       if (event.persisted) window.location.reload();

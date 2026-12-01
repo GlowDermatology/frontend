@@ -1,11 +1,13 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { ToastProvider } from "@/components/ui/toast";
 import { AdminLocaleProvider } from "@/lib/i18n/admin-context";
 import type { Locale } from "@/lib/i18n/locales";
 
 import { ShopSessionProvider } from "../account/session-context";
+import { PageView } from "../analytics/page-view";
 import { getShopDictionary } from "../content";
+import { WishlistSync } from "../wishlist/wishlist-sync";
 import { ShopFooter } from "./shop-footer";
 import { ShopHeader } from "./shop-header";
 
@@ -39,6 +41,10 @@ export function ShopChrome({
             >
               {dict.skipLink}
             </a>
+            <Suspense fallback={null}>
+              <PageView />
+            </Suspense>
+            <WishlistSync locale={locale} />
             {top}
             <ShopHeader locale={locale} dict={dict} />
             {/* At least a viewport tall: the footer starts below the fold, so a

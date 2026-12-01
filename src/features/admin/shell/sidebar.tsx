@@ -5,6 +5,7 @@ import { DisabledReasonButton } from "@/components/ui/disabled-reason";
 import { Icon } from "@/components/ui/icon";
 import { getMe } from "@/data/auth";
 import type { Workspace } from "@/data/auth/next-param";
+import { getNotificationActivity } from "@/data/notifications";
 import { getNavCounts } from "@/data/shell";
 import { getMyPendingAppointments } from "@/data/specialist";
 import { copyFor } from "@/lib/i18n/admin-locale";
@@ -13,24 +14,28 @@ import { BillzStatus, BillzStatusFallback } from "./billz-status";
 import { shellCopy } from "./copy";
 import { IssuesNavPill } from "./issues-badge";
 import { NavLink } from "./nav-link";
+import { NotificationDot } from "./notification-dot";
 import { SidebarToggle } from "./sidebar-toggle";
 import { NAV_ITEMS, SPECIALIST_NAV_ITEMS, type NavItem } from "./nav-items";
 
 /**
- * The brand row. The collapsed rail swaps the wordmark for the monogram by fading (CSS keyed on
- * `<html data-sidebar>`), so the row never changes height.
+ * The brand row: the wordmark with the collapse button at its right end. The collapsed rail swaps
+ * the wordmark for the monogram by fading (CSS keyed on `<html data-sidebar>`) and stacks the
+ * expand button under it; the row's height eases between the two. The drawer (`toggle` false) has
+ * no button.
  */
-function Brand({ badge }: { badge: ReactNode }) {
+function Brand({ badge, toggle = false }: { badge: ReactNode; toggle?: boolean }) {
   return (
-    <div className="relative h-8 pt-1">
-      <div className="gd-rail-fade flex items-baseline gap-2.5 px-3 whitespace-nowrap">
+    <div className="gd-brand">
+      <div className="gd-rail-fade flex items-baseline gap-2.5 overflow-hidden px-3 pt-1 pr-10 whitespace-nowrap">
         <span className="font-serif text-title text-ink">Glow Derma</span>
-        <span className="text-overline text-ink-muted uppercase">{badge}</span>
+        <span className="truncate text-overline text-ink-muted uppercase">{badge}</span>
       </div>
       <span
         aria-hidden="true"
         className="gd-brand-mono pointer-events-none absolute top-1 left-0 w-[52px] text-center font-serif text-title text-ink"
       ></span>
+      {toggle && <SidebarToggle />}
     </div>
   );
 }
@@ -58,6 +63,15 @@ async function NavCount({ kind }: { kind: NonNullable<NavItem["badge"]> }) {
       <span className="sr-only">{t.navCount[kind](count)}</span>
     </>
   );
+}
+
+/**
+ * The unseen-notifications dot of the Notifications row: needs the staff id (the "seen" marker is
+ * per member) and the latest activity marker, so it streams in like the count pills.
+ */
+async function NotificationsNavDot() {
+  const [me, activity] = await Promise.all([getMe(), getNotificationActivity()]);
+  return <NotificationDot staffId={me ? String(me.id) : undefined} activity={activity} />;
 }
 
 /** The specialist's own visits awaiting confirmation, on their Appointments row. */
@@ -101,7 +115,7 @@ export async function SidebarContent({
   if (workspace === "specialist") {
     return (
       <div className="flex h-full flex-col gap-5 px-3 py-5">
-        <Brand badge={t.specialistBadge} />
+        <Brand badge={t.specialistBadge} toggle={rail} />
         <nav aria-label={t.specialistSections}>
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
             {SPECIALIST_NAV_ITEMS.map((item) => (
@@ -129,21 +143,16 @@ export async function SidebarContent({
             ))}
           </ul>
         </nav>
-        {rail && (
-          <div className="mt-auto">
-            <SidebarToggle />
-          </div>
-        )}
       </div>
     );
   }
   return (
     <div className="flex h-full flex-col gap-5 px-3 py-5">
-      <Brand badge="Admin" />
+      <Brand badge="Admin" toggle={rail} />
 
       <nav aria-label={t.sections}>
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {NAV_ITEMS.filter(({ section }) => section !== "notifications").map((item) => {
+          {NAV_ITEMS.map((item) => {
             const entry = (
               <li key={item.section}>
                 <NavLink
@@ -161,6 +170,11 @@ export async function SidebarContent({
                   {item.badge && (
                     <Suspense fallback={null}>
                       <NavCount kind={item.badge} />
+                    </Suspense>
+                  )}
+                  {item.section === "notifications" && (
+                    <Suspense fallback={null}>
+                      <NotificationsNavDot />
                     </Suspense>
                   )}
                 </NavLink>
@@ -198,7 +212,6 @@ export async function SidebarContent({
         <Suspense fallback={<BillzStatusFallback />}>
           <BillzStatus />
         </Suspense>
-        {rail && <SidebarToggle />}
       </div>
     </div>
   );

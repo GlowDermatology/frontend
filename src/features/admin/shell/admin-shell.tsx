@@ -72,7 +72,7 @@ export async function AdminShell({
         <main
           id="admin-main"
           tabIndex={-1}
-          className="flex w-full max-w-[1280px] flex-1 flex-col gap-6 p-4 focus:outline-none sm:p-6"
+          className="gd-main flex w-full flex-1 flex-col gap-6 p-4 focus:outline-none sm:p-6"
         >
           <ContentErrorBoundary>{children}</ContentErrorBoundary>
         </main>

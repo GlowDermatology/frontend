@@ -12,12 +12,7 @@ import {
   type PaymentProvider,
   type PaymentStatus,
 } from "@/domain/order";
-import {
-  PAYMENT_PAGE_SIZES,
-  type PaymentListQuery,
-  type PaymentPeriod,
-  type RefundFilter,
-} from "@/domain/payment";
+import { type PaymentListQuery, type PaymentPeriod, type RefundFilter } from "@/domain/payment";
 import { useCopy } from "@/lib/i18n/admin-context";
 
 import { DateRangeFields } from "../shared/date-range-fields";
@@ -132,27 +127,5 @@ export function PaymentsToolbar({ query }: { query: PaymentListQuery }) {
         </button>
       )}
     </div>
-  );
-}
-
-export function PaymentPageSizeMenu({ query }: { query: PaymentListQuery }) {
-  const t = useCopy(paymentsCopy).toolbar;
-  const { navigate } = useListNavigation();
-  return (
-    <Select<string>
-      variant="filter"
-      size="sm"
-      align="end"
-      aria-label={t.rows}
-      value={String(query.pageSize)}
-      onValueChange={(value) =>
-        navigate(paymentListHref({ ...query, pageSize: Number(value), page: 1 }))
-      }
-      options={PAYMENT_PAGE_SIZES.map((size) => ({
-        value: String(size),
-        label: t.rowsOption(size),
-      }))}
-      className="min-w-0"
-    />
   );
 }

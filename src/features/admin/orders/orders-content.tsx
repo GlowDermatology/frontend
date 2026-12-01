@@ -16,7 +16,8 @@ import type { SearchParams } from "../shared/url-state";
 import { ordersCopy } from "./copy";
 import { customerName as displayName } from "./labels";
 import { OrdersTable } from "./orders-table";
-import { OrdersToolbar, PageSizeMenu } from "./orders-toolbar";
+import { PAGE_SIZES } from "./query";
+import { OrdersToolbar } from "./orders-toolbar";
 import {
   DEFAULT_PERIOD,
   hasActiveFilters,
@@ -113,9 +114,12 @@ export async function OrdersContent({ searchParams }: { searchParams: Promise<Se
             <Pagination
               page={page.page}
               pageCount={page.pageCount}
-              hrefFor={(p): Route => orderListHref({ ...query, page: p })}
+              pageSize={query.pageSize}
+              sizes={PAGE_SIZES}
+              hrefFor={(p, size): Route =>
+                orderListHref({ ...query, page: p, ...(size ? { pageSize: size } : {}) })
+              }
             />
-            <PageSizeMenu query={query} />
           </div>
         </section>
       </ListTransition>

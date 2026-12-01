@@ -20,7 +20,7 @@ import { useCopy } from "@/lib/i18n/admin-context";
 import { DateRangeFields } from "../shared/date-range-fields";
 import { useListNavigation } from "../shared/list-transition";
 import { ordersCopy } from "./copy";
-import { DEFAULT_PERIOD, PAGE_SIZES, hasActiveFilters, orderListHref } from "./query";
+import { DEFAULT_PERIOD, hasActiveFilters, orderListHref } from "./query";
 
 type All = "all";
 
@@ -184,23 +184,5 @@ export function OrdersToolbar({ query, periodLabels, customerName }: OrdersToolb
         {tb.clear}
       </Button>
     </div>
-  );
-}
-
-export function PageSizeMenu({ query }: { query: OrderListQuery }) {
-  const t = useCopy(ordersCopy);
-  const { navigate } = useListNavigation();
-  return (
-    <SelectMenu<string>
-      label={t.toolbar.pageSize}
-      align="end"
-      trigger={t.toolbar.rows(query.pageSize)}
-      triggerClassName="h-9 gap-1.5 px-3 text-[13px] leading-[18px] font-semibold"
-      value={String(query.pageSize)}
-      onValueChange={(value) =>
-        navigate(orderListHref({ ...query, pageSize: Number(value), page: 1 }))
-      }
-      options={PAGE_SIZES.map((size) => ({ value: String(size), label: t.toolbar.rows(size) }))}
-    />
   );
 }

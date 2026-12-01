@@ -61,6 +61,7 @@ import { RailTabs } from "../home/rail-tabs";
 import { HeroShowcase, HeroShowcaseSkeleton } from "../home/hero/hero";
 import { Ticker, tickerItems } from "../home/ticker";
 import { shopHref, shopPath } from "../routing/routes";
+import { EMPTY_CATALOG_QUERY } from "../routing/catalog-query";
 import { JsonLd } from "../seo/json-ld-script";
 import { clinicFacts } from "../seo/clinic-facts";
 import { clinicLd, organizationLd, websiteLd } from "../seo/json-ld";
@@ -1126,7 +1127,7 @@ async function Discover({ locale }: { locale: Locale }) {
   if (!feed) {
     // No `catalog/feed/` yet: the catalog's first page, without paging or filters.
     const fallback = await settle(
-      listProducts(locale, { q: "", category: null, sort: "default", inStock: false, page: 1 }),
+      listProducts(locale, EMPTY_CATALOG_QUERY),
       null,
       "feed fallback",
     );

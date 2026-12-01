@@ -35,6 +35,7 @@ import type {
 import type { Locale } from "@/lib/i18n/locales";
 import {
   CATALOG_PAGE_SIZE,
+  EMPTY_CATALOG_QUERY,
   catalogApiQuery,
   isActiveSearch,
   type CatalogQuery,
@@ -175,11 +176,8 @@ export async function getRelatedProducts(
 ): Promise<ShopProductCard[]> {
   if (!product.category) return [];
   const { page } = await listProducts(locale, {
-    q: "",
+    ...EMPTY_CATALOG_QUERY,
     category: product.category.slug,
-    sort: "default",
-    inStock: false,
-    page: 1,
   });
   return page.items.filter((item) => item.id !== product.id).slice(0, count);
 }

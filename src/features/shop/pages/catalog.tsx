@@ -3,8 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { siteConfig } from "@/config/site";
-import { getCategories, getCategory, listProducts } from "@/data/shop/catalog";
+import { getCatalogFacets, getCategories, getCategory, listProducts } from "@/data/shop/catalog";
 import { storefrontEnabled } from "@/data/shop/mode";
+import { EMPTY_FACETS } from "@/domain/shop";
 import type { Locale } from "@/lib/i18n/locales";
 
 /** Uzbek routes pass the locale; `[locale]` routes pass it as a promise from `params`. */
@@ -78,8 +79,9 @@ async function CatalogBody({
   if (!(await storefrontEnabled())) notFound();
   const dict = getShopDictionary(locale);
   const requested = parseCatalogQuery(await searchParams);
-  const [categories, { page, query }] = await Promise.all([
+  const [categories, facets, { page, query }] = await Promise.all([
     settle(getCategories(locale), [], "categories"),
+    settle(getCatalogFacets(locale, requested), EMPTY_FACETS, "facets"),
     listProducts(locale, requested),
   ]);
   // An out-of-range ?page= is not a page of its own (U4): go to the last one.
@@ -120,6 +122,7 @@ async function CatalogBody({
         query={query}
         page={page}
         categories={categories}
+        facets={facets}
       />
     </Container>
   );
@@ -191,7 +194,10 @@ async function CategoryBody({
   if (!category) notFound();
   const dict = getShopDictionary(locale);
   const requested = { ...parseCatalogQuery(await searchParams), category: slug };
-  const { page, query } = await listProducts(locale, requested);
+  const [facets, { page, query }] = await Promise.all([
+    settle(getCatalogFacets(locale, requested), EMPTY_FACETS, "facets"),
+    listProducts(locale, requested),
+  ]);
   if (requested.page > page.pageCount) {
     redirect(
       shopHref(
@@ -238,6 +244,7 @@ async function CategoryBody({
         query={query}
         page={page}
         categories={[]}
+        facets={facets}
       />
     </Container>
   );

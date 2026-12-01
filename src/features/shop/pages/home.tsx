@@ -1126,11 +1126,7 @@ async function Discover({ locale }: { locale: Locale }) {
   let total = home?.stats.products ?? null;
   if (!feed) {
     // No `catalog/feed/` yet: the catalog's first page, without paging or filters.
-    const fallback = await settle(
-      listProducts(locale, EMPTY_CATALOG_QUERY),
-      null,
-      "feed fallback",
-    );
+    const fallback = await settle(listProducts(locale, EMPTY_CATALOG_QUERY), null, "feed fallback");
     initial = fallback?.page.items ?? [];
     total ??= fallback?.page.total ?? null;
   }

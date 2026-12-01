@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { getProductAttributeOptions } from "@/data/attributes";
 import { requireStaff } from "@/data/auth";
 import { getCategories } from "@/data/categories";
 import { dataSource } from "@/data/source";
@@ -14,14 +15,16 @@ export function generateMetadata() {
 async function NewProductContent() {
   await requireStaff();
   // Only API ids are routable; the demo keeps the created draft in place.
-  const [redirectOnCreate, categories] = await Promise.all([
+  const [redirectOnCreate, categories, attributes] = await Promise.all([
     dataSource().then((source) => source === "api"),
     getCategories(),
+    getProductAttributeOptions(),
   ]);
   return (
     <ProductEditor
       product={null}
       categories={categories}
+      attributes={attributes}
       lastSyncLabel=""
       redirectOnCreate={redirectOnCreate}
     />

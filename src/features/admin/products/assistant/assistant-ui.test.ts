@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 
 import { ToastProvider } from "@/components/ui/toast";
 import { PRODUCTS } from "@/data/mock/catalog";
+import { ATTRIBUTE_OPTIONS } from "@/data/mock/attributes";
 import { CATEGORIES } from "@/data/mock/categories";
 import { buildDraft } from "@/domain/assistant";
 import { AdminLocaleProvider } from "@/lib/i18n/admin-context";
@@ -51,7 +52,12 @@ const fakeAi = (over: Partial<ProductAssistant> = {}): ProductAssistant => ({
 });
 
 describe("AI assistant in the editor", () => {
-  const props = { product: serum, categories: CATEGORIES, lastSyncLabel: "—" };
+  const props = {
+    product: serum,
+    categories: CATEGORIES,
+    attributes: ATTRIBUTE_OPTIONS,
+    lastSyncLabel: "—",
+  };
 
   it("shows the menu and a ✨ per field only when the assistant is enabled", () => {
     const t = assistantCopy.uz;

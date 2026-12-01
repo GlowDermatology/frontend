@@ -1,3 +1,4 @@
+import type { BulkItemResult, BulkResult, ProductBulkInput } from "@/domain/bulk";
 import { catalogDataCopy } from "@/domain/copy/catalog";
 import {
   autoCrop,
@@ -20,6 +21,7 @@ import {
   type RenditionChanges,
 } from "@/domain/product";
 import { slugifyName } from "@/domain/seo";
+import type { Locale } from "@/lib/i18n/locales";
 import { copyFor, getAdminLocale } from "@/lib/i18n/admin-locale";
 
 import { referenceNow } from "../config";
@@ -28,6 +30,7 @@ import type { ActionResult } from "../types";
 import { delay } from "./delay";
 import { PRODUCTS, withSeoStatus } from "./catalog";
 import { MOCK_FAILED_IMPORT_JOB_ID, MOCK_IMPORT_JOB_ID, runningImportJob } from "./jobs.queries";
+import { getCategories as getMockCategories } from "./categories.queries";
 import { getProduct } from "./products.queries";
 
 /**
@@ -287,4 +290,47 @@ export async function importFromBillz(search?: string): Promise<ActionResult<Job
     ok: true,
     data: runningImportJob(incomplete ? MOCK_FAILED_IMPORT_JOB_ID : MOCK_IMPORT_JOB_ID),
   };
+}
+
+/**
+ * `POST products/bulk/` over the fixtures, with the single update's rules: publishing needs a
+ * category and a photo (`activeNeedsCategory` / `activeNeedsImage`), `set_category` needs a known
+ * category, a refusal fails that product only. Nothing is persisted (like every mock mutation).
+ */
+export async function bulkProducts(
+  ids: ReadonlyArray<number>,
+  input: ProductBulkInput,
+  locale: Locale = "uz",
+): Promise<ActionResult<BulkResult>> {
+  await delay(600);
+  const m = catalogDataCopy[locale];
+  if (input.action === "set_category") {
+    const categories = await getMockCategories();
+    if (!input.category || !categories.some((category) => category.slug === input.category)) {
+      return {
+        ok: false,
+        error: m.categoryUnknown,
+        code: "validation_error",
+        fieldErrors: { category: m.categoryUnknown },
+      };
+    }
+  }
+  const results: BulkItemResult[] = [];
+  for (const id of ids) {
+    const product = await getProduct(String(id));
+    if (!product) {
+      results.push({ id, ok: false, code: "not_found", message: m.productNotFound });
+    } else if (input.action === "publish" && product.category === null) {
+      results.push({ id, ok: false, code: "validation_error", message: m.activeNeedsCategory });
+    } else if (
+      input.action === "publish" &&
+      product.images.length === 0 &&
+      !product.mainImageUrl &&
+      !product.art
+    ) {
+      results.push({ id, ok: false, code: "validation_error", message: m.activeNeedsImage });
+    } else results.push({ id, ok: true });
+  }
+  const succeeded = results.filter((row) => row.ok).length;
+  return { ok: true, data: { results, succeeded, failed: results.length - succeeded } };
 }

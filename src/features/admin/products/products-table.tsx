@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Route } from "next";
 
 import { ProductArt } from "@/components/brand/product-art";
+import { SelectAllHeader, SelectRowCell } from "../shared/bulk/selection-context";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
@@ -100,9 +101,10 @@ export async function ProductsTable({
       label={t.label}
       className="transition-opacity duration-150 group-data-[pending]:opacity-60"
     >
-      <table className="data-table min-w-[1040px]">
+      <table className="data-table min-w-[1090px]">
         <thead>
           <tr>
+            <SelectAllHeader />
             <th scope="col">{t.image}</th>
             <th
               scope="col"
@@ -149,7 +151,8 @@ export async function ProductsTable({
             const tone = PRODUCT_STATUS_TONE[product.status];
             const statusLabel = copy.status[product.status];
             return (
-              <tr key={product.id}>
+              <tr key={product.id} data-product-id={product.id}>
+                <SelectRowCell id={product.id} name={name} />
                 <td>
                   <Thumbnail product={product} />
                 </td>

@@ -42,6 +42,7 @@ const uz = {
   },
   table: {
     label: "Buyurtmalar jadvali",
+    rowName: (id: number) => `Buyurtma №${id}`,
     number: "№",
     customer: "MIJOZ",
     date: "SANA",
@@ -148,6 +149,25 @@ const uz = {
   window: {
     until: (at: string) => `${at} gacha`,
     from: (at: string) => `${at} dan`,
+  },
+  /** Bulk actions on the selected rows of the list (the floating bar). */
+  bulk: {
+    changeStatus: "Holatni o‘zgartirish",
+    statusMenu: "Yangi holat",
+    confirmTitle: (n: number, status: string) =>
+      `${n} ta buyurtma holati «${status}» ga o‘zgartirilsinmi?`,
+    confirmLead:
+      "Har bir buyurtma o‘z qoidasi bo‘yicha tekshiriladi: mos kelmaganlari o‘zgarmaydi va natijada ko‘rsatiladi. Oldinga qadam qaytarilmaydi va mijozga bildirishnoma yuboriladi.",
+    confirm: "O‘zgartirish",
+    busy: "O‘zgartirilmoqda…",
+    busyReason: "Holat o‘zgartirilmoqda, kuting.",
+    printPacking: "Qadoqlash varaqalari",
+    printLimit: (max: number) =>
+      `Bir vaqtda ko‘pi bilan ${max} ta varaqani chop etish mumkin: tanlovni kamaytiring.`,
+    popupBlocked: "Brauzer ba’zi oynalarni to‘sdi",
+    popupBlockedHint:
+      "Bu sayt uchun qalqib chiquvchi oynalarga ruxsat bering va qayta urinib ko‘ring.",
+    orderNo: (id: number) => `№${id}`,
   },
   sections: {
     items: "Mahsulotlar",
@@ -426,6 +446,7 @@ export const ordersCopy = {
     },
     table: {
       label: "Таблица заказов",
+      rowName: (id: number) => `Заказ №${id}`,
       number: "№",
       customer: "КЛИЕНТ",
       date: "ДАТА",
@@ -533,6 +554,22 @@ export const ordersCopy = {
     window: {
       until: (at: string) => `до ${at}`,
       from: (at: string) => `с ${at}`,
+    },
+    bulk: {
+      changeStatus: "Изменить статус",
+      statusMenu: "Новый статус",
+      confirmTitle: (n: number, status: string) => `Изменить статус заказов (${n}) на «${status}»?`,
+      confirmLead:
+        "Каждый заказ проверяется по своим правилам: неподходящие не изменятся и появятся в результате. Шаг вперёд нельзя отменить, клиенту уйдёт уведомление.",
+      confirm: "Изменить",
+      busy: "Изменяем…",
+      busyReason: "Статус меняется, подождите.",
+      printPacking: "Упаковочные листы",
+      printLimit: (max: number) =>
+        `За один раз можно напечатать не больше ${max} листов: уменьшите выбор.`,
+      popupBlocked: "Браузер заблокировал часть окон",
+      popupBlockedHint: "Разрешите всплывающие окна для этого сайта и повторите.",
+      orderNo: (id: number) => `№${id}`,
     },
     sections: {
       items: "Товары",
@@ -801,6 +838,7 @@ export const ordersCopy = {
     },
     table: {
       label: "Orders table",
+      rowName: (id: number) => `Order No. ${id}`,
       number: "No.",
       customer: "CUSTOMER",
       date: "DATE",
@@ -908,6 +946,23 @@ export const ordersCopy = {
     window: {
       until: (at: string) => `until ${at}`,
       from: (at: string) => `from ${at}`,
+    },
+    bulk: {
+      changeStatus: "Change status",
+      statusMenu: "New status",
+      confirmTitle: (n: number, status: string) =>
+        `Change the status of ${n} ${pluralEn(n, ["order", "orders"])} to “${status}”?`,
+      confirmLead:
+        "Each order is checked by its own rules: the ones that do not fit stay as they are and are listed in the result. A step forward cannot be undone and the customer is notified.",
+      confirm: "Change",
+      busy: "Changing…",
+      busyReason: "The status is being changed, please wait.",
+      printPacking: "Packing slips",
+      printLimit: (max: number) =>
+        `At most ${max} slips can be printed at a time: select fewer orders.`,
+      popupBlocked: "The browser blocked some windows",
+      popupBlockedHint: "Allow pop-ups for this site and try again.",
+      orderNo: (id: number) => `No. ${id}`,
     },
     sections: {
       items: "Products",

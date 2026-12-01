@@ -1246,3 +1246,23 @@ html[data-sidebar="collapsed"] .gd-aside .gd-nav-count {
     transition: none;
   }
 }
+
+/* The floating bulk-action bar of the admin lists (`features/admin/shared/bulk/bulk-bar.tsx`). */
+@keyframes bulk-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.gd-bulk-bar {
+  animation: bulk-bar-in 0.22s var(--ease-soft, ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-bulk-bar {
+    animation: none;
+  }
+}

@@ -1,3 +1,4 @@
+import type { BulkItemResult, BulkResult } from "@/domain/bulk";
 import {
   DELIVERY_METHOD_LABEL,
   orderActions,
@@ -329,4 +330,29 @@ export async function confirmReturn(
     ok: true,
     data: { ...next, availableActions: { ...orderActions(next), confirmReturn: false } },
   };
+}
+
+/**
+ * `POST orders/bulk-status/` over the fixtures: every order goes through the same rule as the
+ * single transition (`availableActions.transitions`), so a Yandex order refuses the manual
+ * `processing` / `handed_to_courier` steps, and a refusal fails that order only. Nothing is
+ * persisted (like every mock mutation), so a reload restores the dataset.
+ */
+export async function bulkChangeOrderStatus(
+  ids: ReadonlyArray<number>,
+  status: OrderStatus,
+  locale: Locale = "uz",
+): Promise<ActionResult<BulkResult>> {
+  await delay(600);
+  const m = orderDataCopy[locale];
+  const results: BulkItemResult[] = [];
+  for (const id of ids) {
+    const order = await getOrder(id, locale);
+    if (!order) results.push({ id, ok: false, code: "not_found", message: m.notFound });
+    else if (!order.availableActions.transitions.includes(status)) {
+      results.push({ id, ok: false, code: "invalid_transition", message: m.invalidTransition });
+    } else results.push({ id, ok: true });
+  }
+  const succeeded = results.filter((row) => row.ok).length;
+  return { ok: true, data: { results, succeeded, failed: results.length - succeeded } };
 }

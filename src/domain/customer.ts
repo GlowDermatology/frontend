@@ -1,6 +1,7 @@
 import { customerDataCopy } from "./copy/customers";
 import type { ContentLanguage } from "./product";
 import type { LedgerEntry } from "./cashback";
+import type { CustomerTag } from "./customer-crm";
 import type { SegmentMember } from "./segment";
 
 export type CustomerStatus = "active" | "deleted";
@@ -113,6 +114,8 @@ export interface Customer {
   /** `balance − held`: what can be spent or subtracted now (may be negative). */
   available: number;
   upcomingAppointments: number;
+  /** Staff tags, in display order (backend B5). */
+  tags: CustomerTag[];
   /** Audience segments the customer belongs to (used for notifications). */
   groups: string[];
   /** Full history, newest first, each row with its `balanceAfter`. */
@@ -182,6 +185,8 @@ export interface CustomerListQuery {
   status?: CustomerStatus;
   /** Segment (group) id. */
   group?: string;
+  /** Slug of a customer tag (`customers/?tag=`). */
+  tag?: string;
   sort: CustomerSort;
   page: number;
   pageSize: CustomerPageSize;

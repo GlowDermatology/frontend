@@ -138,6 +138,7 @@ function malika(): Customer {
       allCount: 13,
     },
     upcomingAppointments: 1,
+    tags: [],
     groups: ["Doimiy mijozlar", "10 mln+ xarid"],
     ledger: [...MALIKA_LEDGER],
     purchases: MALIKA_PURCHASES,
@@ -311,6 +312,7 @@ function fromOrders(id: string): Customer {
       allCount: orders.length,
     },
     upcomingAppointments: 0,
+    tags: [],
     groups: deleted
       ? []
       : [

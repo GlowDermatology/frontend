@@ -9,6 +9,7 @@ import {
 } from "@/domain/customer";
 
 import { paginate, type Page } from "../types";
+import { customersWithTag, customerTags } from "./customer-crm";
 import { buildCustomer } from "./customers";
 import { CUSTOMERS } from "./people";
 import { MOCK_MEMBERS } from "./segments";
@@ -16,7 +17,8 @@ import { mockCustomerSessions } from "./sessions";
 
 /** Mock implementation of `src/data/customers.ts`. */
 export async function getCustomer(id: string): Promise<Customer | null> {
-  return buildCustomer(id);
+  const customer = buildCustomer(id);
+  return customer && { ...customer, tags: customerTags(id) };
 }
 
 /** `CustomerListItem` of a card: `percent` is the active-policy rate as the API spells it ("1.00"). */
@@ -70,10 +72,12 @@ function filtered(query: Omit<CustomerListQuery, "page" | "pageSize">): Customer
   const members = query.group
     ? new Set(MOCK_MEMBERS[query.group]?.members.map((m) => m.id) ?? [])
     : null;
+  const tagged = query.tag ? customersWithTag(query.tag) : null;
   return allRows()
     .filter((row) => {
       if (query.status && row.status !== query.status) return false;
       if (members && !members.has(row.id)) return false;
+      if (tagged && !tagged.has(row.id)) return false;
       if (!term) return true;
       if (row.name.toLowerCase().includes(term)) return true;
       return digits.length >= 3 && row.phone.includes(digits);

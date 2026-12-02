@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/icon";
+import { getAnalyticsSummary } from "@/data/analytics";
 import { requireStaff } from "@/data/auth";
 import { isApiError } from "@/data/api/errors";
 import { getDashboard } from "@/data/dashboard";
@@ -20,7 +21,17 @@ import { AttentionList } from "./attention-list";
 import { parseDashboardQuery } from "./query";
 import { DashboardCharts } from "./charts";
 import { dashboardCopy } from "./copy";
+import { computeDelta, previousWindowDays } from "./delta";
+import { deltaView, versusLabel } from "./delta-view";
 import { FulfilmentBoard } from "./fulfilment-board";
+import { dashboardInsightsCopy } from "./insights-copy";
+import {
+  AppointmentKpiRow,
+  FunnelCard,
+  SearchesCard,
+  StatusBreakdown,
+  TopProductsCard,
+} from "./insights";
 import { RangeControl } from "./range-control";
 import { RecentOrders } from "./recent-orders";
 import { StatCard } from "./stat-card";
@@ -30,6 +41,7 @@ export async function DashboardContent({ searchParams }: { searchParams: Promise
   const parsed = parseDashboardQuery(await searchParams);
   const [now, locale] = await Promise.all([requestNow(), getAdminLocale()]);
   const t = dashboardCopy[locale];
+  const ti = dashboardInsightsCopy[locale];
   const fmt = createFormatter(locale);
   const today = toLocalIsoDate(now);
   // The low-stock card is an extra: an API failure there never blanks the dashboard.
@@ -50,7 +62,18 @@ export async function DashboardContent({ searchParams }: { searchParams: Promise
       query = { range: "custom", from: parsed.from!, to: parsed.to! };
     }
   }
-  const [result, recent] = await Promise.all([getDashboard(query), getRecentOrders(6)]);
+  // The funnels are an extra like the low-stock card: an API failure there leaves the rest alone.
+  const analytics = (q: DashboardQuery) =>
+    getAnalyticsSummary(q).catch((error: unknown) => {
+      if (isApiError(error)) return null;
+      throw error;
+    });
+  const [result, recent, firstAnalytics] = await Promise.all([
+    getDashboard(query),
+    getRecentOrders(6),
+    analytics(query),
+  ]);
+  let summary = firstAnalytics;
   let data;
   if (result.ok) data = result.data;
   else {
@@ -59,12 +82,17 @@ export async function DashboardContent({ searchParams }: { searchParams: Promise
     const fallback = await getDashboard(query);
     if (!fallback.ok) throw new Error("dashboard: today refused by the API");
     data = fallback.data;
+    summary = await analytics(query);
   }
   const invalidRange = Boolean(rangeErrors.from || rangeErrors.to);
   const shown: DashboardQuery =
     invalidRange && parsed.range === "custom" && parsed.from && parsed.to
       ? { range: "custom", from: parsed.from, to: parsed.to }
       : query;
+
+  const vs = versusLabel(previousWindowDays(data.range, data.from, data.to), ti.delta);
+  const change = (current: number, previous: number) =>
+    deltaView(computeDelta(current, previous), vs, ti.delta, fmt);
 
   return (
     <>
@@ -97,18 +125,29 @@ export async function DashboardContent({ searchParams }: { searchParams: Promise
           label={t.stats.orders}
           value={fmt.number(data.stats.orders)}
           note={data.stats.ordersNote}
+          delta={change(data.stats.orders, data.previous.orders)}
+          spark={{
+            values: data.series.map((p) => p.orders),
+            label: ti.delta.sparkline(t.stats.orders),
+          }}
         />
         <StatCard
           icon="coins"
           label={t.stats.revenue}
           value={fmt.number(data.stats.revenue)}
           note={t.stats.revenueNote}
+          delta={change(data.stats.revenue, data.previous.revenue)}
+          spark={{
+            values: data.series.map((p) => p.revenue),
+            label: ti.delta.sparkline(t.stats.revenue),
+          }}
         />
         <StatCard
           icon="user"
           label={t.stats.newCustomers}
           value={fmt.number(data.stats.newCustomers)}
           note={t.stats.newCustomersNote}
+          delta={change(data.stats.newCustomers, data.previous.newCustomers)}
         />
         <StatCard
           icon="users"
@@ -154,7 +193,32 @@ export async function DashboardContent({ searchParams }: { searchParams: Promise
 
       {data.fulfilment && <FulfilmentBoard counters={data.fulfilment} t={t.fulfilment} fmt={fmt} />}
 
+      <AppointmentKpiRow
+        current={data.appointments}
+        previous={data.previousAppointments}
+        vs={vs}
+        t={ti}
+        fmt={fmt}
+      />
+
       <DashboardCharts series={data.series} axisNote={data.axisNote} axisLabels={data.axisLabels} />
+
+      <div className="flex flex-wrap items-start gap-4">
+        <StatusBreakdown
+          counts={data.ordersByStatus}
+          labels={orderLabelsCopy[locale].status}
+          from={data.from}
+          to={data.to}
+          t={ti}
+          fmt={fmt}
+        />
+        <TopProductsCard products={data.topProducts} t={ti} fmt={fmt} />
+      </div>
+
+      <div className="flex flex-wrap items-start gap-4">
+        <FunnelCard summary={summary} t={ti} fmt={fmt} />
+        <SearchesCard summary={summary} t={ti} />
+      </div>
 
       <div className="flex flex-wrap items-start gap-4">
         <RecentOrders

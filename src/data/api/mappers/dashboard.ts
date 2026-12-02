@@ -1,4 +1,5 @@
 import type {
+  AppointmentKpis,
   DashboardData,
   DashboardQuery,
   FulfilmentCounters,
@@ -9,7 +10,12 @@ import { createFormatter, tashkentParts, toLocalIsoDate } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/locales";
 
 import type { QueryValue } from "../client";
-import type { ApiDashboard, ApiDashboardBucket, ApiDashboardFulfilment } from "../types";
+import type {
+  ApiDashboard,
+  ApiDashboardAppointments,
+  ApiDashboardBucket,
+  ApiDashboardFulfilment,
+} from "../types";
 
 /**
  * Dashboard: the screen's query → `dashboard/?range=&from=&to=` and the
@@ -62,10 +68,14 @@ export function mapDashboard(api: ApiDashboard, locale: Locale = "uz"): Dashboar
     }
     return fmt.dayMonthShort(b.start);
   };
+  // `appointment_buckets` mirrors `buckets` one to one; matched by start so a window never shifts it.
+  const appointmentsAt = new Map(api.appointment_buckets?.map((b) => [b.start, b.count]));
   const series: SeriesPoint[] = window.map((b) => ({
     label: label(b),
     revenue: b.revenue,
     orders: b.orders,
+    appointments: appointmentsAt.get(b.start) ?? 0,
+    start: b.start,
   }));
   const n = window.length;
   const axis = (b: ApiDashboardBucket | undefined): string =>
@@ -80,6 +90,23 @@ export function mapDashboard(api: ApiDashboard, locale: Locale = "uz"): Dashboar
     axisLabels: [axis(window[0]), axis(window[Math.floor((n - 1) / 2)]), axis(window[n - 1])],
     series,
     previousPeriodOrders: api.previous_period_orders,
+    previous: {
+      orders: api.previous?.orders ?? api.previous_period_orders,
+      revenue: api.previous?.revenue ?? 0,
+      newCustomers: api.previous?.new_customers ?? 0,
+    },
+    appointments: mapAppointmentKpis(api.appointments),
+    previousAppointments: mapAppointmentKpis(api.previous_appointments),
+    topProducts: (api.top_products ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      quantity: p.quantity,
+      revenue: p.revenue,
+    })),
+    ordersByStatus: Object.entries(api.orders_by_status ?? {}).map(([status, count]) => ({
+      status,
+      count,
+    })),
     stats: {
       orders: api.stats.orders,
       revenue: api.stats.revenue,
@@ -101,6 +128,19 @@ export function mapDashboard(api: ApiDashboard, locale: Locale = "uz"): Dashboar
       yandexFailing: api.attention.yandex_failing ?? false,
     },
     fulfilment: mapFulfilment(api.fulfilment),
+  };
+}
+
+/** `appointments` / `previous_appointments`; zeros when an older API sends none. */
+export function mapAppointmentKpis(
+  api: ApiDashboardAppointments | null | undefined,
+): AppointmentKpis {
+  return {
+    booked: api?.booked ?? 0,
+    completed: api?.completed ?? 0,
+    cancelled: api?.cancelled ?? 0,
+    noShow: api?.no_show ?? 0,
+    revenue: api?.revenue ?? 0,
   };
 }
 

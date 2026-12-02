@@ -15,6 +15,42 @@ export interface SeriesPoint {
   label: string;
   revenue: number;
   orders: number;
+  /** Appointments (booked) starting in the bucket (`appointment_buckets`). */
+  appointments: number;
+  /** Bucket start as the API spells it (`2026-10-24T09:00:00+05:00`): the drill-down's source. */
+  start: string;
+}
+
+/** The same-length window just before the shown one (`dashboard.previous`, backend B5). */
+export interface PreviousStats {
+  orders: number;
+  revenue: number;
+  newCustomers: number;
+}
+
+/** Appointment counters of a window (`dashboard.appointments`, backend B5). */
+export interface AppointmentKpis {
+  /** Requested, confirmed or attended. */
+  booked: number;
+  completed: number;
+  cancelled: number;
+  /** Confirmed, never marked attended, already over. */
+  noShow: number;
+  /** Price of the attended ones, so‘m. */
+  revenue: number;
+}
+
+export interface TopProduct {
+  id: number;
+  name: string;
+  quantity: number;
+  revenue: number;
+}
+
+/** One slice of `orders_by_status`, in the API's key order. */
+export interface StatusCount {
+  status: string;
+  count: number;
 }
 
 /**
@@ -51,6 +87,13 @@ export interface DashboardData {
   series: SeriesPoint[];
   /** Orders of the period of the same length just before (contract §2.10). */
   previousPeriodOrders: number;
+  previous: PreviousStats;
+  appointments: AppointmentKpis;
+  previousAppointments: AppointmentKpis;
+  /** At most 5, by line total, over the orders paid in the window and not cancelled. */
+  topProducts: TopProduct[];
+  /** Orders created in the window by status (every status present; zeros kept). */
+  ordersByStatus: StatusCount[];
   stats: {
     /** Σ of every bucket (the chart may show a window of them). */
     orders: number;

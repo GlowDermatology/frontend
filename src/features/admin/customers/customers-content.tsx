@@ -5,6 +5,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { optionalRead } from "@/data/api/optional-read";
 import { requireStaff } from "@/data/auth";
+import { listCustomerTags } from "@/data/customer-crm";
 import { listCustomers } from "@/data/customers";
 import { listSegmentOptions } from "@/data/segments";
 import { copyFor, getAdminLocale, getFormat } from "@/lib/i18n/admin-locale";
@@ -16,6 +17,7 @@ import { Pagination } from "../shared/pagination";
 import type { SearchParams } from "../shared/url-state";
 import { pageRangeText } from "../specialists/form-kit";
 import { customersCopy } from "./copy";
+import { customerCrmCopy } from "./crm-copy";
 import { CustomersTable } from "./customers-table";
 import { CustomersToolbar } from "./customers-toolbar";
 import { CUSTOMER_PAGE_SIZES, type CustomerPageSize } from "@/domain/customer";
@@ -33,10 +35,12 @@ export async function CustomersContent({ searchParams }: { searchParams: Promise
   const query = parseCustomerQuery(await searchParams);
   // The group options are a convenience: when `GET segments/` fails, the
   // filter offers "all" and the current `#id` and the rows still render.
-  const [page, groups, t, fmt, locale] = await Promise.all([
+  const [page, groups, tags, t, crmT, fmt, locale] = await Promise.all([
     listCustomers(query),
     optionalRead("customers group options", listSegmentOptions, []),
+    optionalRead("customers tag options", listCustomerTags, []),
     copyFor(customersCopy),
+    copyFor(customerCrmCopy),
     getFormat(),
     getAdminLocale(),
   ]);
@@ -58,6 +62,10 @@ export async function CustomersContent({ searchParams }: { searchParams: Promise
               <Icon name="users" size={18} />
               {t.groups}
             </Link>
+            <Link href="/admin/customers/tags" className={buttonStyles({ variant: "secondary" })}>
+              <Icon name="tag" size={18} />
+              {crmT.tags.manage}
+            </Link>
           </>
         }
       />
@@ -67,7 +75,7 @@ export async function CustomersContent({ searchParams }: { searchParams: Promise
           aria-label={t.listLabel}
           className="overflow-hidden rounded-lg bg-surface-raised shadow-sm"
         >
-          <CustomersToolbar key={query.q ?? ""} query={query} groups={groups} />
+          <CustomersToolbar key={query.q ?? ""} query={query} groups={groups} tags={tags} />
           {page.items.length > 0 ? (
             <CustomersTable customers={page.items} t={t} fmt={fmt} locale={locale} />
           ) : (

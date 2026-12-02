@@ -546,6 +546,12 @@ describe("dashboard (§5.7)", () => {
       to: "2026-10-24",
       bucket: "hour",
       buckets: hours,
+      previous: { orders: 4, revenue: 0, new_customers: 0 },
+      appointment_buckets: [],
+      appointments: { booked: 0, completed: 0, cancelled: 0, no_show: 0, revenue: 0 },
+      previous_appointments: { booked: 0, completed: 0, cancelled: 0, no_show: 0, revenue: 0 },
+      top_products: [],
+      orders_by_status: {},
       previous_period_orders: 4,
       stats: {
         orders: 2,

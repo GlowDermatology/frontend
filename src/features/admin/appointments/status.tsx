@@ -52,10 +52,13 @@ export const STATUS_LOOK: Readonly<
 export function StatusLegend({
   statuses = STATUS_ORDER,
   hatch = true,
+  drag = false,
   className,
 }: {
   statuses?: ReadonlyArray<AppointmentStatus>;
   hatch?: boolean;
+  /** Add the «drag to move» hint (the boards where a visit can be dragged). */
+  drag?: boolean;
   className?: string;
 }) {
   const t = useCopy(appointmentsCopy).legend;
@@ -82,6 +85,7 @@ export function StatusLegend({
           {t.unavailable}
         </li>
       )}
+      {drag && <li className="font-normal text-ink-muted">{t.drag}</li>}
     </ul>
   );
 }

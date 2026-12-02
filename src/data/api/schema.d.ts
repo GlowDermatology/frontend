@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: d94f0472868db8666d44b08f64c21c3734d2cae0
- * Generated: 2026-12-01T15:58:14.518Z (openapi-typescript)
+ * Commit: 1f3f217c19f2cc0ec998e3d973bd441d645a5723
+ * Generated: 2026-12-01T22:37:30.135Z (openapi-typescript)
  */
 
 export interface paths {
@@ -2985,6 +2985,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appointments/{id}/reschedule/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Move an own `requested`/`confirmed` appointment to a new `start` (aware datetime), optionally at another `location_id` or for another `service_id` of the same specialist (the specialist never changes). Allowed while `can_reschedule` (the cancel rule), else 409 `reschedule_not_allowed`. The start is checked like booking (lead time, horizon, grid, hours, busy, own overlap; the appointment's own slot counts as free): `in_past`, `out_of_range`, `invalid`, `outside_working_hours`, `slot_unavailable` on `start`; a lost race answers 409 `slot_taken`; a start equal to the current slot answers 400 `invalid` on `start`. Status unchanged; event `rescheduled` (by the customer) and a `push.appointment` notice follow. 404 for another customer's appointment. */
+        post: operations["customer_appointments_reschedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login/": {
         parameters: {
             query?: never;
@@ -4203,6 +4220,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialists/{id}/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A status per Tashkent day of `from … to` (default today … +30 days; at most 31 days, else 400 on `to`; clamped to today … the booking horizon) for one specialist, service and clinic, by the rules of `specialists/{id}/slots/` computed in one pass: `available` (`free_count` > 0, `first_slot`), `full` (working, no free start incl. the lead-time cut-off today) or `off` (no hours, closure, blocked day, day off or another clinic). `next_free` is the first free slot of the whole booking horizon, whatever the range. Cached publicly for 60 s. */
+        get: operations["customer_specialist_calendar_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialists/{id}/slots/": {
         parameters: {
             query?: never;
@@ -5097,6 +5131,37 @@ export interface components {
             ids: number[];
             status: components["schemas"]["OrderStatusEnum"];
         };
+        Calendar: {
+            days: components["schemas"]["CalendarDay"][];
+            duration_min: number;
+            location_id: number;
+            /** @description First free slot of the whole booking horizon (not only the range). */
+            next_free: components["schemas"]["CalendarNextFree"] | null;
+            service_id: number;
+            specialist_id: number;
+        };
+        CalendarDay: {
+            /** Format: date */
+            date: string;
+            /** @description The earliest free start, "HH:MM" Tashkent. */
+            first_slot: string | null;
+            /** @description Free start times that day (0 unless `available`). */
+            free_count: number;
+            status: components["schemas"]["CalendarDayStatusEnum"];
+        };
+        /**
+         * @description * `available` - available
+         *     * `full` - full
+         *     * `off` - off
+         * @enum {string}
+         */
+        CalendarDayStatusEnum: "available" | "full" | "off";
+        CalendarNextFree: {
+            /** Format: date */
+            date: string;
+            /** Format: date-time */
+            start_at: string;
+        };
         /** @description ``NotificationRecord.tests[]``: one test push of a revision to one test device. */
         CampaignTest: {
             /** Format: date-time */
@@ -5558,6 +5623,8 @@ export interface components {
         /** @description C§2.11 ``Appointment`` of the customer audience (``note`` is the customer's own note). */
         CustomerAppointment: {
             readonly can_cancel: boolean;
+            /** @description Same rule as `can_cancel`: `POST appointments/{id}/reschedule/` is allowed. */
+            readonly can_reschedule: boolean;
             /** Format: date-time */
             cancelled_at: string | null;
             readonly cancelled_by: (components["schemas"]["AppointmentCancelledByEnum"] | components["schemas"]["NullEnum"]) | null;
@@ -8874,6 +8941,15 @@ export interface components {
          * @enum {string}
          */
         RequestedViaEnum: "app" | "admin";
+        /** @description The specialist never changes: only the start, and optionally the clinic and the service. */
+        RescheduleRequest: {
+            /** @description Default: the booked clinic. */
+            location_id?: number;
+            /** @description Default: the booked service (one of the same specialist's active services otherwise). */
+            service_id?: number;
+            /** Format: date-time */
+            start: string;
+        };
         ResetPasswordRequest: {
             password: string;
             verification_token: string;
@@ -27134,6 +27210,106 @@ export interface operations {
             };
         };
     };
+    customer_appointments_reschedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description Client-generated UUID; replays return the stored response with `Idempotent-Replayed: true`. */
+                "Idempotency-Key": string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id": string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform": "android" | "ios" | "web";
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAppointment"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
     customer_auth_login: {
         parameters: {
             query?: never;
@@ -33980,6 +34156,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Specialist"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_specialist_calendar_list: {
+        parameters: {
+            query: {
+                /** @description YYYY-MM-DD */
+                from?: string;
+                location_id: number;
+                service_id: number;
+                /** @description YYYY-MM-DD */
+                to?: string;
+            };
+            header?: {
+                /** @description First supported tag among uz, ru, en in q-order; else the customer's language, else uz. */
+                "Accept-Language"?: string;
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id"?: string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform"?: "android" | "ios" | "web";
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
                 };
             };
             400: {

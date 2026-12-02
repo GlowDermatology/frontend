@@ -2,27 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Field, TextArea } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { acceptTerms } from "@/data/shop/account.actions";
-import { bookAppointment, freeSlots } from "@/data/shop/commerce.actions";
+import { bookAppointment } from "@/data/shop/commerce.actions";
 import type { ShopLocation } from "@/domain/shop";
-import type { ShopAppointment, ShopSlots } from "@/domain/shop-account";
+import type { ShopAppointment } from "@/domain/shop-account";
 import { useIdempotencyKey } from "@/lib/actions/idempotency";
 import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/cn";
-import {
-  addDays,
-  formatDayMonthShortLocale,
-  formatDuration,
-  formatLongDate,
-  formatTime,
-  formatWeekdayShort,
-  startOfLocalDay,
-} from "@/lib/format";
+import { formatDuration, formatLongDate, formatTime } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/locales";
 
 import { FormAlert } from "../account/controls";
@@ -32,6 +24,9 @@ import { failureText, useShopAction } from "../account/use-shop-action";
 import { bookingCopy } from "../copy/booking";
 import { commonCopy } from "../copy/common";
 import { shopHref, shopPath } from "../routing/routes";
+import { DayStrip } from "./day-strip";
+import { TimeGrid } from "./time-grid";
+import { useCalendar, useDaySlots } from "./use-booking-data";
 import { hasSignedInHint, runShopAction } from "../shared/action-client";
 
 /**
@@ -59,8 +54,6 @@ interface Selection {
   date: string | null;
   time: string | null;
 }
-
-const HORIZON_DAYS = 30;
 
 export function selectionQuery(selection: Selection) {
   return {
@@ -91,14 +84,10 @@ export function BookingFlow({
   const money = bookingCopy[locale].money;
   const common = commonCopy[locale];
   const [selection, setSelection] = useState<Selection>(initial);
-  const [slots, setSlots] = useState<ShopSlots | null>(null);
-  const [slotsFor, setSlotsFor] = useState<string | null>(null);
-  const [slotReload, setSlotReload] = useState(0);
   const [note, setNote] = useState("");
   const [gateOpen, setGateOpen] = useState(false);
   const [consent, setConsent] = useState(false);
   const [booked, setBooked] = useState<ShopAppointment | null>(null);
-  const slotRunner = useShopAction(locale);
   const bookRunner = useShopAction(locale);
   const key = useIdempotencyKey();
   const signedIn = useSignedInHint();
@@ -111,10 +100,14 @@ export function BookingFlow({
     selection.service && !selection.specialist
       ? specialists.filter((item) => item.services.some((s) => s.id === selection.service))
       : specialists;
-  const slotKey =
-    specialist && service && location && selection.date
-      ? `${specialist.id}:${service.id}:${location.id}:${selection.date}`
-      : null;
+  const ids = {
+    specialistId: specialist?.id ?? null,
+    serviceId: service?.id ?? null,
+    locationId: location?.id ?? null,
+  };
+  const calendar = useCalendar(locale, ids, today);
+  const daySlots = useDaySlots(locale, ids, selection.date);
+  const slots = daySlots.slots;
 
   const update = (patch: Partial<Selection>) => {
     const next = { ...selection, ...patch };
@@ -129,7 +122,6 @@ export function BookingFlow({
       next.location !== selection.location ||
       next.date !== selection.date
     ) {
-      setSlotsFor(null);
       key.renew();
     } else if (next.time !== selection.time) {
       key.renew();
@@ -142,35 +134,7 @@ export function BookingFlow({
     );
   };
 
-  const loadSlots = slotRunner.run;
-  useEffect(() => {
-    if (!slotKey || !specialist || !service || !location || !selection.date) return;
-    let cancelled = false;
-    const date = selection.date;
-    void loadSlots((csrf) => {
-      void csrf;
-      return freeSlots({
-        locale,
-        specialistId: specialist.id,
-        serviceId: service.id,
-        locationId: location.id,
-        date,
-      });
-    }).then((result) => {
-      if (cancelled) return;
-      setSlots(result.ok && result.data.locationId === location.id ? result.data : null);
-      setSlotsFor(slotKey);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [slotKey, specialist, service, location, selection.date, locale, loadSlots, slotReload]);
-
-  const days = Array.from({ length: HORIZON_DAYS }, (_, index) => addDays(today, index));
-  const slot =
-    slotsFor === slotKey
-      ? (slots?.slots.find((item) => item.start === selection.time) ?? null)
-      : null;
+  const slot = slots?.slots.find((item) => item.start === selection.time) ?? null;
   const currentPath = shopHref(locale, { kind: "booking" }, selectionQuery(selection));
 
   const confirm = async () => {
@@ -208,8 +172,7 @@ export function BookingFlow({
       });
     } else if (result.code === "slot_taken" || result.fieldErrors?.start) {
       update({ time: null });
-      setSlotsFor(null);
-      setSlotReload((count) => count + 1);
+      daySlots.reload();
     }
   };
 
@@ -430,90 +393,29 @@ export function BookingFlow({
       {specialist && service && location ? (
         <section className={stepClass} aria-label={`${copy.steps.date}, ${copy.steps.time}`}>
           {heading(4, copy.chooseDate, null)}
-          <div
-            role="radiogroup"
-            aria-label={copy.chooseDate}
-            className="-mx-1 flex [scrollbar-width:thin] gap-2 overflow-x-auto px-1 pb-2"
-          >
-            {days.map((day) => {
-              const active = selection.date === day;
-              const instant = startOfLocalDay(day);
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    bookRunner.setError(null);
-                    update({ date: day, time: null });
-                  }}
-                  className={cn(
-                    "flex w-16 shrink-0 flex-col items-center gap-1 rounded-md border py-2.5 transition-colors",
-                    active ? "border-ink bg-ink text-surface" : "border-line hover:border-gold-ink",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "text-caption uppercase",
-                      active ? "text-surface" : "text-ink-muted",
-                    )}
-                  >
-                    {day === today ? copy.today : formatWeekdayShort(instant, locale)}
-                  </span>
-                  <span className="text-label tabular-nums">
-                    {formatDayMonthShortLocale(instant, locale)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <DayStrip
+            locale={locale}
+            today={today}
+            date={selection.date}
+            calendar={calendar}
+            onPick={(date, time) => {
+              bookRunner.setError(null);
+              update({ date, time: time ?? null });
+            }}
+          />
           {selection.date ? (
-            <div className="flex flex-col gap-3">
-              <h3 className="m-0 text-label text-ink">{copy.chooseTime}</h3>
-              {!slot && bookRunner.error?.code === "slot_taken" ? (
-                <FormAlert>{copy.slotTaken}</FormAlert>
-              ) : null}
-              {slotRunner.pending || slotsFor !== slotKey ? (
-                <p className="m-0 text-body-sm text-ink-muted" role="status">
-                  {copy.loadingSlots}
-                </p>
-              ) : !slots ? (
-                slotRunner.error ? (
-                  <FormAlert>{failureText(slotRunner.error, locale)}</FormAlert>
+            <TimeGrid
+              locale={locale}
+              date={selection.date}
+              daySlots={daySlots}
+              time={selection.time}
+              onPick={(time) => update({ time })}
+              notice={
+                !slot && bookRunner.error?.code === "slot_taken" ? (
+                  <FormAlert>{copy.slotTaken}</FormAlert>
                 ) : null
-              ) : slots.slots.length === 0 ? (
-                <p className="m-0 text-body text-ink-muted">
-                  {slots.workingHours ? copy.noSlots : copy.notWorking}
-                </p>
-              ) : (
-                <div
-                  role="radiogroup"
-                  aria-label={copy.slotsLabel(
-                    formatLongDate(startOfLocalDay(selection.date), locale),
-                  )}
-                  className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2"
-                >
-                  {slots.slots.map((item) => (
-                    <button
-                      key={item.start}
-                      type="button"
-                      role="radio"
-                      aria-checked={selection.time === item.start}
-                      onClick={() => update({ time: item.start })}
-                      className={cn(
-                        "h-11 rounded-md border text-label tabular-nums transition-colors",
-                        selection.time === item.start
-                          ? "border-gold-ink bg-gold text-on-gold"
-                          : "border-line hover:border-gold-ink",
-                      )}
-                    >
-                      {item.start}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+              }
+            />
           ) : null}
         </section>
       ) : null}

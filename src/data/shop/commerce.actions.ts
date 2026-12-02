@@ -2,6 +2,7 @@
 
 import {
   mapAppointment,
+  mapCalendar,
   mapCart,
   mapOrder,
   mapPayLink,
@@ -18,6 +19,7 @@ import {
 import {
   apiAddCartItem,
   apiBook,
+  apiCalendar,
   apiCancelAppointment,
   apiCancelOrder,
   apiCheckout,
@@ -29,11 +31,14 @@ import {
   apiQr,
   apiRemoveCartItem,
   apiReorder,
+  apiReschedule,
   apiSetCartQuantity,
   apiSimulatePayment,
   apiSlots,
 } from "@/data/api/customer/commerce";
+import { mockCalendar } from "@/data/mock/shop-calendar";
 import { guardCustomerAction } from "@/data/customer-auth/session";
+import { dataSource } from "@/data/source";
 import type { ActionResult } from "@/data/types";
 import { isPaymentProvider } from "@/domain/order";
 import type { DeliveryChoice } from "@/domain/shop-delivery";
@@ -41,6 +46,7 @@ import type {
   Fulfilment,
   PaymentProvider,
   ShopAppointment,
+  ShopCalendar,
   ShopCart,
   ShopOrder,
   ShopQrToken,
@@ -49,6 +55,7 @@ import type {
 } from "@/domain/shop-account";
 import { shopHref } from "@/features/shop/routing/routes";
 import { serverEnv } from "@/lib/env.server";
+import { addDays, toLocalIsoDate } from "@/lib/format";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 
 import { paymentSandboxEnabled } from "./payment-sandbox";
@@ -413,6 +420,89 @@ export async function freeSlots(input: {
     };
   } catch (error) {
     return toShopFailure(error, locale, { route: "auth" });
+  }
+}
+
+const ISO_DAY = /^d{4}-d{2}-d{2}$/;
+
+/**
+ * Day statuses of one specialist / service / clinic for the booking strip
+ * (public, **O**: no session). `from … to` is the strip's range; the API clamps
+ * it to today … the booking horizon and answers the whole horizon's
+ * `next_free`. The mock source derives the same shape from its slot logic.
+ */
+export async function specialistCalendar(input: {
+  locale: string;
+  specialistId: number;
+  serviceId: number;
+  locationId: number;
+  from: string;
+  to: string;
+}): Promise<ActionResult<ShopCalendar>> {
+  const locale = localeOf(input.locale);
+  const specialistId = positiveInt(input.specialistId);
+  const serviceId = positiveInt(input.serviceId);
+  const locationId = positiveInt(input.locationId);
+  const from = typeof input.from === "string" && ISO_DAY.test(input.from) ? input.from : null;
+  const to = typeof input.to === "string" && ISO_DAY.test(input.to) ? input.to : null;
+  if (!specialistId || !serviceId || !locationId || !from || !to || to < from) {
+    return invalid(locale);
+  }
+  if (to > addDays(from, 30)) return invalid(locale);
+  try {
+    if ((await dataSource()) === "mock") {
+      return {
+        ok: true,
+        data: mockCalendar({
+          specialistId,
+          serviceId,
+          locationId,
+          from,
+          to,
+          today: toLocalIsoDate(new Date()),
+        }),
+      };
+    }
+    return {
+      ok: true,
+      data: mapCalendar(
+        (await apiCalendar(locale, specialistId, serviceId, locationId, from, to)).data,
+      ),
+    };
+  } catch (error) {
+    return toShopFailure(error, locale, { route: "auth" });
+  }
+}
+
+/**
+ * Moves an own appointment to a new start (the specialist, service and clinic
+ * stay). Idempotent per `idempotencyKey`; refusals (`reschedule_not_allowed`,
+ * `slot_unavailable`, `outside_working_hours`, …) arrive as the failure's code.
+ */
+export async function rescheduleAppointment(input: {
+  locale: string;
+  id: number;
+  start: string;
+  idempotencyKey: string;
+  csrf: string;
+}): Promise<ActionResult<ShopAppointment>> {
+  const locale = localeOf(input.locale);
+  const guard = await guardCustomerAction(input.csrf);
+  if (!guard.ok) return guard;
+  const id = positiveInt(input.id);
+  if (!id || typeof input.start !== "string" || Number.isNaN(Date.parse(input.start))) {
+    return invalid(locale);
+  }
+  try {
+    const { data } = await apiReschedule(
+      locale,
+      id,
+      { start: input.start },
+      String(input.idempotencyKey),
+    );
+    return { ok: true, data: mapAppointment(data, serverEnv.mediaHosts()) };
+  } catch (error) {
+    return toShopFailure(error, locale);
   }
 }
 

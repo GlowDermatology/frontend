@@ -8,6 +8,8 @@ import {
   type CustomerStatus,
 } from "@/domain/customer";
 
+import { parseTagSlug } from "@/domain/customer-crm";
+
 import {
   firstParam,
   oneOf,
@@ -41,6 +43,7 @@ export function parseCustomerQuery(params: SearchParams): CustomerListQuery {
     q: parseSearchParam(firstParam(params, "q")),
     status: oneOf(firstParam(params, "status"), STATUSES),
     group: parseGroupParam(firstParam(params, "group")),
+    tag: parseTagSlug(firstParam(params, "tag")),
     sort: oneOf(firstParam(params, "sort"), CUSTOMER_SORTS) ?? "registered_desc",
     page: positiveInt(firstParam(params, "page"), 1),
     pageSize: size ? (Number(size) as CustomerPageSize) : 20,
@@ -56,6 +59,7 @@ export function customerListHref(
     q: query.q,
     status: query.status,
     group: query.group,
+    tag: query.tag,
     sort: query.sort && query.sort !== "registered_desc" ? query.sort : undefined,
     size: query.pageSize && query.pageSize !== 20 ? query.pageSize : undefined,
     page: query.page && query.page > 1 ? query.page : undefined,
@@ -63,5 +67,5 @@ export function customerListHref(
 }
 
 export function hasActiveCustomerFilters(query: CustomerListQuery): boolean {
-  return Boolean(query.q || query.status || query.group);
+  return Boolean(query.q || query.status || query.group || query.tag);
 }

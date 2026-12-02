@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { requireStaff } from "@/data/auth";
+import { listCustomerTags } from "@/data/customer-crm";
 import { getCustomer, listCustomerSessions } from "@/data/customers";
 import { requestNow } from "@/data/now";
 
@@ -17,12 +18,21 @@ import { CustomerView } from "./customer-view";
 export async function CustomerContent({ params }: { params: Promise<{ customerId: string }> }) {
   await requireStaff();
   const { customerId } = await params;
-  const [customer, now, sessions] = await Promise.all([
+  const [customer, now, sessions, tagOptions] = await Promise.all([
     getCustomer(customerId),
     requestNow(),
     // «Faol seanslar» (B-W1): a failed read leaves the rest of the card working.
     listCustomerSessions(customerId).catch(() => null),
+    // The tag picker is an extra: a failed read leaves the card working (the dialog says so).
+    listCustomerTags().catch(() => null),
   ]);
   if (!customer) notFound();
-  return <CustomerView customer={customer} now={now.toISOString()} sessions={sessions} />;
+  return (
+    <CustomerView
+      customer={customer}
+      now={now.toISOString()}
+      sessions={sessions}
+      tagOptions={tagOptions}
+    />
+  );
 }

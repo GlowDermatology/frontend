@@ -7,6 +7,7 @@ import {
   deletePendingAttribute,
   deletePendingBanner,
   deletePendingCategory,
+  deletePendingCustomerTag,
 } from "@/data/pending-deletes";
 import { parseBeaconBody } from "@/features/admin/shared/pending-delete";
 import { serverEnv } from "@/lib/env.server";
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest) {
   for (const item of body.items) {
     if (item.kind === "banner") await deletePendingBanner(item.id, body.csrf);
     else if (item.kind === "category") await deletePendingCategory(item.id, body.csrf);
+    else if (item.kind === "customer-tag") await deletePendingCustomerTag(item.id, body.csrf);
     else await deletePendingAttribute(item.kind, item.id, body.csrf);
   }
   return reply(204);

@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { formatPercent, type LedgerEntry } from "@/domain/cashback";
 import { customerDataCopy } from "@/domain/copy/customers";
+import type { CustomerTag } from "@/domain/customer-crm";
 import {
   canAdjustCashback,
   canNotify,
@@ -26,9 +27,13 @@ import { useAdminLocale, useCopy } from "@/lib/i18n/admin-context";
 import { useFormat } from "@/lib/i18n/admin-hooks";
 
 import { AdjustCashbackDialog } from "./adjust-cashback-dialog";
+import { AppointmentsTab } from "./appointments-tab";
 import { customersCopy } from "./copy";
+import { customerCrmCopy } from "./crm-copy";
+import { CustomerTagsEditor } from "./customer-tags-editor";
 import { balanceNote, customerDisplayName } from "./labels";
 import { LedgerTable, PurchasesTable } from "./ledger";
+import { NotesTab } from "./notes-tab";
 import { SessionsSection } from "./sessions-section";
 
 const LEDGER_PREVIEW = 6;
@@ -39,6 +44,8 @@ interface CustomerViewProps {
   now: string;
   /** First page of «Faol seanslar» (`null`: it could not be read). */
   sessions: Page<CustomerSession> | null;
+  /** Every customer tag, for the "Edit tags" dialog (`null`: they could not be read). */
+  tagOptions: CustomerTag[] | null;
 }
 
 /** The card's ledger and balances, as last loaded or as the last adjustment left them. */
@@ -80,8 +87,9 @@ function Metric({
 const tabTrigger =
   "h-11 border-b-2 border-transparent px-3 text-[14px] leading-[18px] font-semibold text-ink transition-colors duration-150 hover:border-line-strong data-[state=active]:border-gold data-[state=active]:font-bold";
 
-export function CustomerView({ customer, now, sessions }: CustomerViewProps) {
+export function CustomerView({ customer, now, sessions, tagOptions }: CustomerViewProps) {
   const copy = useCopy(customersCopy);
+  const crm = useCopy(customerCrmCopy);
   const t = copy.card;
   const domain = useCopy(customerDataCopy);
   const locale = useAdminLocale();
@@ -93,9 +101,11 @@ export function CustomerView({ customer, now, sessions }: CustomerViewProps) {
   // contain the entry); mock mode keeps the locally prepended entry.
   const [source, setSource] = useState(customer);
   const [state, setState] = useState(() => ledgerState(customer));
+  const [tags, setTags] = useState(customer.tags);
   if (source !== customer) {
     setSource(customer);
     setState(ledgerState(customer));
+    setTags(customer.tags);
   }
   const [tab, setTab] = useState("cashback");
   const [showAll, setShowAll] = useState(false);
@@ -136,6 +146,12 @@ export function CustomerView({ customer, now, sessions }: CustomerViewProps) {
                 ? ` · ${t.deletedAt(fmt.dateLong(customer.deletedAt))}`
                 : ` · ${t.language[customer.language]}`}
             </p>
+            <CustomerTagsEditor
+              customerId={customer.id}
+              tags={tags}
+              options={tagOptions}
+              onSaved={setTags}
+            />
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -260,6 +276,12 @@ export function CustomerView({ customer, now, sessions }: CustomerViewProps) {
               <Tabs.Trigger value="device" className={tabTrigger}>
                 {t.tabDevices}
               </Tabs.Trigger>
+              <Tabs.Trigger value="appointments" className={tabTrigger}>
+                {crm.tabs.appointments}
+              </Tabs.Trigger>
+              <Tabs.Trigger value="notes" className={tabTrigger}>
+                {crm.tabs.notes}
+              </Tabs.Trigger>
             </Tabs.List>
 
             <Tabs.Content value="cashback" className="focus-visible:outline-offset-[-2px]">
@@ -352,6 +374,14 @@ export function CustomerView({ customer, now, sessions }: CustomerViewProps) {
                 {t.devicesNote}
               </p>
             </Tabs.Content>
+
+            <Tabs.Content value="appointments" className="focus-visible:outline-offset-[-2px]">
+              <AppointmentsTab customerId={customer.id} />
+            </Tabs.Content>
+
+            <Tabs.Content value="notes" className="focus-visible:outline-offset-[-2px]">
+              <NotesTab customerId={customer.id} now={now} />
+            </Tabs.Content>
           </section>
         </Tabs.Root>
 
@@ -368,12 +398,21 @@ export function CustomerView({ customer, now, sessions }: CustomerViewProps) {
               {t.language[customer.language]}
             </DetailRow>
             <DetailRow label={t.appointments} className="leading-5">
-              {customer.upcomingAppointments > 0
-                ? t.planned(
+              {customer.upcomingAppointments > 0 ? (
+                <button
+                  type="button"
+                  aria-label={crm.appointments.planned}
+                  onClick={() => setTab("appointments")}
+                  className="p-0 text-left font-bold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-gold"
+                >
+                  {t.planned(
                     customer.upcomingAppointments,
                     fmt.number(customer.upcomingAppointments),
-                  )
-                : t.notPlanned}
+                  )}
+                </button>
+              ) : (
+                t.notPlanned
+              )}
             </DetailRow>
           </dl>
           <span aria-hidden="true" className="h-px bg-line" />

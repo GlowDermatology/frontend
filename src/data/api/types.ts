@@ -141,6 +141,18 @@ export type ApiActor = Schemas["Actor"];
 /* --- Customers, cashback policy and the staff directory (F2c: contract §2.6, §2.7, §2.16) --- */
 
 export type ApiCustomerCard = Schemas["CustomerCard"];
+
+/* --- Customer CRM: tags, notes, appointment history (backend B5) --- */
+
+export type ApiCustomerTag = Schemas["CustomerTag"];
+export type ApiCustomerTagWrite = Schemas["CustomerTagWriteRequest"];
+export type ApiCustomerTagPatch = Schemas["PatchedCustomerTagPatchRequest"];
+export type ApiPaginatedCustomerTags = Schemas["PaginatedCustomerTagList"];
+export type ApiCustomerTagResults = Schemas["CustomerTagResults"];
+export type ApiCustomerNote = Schemas["CustomerNote"];
+export type ApiPaginatedCustomerNotes = Schemas["PaginatedCustomerNoteList"];
+export type ApiCustomerHistoryAppointment = Schemas["CustomerHistoryAppointment"];
+export type ApiPaginatedCustomerHistory = Schemas["PaginatedCustomerHistoryAppointmentList"];
 export type ApiCustomerTier = Schemas["CustomerTier"];
 export type ApiLedgerEntry = Schemas["LedgerEntry"];
 export type ApiPurchase = Schemas["Purchase"];

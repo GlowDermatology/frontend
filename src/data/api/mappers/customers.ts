@@ -22,6 +22,7 @@ import type {
   ApiLedgerEntry,
   ApiPurchase,
 } from "../types";
+import { mapCustomerTag } from "./customer-crm";
 import { DELETED_CUSTOMER_NAME } from "./appointments";
 import { idString, nullToUndefined, customerContact } from "./common";
 
@@ -129,6 +130,7 @@ export function mapCustomerCard(api: ApiCustomerCard): Customer {
     held: api.held,
     available: api.available,
     upcomingAppointments: api.upcoming_appointments,
+    tags: (api.tags ?? []).map(mapCustomerTag),
     groups: api.groups.map((group) => group.name),
     ledger: api.ledger.map(mapLedgerEntry),
     purchases: api.purchases.map(mapPurchase),
@@ -193,6 +195,7 @@ export function customerFilterParams(
     search: query.q,
     status: query.status,
     segment: query.group,
+    tag: query.tag,
     ordering: ordering === "-registered_at" ? undefined : ordering,
   };
 }

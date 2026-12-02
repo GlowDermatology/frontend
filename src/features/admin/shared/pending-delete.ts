@@ -39,8 +39,15 @@ export function dismissOutcome(reason: ToastDismissReason): "undo" | "commit" {
   return reason === "action" ? "undo" : "commit";
 }
 
-/** What can be deleted through the undo window; the attribute kinds are keyed by slug. */
-export const PENDING_KINDS = ["banner", "category", "brand", "skin-type", "concern"] as const;
+/** What can be deleted through the undo window; the attribute kinds are keyed by slug, a customer tag by its id. */
+export const PENDING_KINDS = [
+  "banner",
+  "category",
+  "brand",
+  "skin-type",
+  "concern",
+  "customer-tag",
+] as const;
 export type PendingKind = (typeof PENDING_KINDS)[number];
 
 export interface PendingDeleteItem {

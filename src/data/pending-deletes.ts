@@ -5,9 +5,11 @@ import { CATEGORY_SLUG_PATTERN } from "@/domain/category";
 
 import { guardAction, sessionToken } from "./action-guard";
 import { apiDeleteAttribute } from "./api/attributes";
+import { apiDeleteCustomerTag } from "./api/customer-crm";
 import { apiDeleteBanner, apiDeleteCategory } from "./api/catalog";
 import { toActionResult } from "./api/mappers";
 import * as mockAttributes from "./mock/attributes.actions";
+import * as mockCustomerCrm from "./mock/customer-crm";
 import * as mockBanners from "./mock/banners.actions";
 import * as mockCategories from "./mock/categories.actions";
 import { dataSource } from "./source";
@@ -62,6 +64,24 @@ export async function deletePendingAttribute(
   }
   const result = await mockAttributes.deleteAttribute(attributeKind, slug);
   return result.ok ? { ok: true, data: null } : result;
+}
+
+export async function deletePendingCustomerTag(
+  id: string,
+  csrf: string,
+): Promise<ActionResult<null>> {
+  const guard = await guardAction(csrf);
+  if (!guard.ok) return guard;
+  if (!/^d{1,18}$/.test(id)) return NOT_FOUND;
+  if ((await dataSource()) === "api") {
+    try {
+      await apiDeleteCustomerTag(sessionToken(guard.session), Number(id));
+      return { ok: true, data: null };
+    } catch (error) {
+      return toActionResult(error);
+    }
+  }
+  return mockCustomerCrm.removeTag(Number(id)) ? { ok: true, data: null } : NOT_FOUND;
 }
 
 export async function deletePendingCategory(

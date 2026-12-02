@@ -1195,26 +1195,12 @@ html[data-sidebar="collapsed"] {
   max-width: calc(1280px + 248px - var(--gd-aside-w));
   transition: max-width 200ms ease;
 }
-/* The brand row: wordmark + collapse button (expanded), monogram over the expand button (rail). */
+/* The brand row: wordmark + label (expanded) or the monogram (rail), 36px in both states. The
+   collapse button floats on the aside's right edge (`SidebarToggle`), centred on this row:
+   20px aside padding + 18px = 38px from the top. */
 .gd-brand {
   position: relative;
   height: 36px;
-  transition: height 200ms ease;
-}
-.gd-brand-toggle {
-  position: absolute;
-  top: 0;
-  right: 0;
-  transition:
-    top 200ms ease,
-    right 200ms ease;
-}
-html[data-sidebar="collapsed"] .gd-brand {
-  height: 78px;
-}
-html[data-sidebar="collapsed"] .gd-brand-toggle {
-  top: 42px;
-  right: 8px;
 }
 .gd-aside .gd-nav-link {
   overflow: hidden;
@@ -1270,8 +1256,6 @@ html[data-sidebar="collapsed"] .gd-aside .gd-nav-count {
 @media (prefers-reduced-motion: reduce) {
   .gd-aside,
   .gd-main,
-  .gd-brand,
-  .gd-brand-toggle,
   .gd-aside .gd-nav-link,
   .gd-aside .gd-rail-fade,
   .gd-aside .gd-brand-mono,

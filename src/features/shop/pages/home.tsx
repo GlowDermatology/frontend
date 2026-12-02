@@ -42,6 +42,7 @@ import { cn } from "@/lib/cn";
 import { accountCopy } from "../copy/account";
 import { homeCopy, type HomeCopy } from "../copy/home";
 import { HomeLocations, type VisitLocation } from "../components/home-locations";
+import { SearchBox } from "../components/search-box";
 import { CategoryCard } from "../components/category-card";
 import { Container, Eyebrow, textLink } from "../components/layout-primitives";
 import { RecentRail } from "../product/recent-rail";
@@ -238,9 +239,11 @@ export function HomeTickerSlot({ locale }: { locale: Locale }) {
 
 function HeroIntro({
   locale,
+  search,
   chips,
 }: {
   locale: Locale;
+  search: ShopDictionary["search"];
   chips: ReadonlyArray<{ slug: string; name: string }>;
 }) {
   const copy = homeCopy[locale].hero;
@@ -262,33 +265,16 @@ function HeroIntro({
       <p className="m-0 -mt-2 max-w-[520px] text-[16px] leading-[25px] text-pretty text-ink-muted nav:mt-0">
         {copy.lead}
       </p>
-      <form
-        role="search"
+      <SearchBox
+        locale={locale}
         action={catalog}
-        method="get"
-        className="order-4 flex max-w-[560px] items-center gap-2 rounded-[16px] border border-line-strong bg-surface-raised py-1.5 pr-1.5 pl-[18px] shadow-sm focus-within:border-gold"
-      >
-        <Icon name="search" size={20} className="shrink-0 text-ink-muted" />
-        <label htmlFor="hero-search" className="sr-only">
-          {copy.searchLabel}
-        </label>
-        <input
-          id="hero-search"
-          type="search"
-          name="q"
-          minLength={2}
-          maxLength={100}
-          autoComplete="off"
-          placeholder={copy.searchPlaceholder}
-          className="h-11 min-w-0 flex-1 bg-transparent text-[15px] leading-[22px] font-medium text-ink placeholder:text-ink-muted focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
-        />
-        <button
-          type="submit"
-          className="h-11 shrink-0 rounded-md bg-gold px-5 text-label font-bold text-on-gold hover:shadow-lg"
-        >
-          {copy.searchSubmit}
-        </button>
-      </form>
+        variant="hero"
+        label={copy.searchLabel}
+        placeholder={copy.searchPlaceholder}
+        submitLabel={copy.searchSubmit}
+        copy={search}
+        className="order-4 max-w-[560px]"
+      />
       {chips.length ? (
         <div className="order-5 -mt-3 flex flex-wrap items-center gap-2 nav:-mt-2">
           <span className="mr-1 text-caption font-semibold text-ink-muted">{copy.chipsLabel}</span>
@@ -357,7 +343,7 @@ async function Hero({ locale }: { locale: Locale }) {
     .slice(0, 5);
   return (
     <Container className={heroGrid}>
-      <HeroIntro locale={locale} chips={chips} />
+      <HeroIntro locale={locale} search={getShopDictionary(locale).search} chips={chips} />
       <div className="order-3 min-w-0 nav:order-none">
         <HeroShowcase
           locale={locale}
@@ -373,7 +359,7 @@ async function Hero({ locale }: { locale: Locale }) {
 function HeroSkeleton({ locale }: { locale: Locale }) {
   return (
     <Container className={heroGrid}>
-      <HeroIntro locale={locale} chips={[]} />
+      <HeroIntro locale={locale} search={getShopDictionary(locale).search} chips={[]} />
       <div className="order-3 min-w-0 nav:order-none">
         <HeroShowcaseSkeleton />
       </div>

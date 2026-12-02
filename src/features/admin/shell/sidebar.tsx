@@ -15,27 +15,24 @@ import { IssuesNavPill } from "./issues-badge";
 import { LiveNavPill } from "./live-pills";
 import { NavLink } from "./nav-link";
 import { NotificationDot } from "./notification-dot";
-import { SidebarToggle } from "./sidebar-toggle";
 import { canManageStaff, NAV_ITEMS, SPECIALIST_NAV_ITEMS, type NavItem } from "./nav-items";
 
 /**
- * The brand row: the wordmark with the collapse button at its right end. The collapsed rail swaps
- * the wordmark for the monogram by fading (CSS keyed on `<html data-sidebar>`) and stacks the
- * expand button under it; the row's height eases between the two. The drawer (`toggle` false) has
- * no button.
+ * The brand row: the wordmark and its label. The collapsed rail swaps them for the monogram by
+ * fading (CSS keyed on `<html data-sidebar>`); the row keeps its height. The collapse button is not
+ * here: it floats on the aside's edge (`AdminShell`).
  */
-function Brand({ badge, toggle = false }: { badge: ReactNode; toggle?: boolean }) {
+function Brand({ badge }: { badge: ReactNode }) {
   return (
     <div className="gd-brand">
-      <div className="gd-rail-fade flex items-baseline gap-2.5 overflow-hidden px-3 pt-1 pr-10 whitespace-nowrap">
+      <div className="gd-rail-fade flex items-baseline gap-2.5 overflow-hidden px-3 pt-1 whitespace-nowrap">
         <span className="font-serif text-title text-ink">Glow Derma</span>
-        <span className="truncate text-overline text-ink-muted uppercase">{badge}</span>
+        <span className="text-body-sm text-ink-muted">{badge}</span>
       </div>
       <span
         aria-hidden="true"
         className="gd-brand-mono pointer-events-none absolute top-1 left-0 w-[52px] text-center font-serif text-title text-ink"
       ></span>
-      {toggle && <SidebarToggle />}
     </div>
   );
 }
@@ -104,7 +101,7 @@ export async function SidebarContent({
   if (workspace === "specialist") {
     return (
       <div className="flex h-full flex-col gap-5 px-3 py-5">
-        <Brand badge={t.specialistBadge} toggle={rail} />
+        <Brand badge={t.specialistBadge} />
         <nav aria-label={t.specialistSections}>
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
             {SPECIALIST_NAV_ITEMS.map((item) => (
@@ -137,7 +134,7 @@ export async function SidebarContent({
   }
   return (
     <div className="flex h-full flex-col gap-5 px-3 py-5">
-      <Brand badge="Admin" toggle={rail} />
+      <Brand badge="Admin" />
 
       <nav aria-label={t.sections}>
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">

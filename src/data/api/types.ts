@@ -330,3 +330,8 @@ export type ApiBulkResult = Schemas["BulkResult"];
 export type ApiBulkItemResult = Schemas["BulkItemResult"];
 export type ApiBulkStatusRequest = Schemas["BulkStatusRequest"];
 export type ApiProductBulkRequest = Schemas["ProductBulkRequest"];
+
+/* --- Live shell: the activity feed and the palette search (B5 `admin-ops-insights`) --- */
+
+export type ApiAdminActivity = Schemas["Activity"];
+export type ApiAdminSearch = Schemas["Search"];

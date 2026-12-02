@@ -3,13 +3,15 @@ import { Suspense, type ReactNode } from "react";
 import type { Workspace } from "@/data/auth/next-param";
 import { copyFor } from "@/lib/i18n/admin-locale";
 
+import { ActivityWatcher } from "./activity-watcher";
 import { ContentErrorBoundary } from "./content-error";
 import { shellCopy } from "./copy";
 import { DemoBadge } from "./demo-badge";
-import { GlobalSearch } from "./global-search";
 import { IssuesAlert, IssuesAlertFallback } from "./issues-alert";
 import { MobileNav } from "./mobile-nav";
 import { SidebarContent } from "./sidebar";
+import { CommandPaletteFallback } from "./palette/command-palette";
+import { CommandPaletteMount } from "./palette/command-palette-mount";
 import { SIDEBAR_ID, SidebarToggle } from "./sidebar-toggle";
 import { HeaderProfile, HeaderProfileFallback } from "./header-profile";
 
@@ -56,7 +58,12 @@ export async function AdminShell({
           <MobileNav label={admin ? t.sections : t.specialistSections}>
             <SidebarContent workspace={workspace} />
           </MobileNav>
-          {admin && <GlobalSearch />}
+          {/* The feed is admin-only (the API refuses specialists): their workspace never polls it. */}
+          {admin && <ActivityWatcher workspace="admin" />}
+          <ActivityWatcher workspace={workspace} />
+          <Suspense fallback={<CommandPaletteFallback />}>
+            <CommandPaletteMount workspace={workspace} />
+          </Suspense>
           <span className="flex-1" />
           {admin && (
             <>

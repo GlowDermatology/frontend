@@ -8,7 +8,8 @@ import {
   type AlertToast,
   type SeenStore,
 } from "./issue-alerts";
-import { fetchIssueAlerts, POLL_INTERVAL_MS, startIssuePoll, type PollEnv } from "./issue-poll";
+import { fetchIssueAlerts } from "./issue-poll";
+import { browserPollEnv, POLL_INTERVAL_MS, startPoll } from "./poll-engine";
 
 /**
  * The page-wide state of the delivery issue badge (client only): one poll
@@ -65,6 +66,15 @@ export function offerServerCount(open: number | null) {
   publish({ open, urgent: snapshot.urgent });
 }
 
+/**
+ * The open count from the activity feed (a second fresh source): shown at once, whichever poll
+ * answered last. Urgency still comes from the alerts poll.
+ */
+export function offerLiveCount(open: number) {
+  if (open === snapshot.open) return;
+  publish({ open, urgent: snapshot.urgent });
+}
+
 /** Applies one poll answer: the counts, then a toast per new urgent issue. */
 export function receive(
   alerts: IssueAlerts,
@@ -77,22 +87,6 @@ export function receive(
   const { fresh, seen } = announce(store.load(), alerts.urgent);
   store.save(seen);
   if (toast) for (const item of planToasts(fresh, texts, kindLabel)) toast(item);
-}
-
-function browserEnv(): PollEnv {
-  return {
-    setTimeout: (fn, ms) => window.setTimeout(fn, ms),
-    clearTimeout: (handle) => window.clearTimeout(handle as number),
-    now: () => Date.now(),
-    hidden: () => document.visibilityState === "hidden",
-    onVisible: (fn) => {
-      const listener = () => {
-        if (document.visibilityState === "visible") fn();
-      };
-      document.addEventListener("visibilitychange", listener);
-      return () => document.removeEventListener("visibilitychange", listener);
-    },
-  };
 }
 
 /**
@@ -112,16 +106,16 @@ export function attach(
   toastKindLabel = kindLabel;
   if (!stopPoll) {
     seenStore ??= browserSeenStore();
-    const env = browserEnv();
+    const env = browserPollEnv();
     const since = lastPollAt === null ? POLL_INTERVAL_MS : env.now() - lastPollAt;
-    stopPoll = startIssuePoll({
+    stopPoll = startPoll({
       env,
       firstDelayMs: Math.max(0, POLL_INTERVAL_MS - since),
       load: async () => {
         lastPollAt = env.now();
         return fetchIssueAlerts();
       },
-      onAlerts: (alerts) => receive(alerts, seenStore!, toaster, toastTexts, toastKindLabel),
+      onResult: (alerts) => receive(alerts, seenStore!, toaster, toastTexts, toastKindLabel),
       onExpired: () => {
         stopPoll = null;
       },

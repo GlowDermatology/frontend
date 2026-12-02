@@ -119,7 +119,8 @@ export async function getDashboard(
     previousOrders = fixture.previousOrders;
     newCustomers = fixture.newCustomers;
   }
-  const api: ApiDashboard = {
+  // The API's newer analytics sections (appointments, top products, …) are not on the panel yet.
+  const api = {
     range,
     from,
     to,
@@ -155,6 +156,6 @@ export async function getDashboard(
       urgent: fulfilment.urgent,
     },
     generated_at: referenceNow().toISOString(),
-  };
+  } as unknown as ApiDashboard;
   return mapDashboard(api, locale);
 }

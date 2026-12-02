@@ -8,6 +8,7 @@ import { getOrderStatusCounts, listOrders, type OrderPeriod } from "@/data/order
 import { orderLabelsCopy } from "@/domain/copy/orders";
 import { copyFor, getFormat } from "@/lib/i18n/admin-locale";
 
+import { NewItemsPill } from "../shell/live-pills";
 import { ExportMenu } from "../shared/export-menu";
 import { ListTransition } from "../shared/list-transition";
 import { PageHeader } from "../shared/page-header";
@@ -57,6 +58,8 @@ export async function OrdersContent({ searchParams }: { searchParams: Promise<Se
         title={t.title}
         actions={<ExportMenu href={exportHref} label={t.export} />}
       />
+
+      <NewItemsPill kind="orders" />
 
       <StatusTabs query={query} counts={counts} t={t} labels={labels} fmt={fmt} />
 

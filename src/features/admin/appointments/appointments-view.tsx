@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 
 import { useToast } from "@/components/ui/toast";
 import type {
@@ -20,6 +20,8 @@ import { useFormat } from "@/lib/i18n/admin-hooks";
 
 import { runAction } from "../shared/action-client";
 import { newIdempotencyKey, useIdempotencyKey } from "../shared/idempotency";
+import { withoutParam } from "../shared/notice-once";
+import { NewItemsPill } from "../shell/live-pills";
 import type { BoardActions } from "./board-actions";
 import { BoardHeader, addBlockerOf, type BoardSpecialist } from "./board-header";
 import { BookingDialog } from "./booking-dialog";
@@ -59,6 +61,8 @@ interface AppointmentsViewProps {
   meta: BookingMeta;
   /** Server render time (ISO): the now-line and the earliest bookable start. */
   now: string;
+  /** `?new=1`: open the booking dialog on mount (the staff board only; the URL is cleaned). */
+  openBooking?: boolean;
 }
 
 type BookingState = { kind: "create" } | { kind: "reschedule"; appointment: DayAppointment } | null;
@@ -88,6 +92,7 @@ export function AppointmentsView({
   pendingSummary,
   meta,
   now,
+  openBooking: openBookingOnLoad = false,
 }: AppointmentsViewProps) {
   const copy = useCopy(appointmentsCopy);
   const fmt = useFormat();
@@ -105,8 +110,24 @@ export function AppointmentsView({
     () => (initial.find((a) => a.status === "requested") ?? initial[0])?.id ?? null,
   );
   const [booking, setBooking] = useState<BookingState>(null);
+  // The parameter did its job: drop it, so a reload or a shared link does not reopen the dialog.
+  useEffect(() => {
+    if (!openBookingOnLoad) return;
+    const { pathname, search } = window.location;
+    router.replace(withoutParam(pathname, search, "new") as Route, { scroll: false });
+  }, [openBookingOnLoad, router]);
   // Mounts a fresh booking dialog (and form) for every opening.
   const [bookingInstance, setBookingInstance] = useState(0);
+  // `?new=1` (on load, or when the palette navigates to it while the board is open): open the
+  // create dialog once per appearance of the parameter, unless nothing can be booked.
+  const [sawOpen, setSawOpen] = useState(false);
+  if (openBookingOnLoad !== sawOpen) {
+    setSawOpen(openBookingOnLoad);
+    if (openBookingOnLoad && addBlockerOf(workspace, meta) === null) {
+      setBookingInstance((current) => current + 1);
+      setBooking({ kind: "create" });
+    }
+  }
   // The dialogs' keys survive re-opens until a success (contract §1.7).
   const createKey = useIdempotencyKey();
   const rescheduleKey = useIdempotencyKey();
@@ -255,6 +276,7 @@ export function AppointmentsView({
 
   return (
     <>
+      <NewItemsPill kind="appointments" />
       <BoardHeader
         workspace={workspace}
         board={shownBoard}

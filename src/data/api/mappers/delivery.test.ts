@@ -335,6 +335,12 @@ describe("dashboard fulfilment and yandex_failing", () => {
     to: "2026-11-15",
     bucket: "hour",
     buckets: [],
+    previous: { orders: 0, revenue: 0, new_customers: 0 },
+    appointment_buckets: [],
+    appointments: { booked: 0, completed: 0, cancelled: 0, no_show: 0, revenue: 0 },
+    previous_appointments: { booked: 0, completed: 0, cancelled: 0, no_show: 0, revenue: 0 },
+    top_products: [],
+    orders_by_status: {},
     previous_period_orders: 0,
     stats: {
       orders: 0,

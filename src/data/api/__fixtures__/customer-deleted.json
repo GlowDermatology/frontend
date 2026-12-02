@@ -32,6 +32,7 @@
   "held": 0,
   "available": 0,
   "groups": [],
+  "tags": [],
   "upcoming_appointments": 0,
   "device": null,
   "devices": [],

@@ -78,6 +78,7 @@ describe("clinic booking responses", () => {
         price: 150_000,
         note: null,
         can_cancel: true,
+        can_reschedule: true,
         cancelled_by: null,
         cancelled_at: null,
         confirmed_at: null,

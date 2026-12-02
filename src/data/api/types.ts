@@ -220,6 +220,8 @@ export type ApiResolveRefund = Omit<Schemas["ResolveRefundRequest"], "state" | "
 };
 export type ApiDashboard = Schemas["Dashboard"];
 export type ApiDashboardBucket = Schemas["DashboardBucket"];
+export type ApiDashboardAppointments = Schemas["DashboardAppointments"];
+export type ApiAnalyticsSummary = Schemas["AnalyticsSummary"];
 export type ApiDashboardRange = Schemas["DashboardRangeEnum"];
 
 /* --- Specialists, services, schedules, the clinic (contract §2.17, gap FND-1) --- */

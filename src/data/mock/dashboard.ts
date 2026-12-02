@@ -63,3 +63,31 @@ export const DASHBOARD_SERIES: Record<
 };
 
 export const CUSTOMER_TOTALS = { total: 4812, deleted: 61 };
+
+/**
+ * Demo values the preset windows share for the B5 additions: the previous window's revenue, new
+ * customers and appointments (the demo has no history to derive them from, so they are fixed,
+ * plausible numbers).
+ */
+export const DASHBOARD_PREVIOUS: Record<
+  DashboardRange,
+  { revenue: number; newCustomers: number; appointmentsFactor: number }
+> = {
+  today: { revenue: 9_800_000, newCustomers: 11, appointmentsFactor: 1.15 },
+  week: { revenue: 66_300_000, newCustomers: 104, appointmentsFactor: 0.9 },
+  month: { revenue: 271_000_000, newCustomers: 371, appointmentsFactor: 1 },
+};
+
+/** A deterministic 0–4 appointments per bucket (the demo clinic's shape). */
+export function demoAppointmentCount(index: number): number {
+  return (index * 3 + 2) % 5;
+}
+
+/** Orders by status of a window: the demo mix, scaled to the window's order count. */
+export const DEMO_STATUS_MIX: ReadonlyArray<readonly [status: string, share: number]> = [
+  ["awaiting_payment", 0.08],
+  ["processing", 0.22],
+  ["handed_to_courier", 0.14],
+  ["delivered", 0.5],
+  ["cancelled", 0.06],
+];

@@ -64,6 +64,14 @@
   --gd-on-fill: #ffffff;
   /* Product and category imagery (`media-dim`): untouched in the light theme. */
   --gd-media-dim: none;
+  /* Customer tags (gold, green and red reuse the status and brand tokens above). Chips keep
+     their label in ink; the dot and the soft fill carry the colour. */
+  --gd-tag-blue: #3d78b8;
+  --gd-tag-purple: #8a5cb8;
+  --gd-tag-gray: #8c8372;
+  --gd-tag-blue-soft: #3d78b81f;
+  --gd-tag-purple-soft: #8a5cb81f;
+  --gd-tag-gray-soft: #8c83721f;
   color-scheme: light;
 }
 
@@ -110,6 +118,12 @@
   --gd-on-fill: #151107;
   /* Photos and pastel product shots sit calmer on espresso. */
   --gd-media-dim: brightness(0.86) saturate(0.92);
+  --gd-tag-blue: #6fa8e0;
+  --gd-tag-purple: #b48ae0;
+  --gd-tag-gray: #a99d87;
+  --gd-tag-blue-soft: #6fa8e029;
+  --gd-tag-purple-soft: #b48ae029;
+  --gd-tag-gray-soft: #a99d8729;
   color-scheme: dark;
 }
 
@@ -166,6 +180,12 @@ html[data-customer-web][data-theme="dark"] {
   --color-success-soft: var(--gd-success-soft);
   --color-danger-soft: var(--gd-danger-soft);
   --color-warning-soft: var(--gd-warning-soft);
+  --color-tag-blue: var(--gd-tag-blue);
+  --color-tag-purple: var(--gd-tag-purple);
+  --color-tag-gray: var(--gd-tag-gray);
+  --color-tag-blue-soft: var(--gd-tag-blue-soft);
+  --color-tag-purple-soft: var(--gd-tag-purple-soft);
+  --color-tag-gray-soft: var(--gd-tag-gray-soft);
   --color-scrim: var(--gd-scrim);
   --color-image-well: var(--gd-image-well);
   --color-skeleton: var(--gd-skeleton);
@@ -263,6 +283,39 @@ html[data-customer-web][data-theme="dark"] {
   }
   100% {
     background-position: -100% 0;
+  }
+}
+
+/* Dashboard charts: the line draws in (pathLength 1) and the area fades in; none when the user
+   asks for reduced motion. */
+@keyframes chart-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes chart-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@utility chart-draw {
+  stroke-dasharray: 1;
+  animation: chart-draw 0.9s var(--ease-soft) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+@utility chart-fade {
+  animation: chart-fade 0.7s ease-out both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 

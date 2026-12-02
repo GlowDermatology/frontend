@@ -7,6 +7,7 @@ import type {
   ApiAppointment,
   ApiAppointmentPage,
   ApiBookingRequest,
+  ApiCalendar,
   ApiCart,
   ApiCashbackSummary,
   ApiCheckoutRequest,
@@ -19,6 +20,7 @@ import type {
   ApiOrderPage,
   ApiPayLink,
   ApiQrToken,
+  ApiRescheduleRequest,
   ApiRead,
   ApiReadAll,
   ApiRegionCatalog,
@@ -196,6 +198,36 @@ export function apiSlots(
   return customerFetch<ApiFreeSlots>(`${V1}/specialists/${specialistId}/slots/`, {
     locale,
     query: { date, service_id: serviceId, location_id: locationId },
+  });
+}
+
+/** Day statuses of one specialist / service / clinic over `from … to` (public, at most 31 days). */
+export function apiCalendar(
+  locale: Locale,
+  specialistId: number,
+  serviceId: number,
+  locationId: number,
+  from: string,
+  to: string,
+) {
+  return customerFetch<ApiCalendar>(`${V1}/specialists/${specialistId}/calendar/`, {
+    locale,
+    query: { location_id: locationId, service_id: serviceId, from, to },
+  });
+}
+
+export function apiReschedule(
+  locale: Locale,
+  id: number,
+  body: ApiRescheduleRequest,
+  idempotencyKey: string,
+) {
+  return customerFetch<ApiAppointment>(`${V1}/appointments/${id}/reschedule/`, {
+    method: "POST",
+    locale,
+    auth: "session",
+    body,
+    idempotencyKey,
   });
 }
 

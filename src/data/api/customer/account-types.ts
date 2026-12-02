@@ -60,6 +60,8 @@ export type ApiAppointment = Schemas["CustomerAppointment"];
 export type ApiAppointmentPage = Schemas["PaginatedCustomerAppointmentList"];
 export type ApiFreeSlots = Schemas["FreeSlots"];
 export type ApiBookingRequest = Schemas["BookingRequest"];
+export type ApiCalendar = Schemas["Calendar"];
+export type ApiRescheduleRequest = Schemas["RescheduleRequest"];
 
 export type ApiInboxItem = Schemas["InboxItem"];
 export type ApiInboxPage = Schemas["PaginatedInboxItemList"];

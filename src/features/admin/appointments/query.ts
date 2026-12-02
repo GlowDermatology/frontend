@@ -57,6 +57,14 @@ export function parseBoard(params: SearchParams, today: string): BoardState {
   };
 }
 
+/**
+ * `?new=1` opens the booking dialog when the board loads (the command palette's «New
+ * appointment»); the board then drops the parameter. Anything but `1` is ignored.
+ */
+export function parseNewBooking(params: SearchParams): boolean {
+  return firstParam(params, "new") === "1";
+}
+
 /** The board URL of a state; `today` decides whether the date may be left out. */
 export function boardHref(state: BoardState, today: string, workspace: Workspace = "admin"): Route {
   const params = new URLSearchParams();

@@ -7,6 +7,7 @@ import {
   inboxTarget,
   mapAddress,
   mapAppointment,
+  mapCalendar,
   mapCart,
   mapCashback,
   mapMe,
@@ -87,6 +88,37 @@ describe("clinic booking responses", () => {
       HOSTS,
     );
     expect(appointment.location).toEqual(location);
+    expect(appointment.canReschedule).toBe(true);
+  });
+
+  it("reads a missing can_reschedule as false", () => {
+    const base = {
+      id: 1,
+      status: "confirmed",
+      status_label: "Tasdiqlangan",
+      specialist: { id: 1, name: "A", role_label: "", photo_url: null, photo_thumbnail_url: null },
+      service: { id: 1, name: "S", short_name: "S" },
+      location: {
+        id: 1,
+        name: "L",
+        address: "",
+        directions: "",
+        latitude: null,
+        longitude: null,
+        phone: null,
+      },
+      start: "2026-11-21T10:00:00+05:00",
+      end: "2026-11-21T10:30:00+05:00",
+      duration_min: 30,
+      price: 1,
+      note: null,
+      can_cancel: false,
+      cancelled_by: null,
+      cancelled_at: null,
+      confirmed_at: null,
+      requested_at: "2026-11-20T13:00:00+05:00",
+    } as unknown as Parameters<typeof mapAppointment>[0];
+    expect(mapAppointment(base, HOSTS).canReschedule).toBe(false);
   });
 
   it("keeps an empty schedule scoped to the selected clinic", () => {
@@ -103,6 +135,50 @@ describe("clinic booking responses", () => {
         slots: [],
       }),
     ).toMatchObject({ locationId: 2, workingHours: null, slots: [] });
+  });
+});
+
+describe("mapCalendar", () => {
+  const api = {
+    specialist_id: 1,
+    location_id: 2,
+    service_id: 3,
+    duration_min: 30,
+    days: [
+      { date: "2026-12-03", status: "available", free_count: 5, first_slot: "10:30" },
+      { date: "2026-12-04", status: "full", free_count: 0, first_slot: null },
+      { date: "2026-12-05", status: "off", free_count: 0, first_slot: null },
+      { date: "2026-12-06", status: "later", free_count: 2, first_slot: "09:00" },
+      { date: "2026-12-07", status: "later", free_count: 0, first_slot: null },
+    ],
+    next_free: { date: "2026-12-03", start_at: "2026-12-03T10:30:00+05:00" },
+  } as unknown as Parameters<typeof mapCalendar>[0];
+
+  it("maps the day statuses and the nearest free time", () => {
+    const calendar = mapCalendar(api);
+    expect(calendar).toMatchObject({
+      specialistId: 1,
+      locationId: 2,
+      serviceId: 3,
+      durationMin: 30,
+    });
+    expect(calendar.days.slice(0, 3)).toEqual([
+      { date: "2026-12-03", status: "available", freeCount: 5, firstSlot: "10:30" },
+      { date: "2026-12-04", status: "full", freeCount: 0, firstSlot: null },
+      { date: "2026-12-05", status: "off", freeCount: 0, firstSlot: null },
+    ]);
+    expect(calendar.nextFree).toEqual({
+      date: "2026-12-03",
+      startAt: "2026-12-03T10:30:00+05:00",
+      time: "10:30",
+    });
+  });
+
+  it("reads an unknown status from its free count and keeps a missing next_free null", () => {
+    const calendar = mapCalendar({ ...api, next_free: null });
+    expect(calendar.days[3]?.status).toBe("available");
+    expect(calendar.days[4]?.status).toBe("full");
+    expect(calendar.nextFree).toBeNull();
   });
 });
 

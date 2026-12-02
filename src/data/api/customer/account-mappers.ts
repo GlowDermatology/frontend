@@ -3,6 +3,7 @@ import type {
   InboxTarget,
   ShopAddress,
   ShopAppointment,
+  ShopCalendar,
   ShopCart,
   ShopCartLine,
   ShopCashback,
@@ -21,11 +22,13 @@ import type {
   SocialProvider,
 } from "@/domain/shop-account";
 import { toPin } from "@/domain/geo-pin";
+import { formatTime } from "@/lib/format";
 import type { ShopPage } from "@/domain/shop";
 
 import type {
   ApiAddress,
   ApiAppointment,
+  ApiCalendar,
   ApiCart,
   ApiCartLine,
   ApiCashbackSummary,
@@ -438,7 +441,41 @@ export function mapAppointment(
     price: nonNegative(api.price),
     note: optionalText(api.note),
     canCancel: Boolean(api.can_cancel),
+    canReschedule: Boolean(api.can_reschedule),
     cancelledBy: api.cancelled_by ?? null,
+  };
+}
+
+/** A day's status; an unknown one is read from its free count, so a new status never breaks the strip. */
+function dayStatus(day: ApiCalendar["days"][number]): ShopCalendar["days"][number]["status"] {
+  if (day.status === "available" || day.status === "full" || day.status === "off") {
+    return day.status;
+  }
+  return day.free_count > 0 ? "available" : "full";
+}
+
+export function mapCalendar(api: ApiCalendar): ShopCalendar {
+  return {
+    specialistId: api.specialist_id,
+    locationId: api.location_id,
+    serviceId: api.service_id,
+    durationMin: nonNegative(api.duration_min),
+    days: (api.days ?? []).map((day) => {
+      const status = dayStatus(day);
+      return {
+        date: day.date,
+        status,
+        freeCount: status === "available" ? nonNegative(day.free_count) : 0,
+        firstSlot: status === "available" ? (day.first_slot ?? null) : null,
+      };
+    }),
+    nextFree: api.next_free
+      ? {
+          date: api.next_free.date,
+          startAt: api.next_free.start_at,
+          time: formatTime(api.next_free.start_at),
+        }
+      : null,
   };
 }
 

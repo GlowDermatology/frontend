@@ -1,14 +1,18 @@
 "use client";
 
+import { useRef } from "react";
+
 import { Avatar } from "@/components/ui/avatar";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 import type { DayAppointment } from "@/data/appointments";
-import { minutesOfDay, type Specialist } from "@/domain/appointment";
+import { minutesOfDay, type BookingMeta, type Specialist } from "@/domain/appointment";
 import { cn } from "@/lib/cn";
 import { useCopy } from "@/lib/i18n/admin-context";
 import { useFormat } from "@/lib/i18n/admin-hooks";
 
 import { appointmentsCopy } from "./copy";
+import { DragGhost } from "./drag-ghost";
+import { columnOf, type DropTarget } from "./drag-model";
 import { blockText, customerName, roleText } from "./labels";
 import {
   DRAW_ORDER,
@@ -21,6 +25,7 @@ import {
   visitSpan,
 } from "./layout";
 import { STATUS_LOOK, StatusLegend } from "./status";
+import { useVisitDrag } from "./use-visit-drag";
 
 /** Height of one hour row, px. */
 export const DAY_HOUR_PX = 88;
@@ -33,6 +38,14 @@ interface DayGridProps {
   onSelect: (id: string) => void;
   /** Server "now" (ISO), for the now-line. */
   now: string;
+  /** Whose board: a specialist moves only their own visits, inside their own column. */
+  workspace: "admin" | "specialist";
+  /** The services of each specialist (a move to another specialist keeps the visit's service). */
+  meta: Pick<BookingMeta, "specialists">;
+  /** The drag step, minutes. */
+  step: number;
+  /** A confirmed drop on a new time (and specialist). */
+  onMove: (visit: DayAppointment, target: DropTarget) => void;
 }
 
 const selectedRing = "shadow-[0_0_0_2px_var(--gd-surface-raised),0_0_0_4px_var(--gd-gold-ink)]";
@@ -49,6 +62,10 @@ export function DayGrid({
   selectedId,
   onSelect,
   now,
+  workspace,
+  meta,
+  step,
+  onMove,
 }: DayGridProps) {
   const copy = useCopy(appointmentsCopy);
   const t = copy.day;
@@ -62,6 +79,19 @@ export function DayGrid({
   const top = (minute: number) => offsetOf(minute, frame, DAY_HOUR_PX) + 2;
   const box = (from: number, to: number) => heightOf({ from, to }, DAY_HOUR_PX, 44) - 4;
   const nowAt = nowMinute(now, date, frame);
+  const body = useRef<HTMLDivElement>(null);
+  const drag = useVisitDrag({
+    workspace,
+    meta,
+    columnsFor: () => specialists.map((s) => columnOf(s.id, date, s, s.id, appointments)),
+    frame,
+    hourPx: DAY_HOUR_PX,
+    padPx: 2,
+    step,
+    rootRef: body,
+    onMove,
+  });
+  const dragTarget = drag.session?.target ?? null;
   const columns = `64px repeat(${Math.max(1, specialists.length)}, minmax(200px, 1fr))`;
 
   return (
@@ -69,7 +99,7 @@ export function DayGrid({
       aria-label={t.label}
       className="min-w-0 flex-[3_1_640px] overflow-hidden rounded-lg bg-surface-raised shadow-sm"
     >
-      <StatusLegend className="border-b border-line px-5 py-3.5" />
+      <StatusLegend drag className="border-b border-line px-5 py-3.5" />
 
       {specialists.length === 0 ? (
         <p className="m-0 px-5 py-10 text-center text-body-sm text-ink-muted">{t.noSpecialists}</p>
@@ -110,6 +140,7 @@ export function DayGrid({
             </div>
 
             <div
+              ref={body}
               className="relative grid"
               style={{
                 gridTemplateColumns: columns,
@@ -132,9 +163,10 @@ export function DayGrid({
                 ))}
               </div>
 
-              {specialists.map((specialist) => (
+              {specialists.map((specialist, index) => (
                 <ol
                   key={specialist.id}
+                  data-drag-column={specialist.id}
                   aria-label={t.specialistColumn(specialist.name)}
                   className="relative m-0 list-none border-l border-line p-0"
                 >
@@ -175,9 +207,11 @@ export function DayGrid({
                             type="button"
                             data-appointment-id={appointment.id}
                             data-status={appointment.status}
-                            onClick={() => onSelect(appointment.id)}
+                            {...drag.bind(appointment, onSelect)}
                             aria-pressed={isSelected}
                             className={cn(
+                              "select-none",
+                              drag.session?.visit.id === appointment.id && "opacity-40",
                               "hover:shadow-md absolute right-1.5 left-1.5 flex gap-2 rounded-sm px-2.5 text-left text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-ink motion-safe:transition-shadow motion-safe:duration-150",
                               tall ? "items-start py-2" : "items-center py-1",
                               look.box,
@@ -220,6 +254,17 @@ export function DayGrid({
                         </li>
                       );
                     })}
+                  <DragGhost
+                    session={drag.session}
+                    columnKey={specialist.id}
+                    top={top(dragTarget?.from ?? 0)}
+                    height={box(dragTarget?.from ?? 0, dragTarget?.to ?? 0)}
+                    specialistName={specialist.name}
+                    alignEnd={specialists.length > 1 && index >= specialists.length - 1}
+                    above={(dragTarget?.to ?? 0) > frame.end - 90}
+                    onConfirm={drag.confirm}
+                    onCancel={drag.cancel}
+                  />
                 </ol>
               ))}
 

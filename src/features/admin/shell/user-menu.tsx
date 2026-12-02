@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { usePortalContainer } from "@/components/ui/layer";
 import {
   MenuRadioGroup,
+  menuCheckItemClass,
   MenuRadioItem,
   MenuSub,
   menuContentClass,
@@ -23,12 +24,16 @@ import { useOptionalToast } from "@/components/ui/toast";
 import { saveAdminLanguage } from "@/data/admin-language.actions";
 import { cn } from "@/lib/cn";
 import { useAdminLocale, useCopy } from "@/lib/i18n/admin-context";
+import { useLocalStore } from "@/lib/storage/local-store";
 import { LOCALE_INFO, LOCALES, type Locale } from "@/lib/i18n/locales";
 
 import { languageCopy } from "../settings/language-copy";
 import { runAction } from "../shared/action-client";
 import { readCsrfCookie } from "../shared/csrf";
+import { playChime, soundStore, unlockAudio } from "./activity-sound";
 import { shellCopy } from "./copy";
+import { liveCopy } from "./live-copy";
+import { clearSessionData } from "./palette/session-data";
 import { useNotificationUnread } from "./notification-unread";
 
 interface UserMenuProps {
@@ -86,6 +91,7 @@ export function UserMenu({
   };
 
   const signOut = () => {
+    clearSessionData();
     if (csrfRef.current) csrfRef.current.value = readCsrfCookie() || csrf;
     formRef.current?.requestSubmit();
   };
@@ -139,6 +145,36 @@ export function UserMenu({
 }
 
 /**
+ * «Ovozli signal»: a chime when a new order or booking arrives (off by default, this browser only).
+ * Choosing it is the user gesture the browser needs to let the page play sound; turning it on
+ * plays the chime once as a preview.
+ */
+function SoundItem() {
+  const label = useCopy(liveCopy).activity.soundLabel;
+  const on = useLocalStore(soundStore);
+  return (
+    <DropdownMenu.CheckboxItem
+      checked={on}
+      onCheckedChange={(next) => {
+        soundStore.set(next);
+        if (next) {
+          unlockAudio();
+          playChime();
+        }
+      }}
+      onSelect={(event) => event.preventDefault()}
+      className={menuCheckItemClass}
+    >
+      <Icon name="bell" size={18} className="shrink-0 text-ink-muted" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <DropdownMenu.ItemIndicator className="absolute top-1/2 right-3 flex -translate-y-1/2 text-gold-ink">
+        <Icon name="check" size={16} />
+      </DropdownMenu.ItemIndicator>
+    </DropdownMenu.CheckboxItem>
+  );
+}
+
+/**
  * The profile menu's rows (inside its `DropdownMenu.Content`), in the admin language:
  * «Sozlamalar» (Notifications live in the sidebar),
  * «Til · [flag] O‘zbekcha ›» (radio rows, a check on the current language), «Mavzu», «Chiqish».
@@ -188,6 +224,7 @@ export function UserMenuItems({
         </MenuRadioGroup>
       </MenuSub>
       <ThemeSegments labels={theme} />
+      <SoundItem />
       <DropdownMenu.Separator className={menuSeparatorClass} />
       <DropdownMenu.Item className={menuItemClass} onSelect={onSignOut}>
         <Icon name="logout" size={18} className="text-ink-muted" />

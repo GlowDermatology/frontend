@@ -12,6 +12,7 @@ import {
 import { requestNow } from "@/data/now";
 import { toLocalIsoDate } from "@/lib/format";
 
+import { RecordVisit } from "../shell/palette/record-visit";
 import { SpecialistDetailView } from "./specialist-detail-view";
 
 /**
@@ -38,14 +39,17 @@ export async function SpecialistDetailContent({
     requestNow(),
   ]);
   return (
-    <SpecialistDetailView
-      specialist={specialist}
-      manageAccess={Boolean(me?.is_manager || me?.is_superuser)}
-      clinics={clinics}
-      overrides={overrides.items}
-      blocks={blocks.items}
-      conflicts={conflicts}
-      today={toLocalIsoDate(now)}
-    />
+    <>
+      <RecordVisit kind="specialist" id={specialist.id} title={specialist.name} />
+      <SpecialistDetailView
+        specialist={specialist}
+        manageAccess={Boolean(me?.is_manager || me?.is_superuser)}
+        clinics={clinics}
+        overrides={overrides.items}
+        blocks={blocks.items}
+        conflicts={conflicts}
+        today={toLocalIsoDate(now)}
+      />
+    </>
   );
 }

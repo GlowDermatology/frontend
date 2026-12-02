@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { getAppointments, type AppointmentScope } from "@/data/shop/account";
+import { getAppointments, getRescheduleTarget, type AppointmentScope } from "@/data/shop/account";
 import { getSettings, getSpecialists } from "@/data/shop/catalog";
 import { storefrontEnabled } from "@/data/shop/mode";
 import { privateRead } from "@/data/shop/private";
@@ -19,6 +19,9 @@ import type { Locale } from "@/lib/i18n/locales";
 import { AccountShell, BodySkeleton, Pager, privateMetadata } from "../../account/account-shell";
 import { AppointmentCancel } from "../../booking/appointment-cancel";
 import { BookingFlow, type BookingSpecialist } from "../../booking/booking-flow";
+import { parseReschedule, rescheduleHref } from "../../booking/reschedule";
+import { RescheduleFlow } from "../../booking/reschedule-flow";
+import { RescheduleUnavailable } from "../../booking/reschedule-unavailable";
 import { Container, PageHeading } from "../../components/layout-primitives";
 import { getShopDictionary } from "../../content";
 import { bookingCopy } from "../../copy/booking";
@@ -52,6 +55,20 @@ async function BookingBody({
 }) {
   if (!(await storefrontEnabled())) notFound();
   const params = await searchParams;
+  const rescheduleId = parseReschedule({
+    mode: first(params.mode),
+    appointment: first(params.appointment),
+  });
+  if (rescheduleId !== null) {
+    const next = rescheduleHref(locale, rescheduleId);
+    await privateGate(locale, next);
+    const target = await privateRead(next, () => getRescheduleTarget(locale, rescheduleId));
+    return target ? (
+      <RescheduleFlow locale={locale} appointment={target} today={toLocalIsoDate(new Date())} />
+    ) : (
+      <RescheduleUnavailable locale={locale} />
+    );
+  }
   const [specialists, settings] = await Promise.all([
     getSpecialists(locale),
     settle(getSettings(locale), null, "settings"),
@@ -98,6 +115,38 @@ async function BookingBody({
   );
 }
 
+function BookingHeading({ locale, rescheduling }: { locale: Locale; rescheduling: boolean }) {
+  const copy = bookingCopy[locale].booking;
+  return (
+    <PageHeading
+      eyebrow={getShopDictionary(locale).footer.clinicHeading}
+      title={rescheduling ? copy.reschedule.title : copy.title}
+      lead={rescheduling ? copy.reschedule.lead : copy.lead}
+    >
+      <Link
+        href={shopPath(locale, { kind: "bookingPolicy" })}
+        className="self-start text-label text-ink underline decoration-gold underline-offset-4"
+      >
+        {copy.policy}
+      </Link>
+    </PageHeading>
+  );
+}
+
+/** The heading follows the mode in the URL, so it reads the search params inside its own boundary. */
+async function ModeHeading({
+  locale,
+  searchParams,
+}: {
+  locale: Locale;
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const rescheduling =
+    parseReschedule({ mode: first(params.mode), appointment: first(params.appointment) }) !== null;
+  return <BookingHeading locale={locale} rescheduling={rescheduling} />;
+}
+
 export async function BookingPage({
   locale: localeInput,
   searchParams,
@@ -106,21 +155,11 @@ export async function BookingPage({
   searchParams: SearchParams;
 }) {
   const locale = await localeInput;
-  const copy = bookingCopy[locale].booking;
   return (
     <Container className="pb-[clamp(56px,7vw,112px)]">
-      <PageHeading
-        eyebrow={getShopDictionary(locale).footer.clinicHeading}
-        title={copy.title}
-        lead={copy.lead}
-      >
-        <Link
-          href={shopPath(locale, { kind: "bookingPolicy" })}
-          className="self-start text-label text-ink underline decoration-gold underline-offset-4"
-        >
-          {copy.policy}
-        </Link>
-      </PageHeading>
+      <Suspense fallback={<BookingHeading locale={locale} rescheduling={false} />}>
+        <ModeHeading locale={locale} searchParams={searchParams} />
+      </Suspense>
       <div className="max-w-[860px]">
         <Suspense fallback={<BodySkeleton />}>
           <BookingBody locale={locale} searchParams={searchParams} />
@@ -250,9 +289,21 @@ async function AppointmentsBody({
                 </div>
                 <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
                   <span className="text-label tabular-nums">{copy.money(item.price)}</span>
-                  {item.canCancel ? (
-                    <AppointmentCancel locale={locale} id={item.id} when={when} />
-                  ) : open && scope === "upcoming" ? (
+                  <div className="flex flex-wrap gap-2 sm:justify-end">
+                    {item.canReschedule ? (
+                      <Link
+                        href={rescheduleHref(locale, item.id)}
+                        aria-label={t.rescheduleLabel(when)}
+                        className={buttonStyles({ variant: "secondary", size: "sm" })}
+                      >
+                        {t.reschedule}
+                      </Link>
+                    ) : null}
+                    {item.canCancel ? (
+                      <AppointmentCancel locale={locale} id={item.id} when={when} />
+                    ) : null}
+                  </div>
+                  {!item.canCancel && open && scope === "upcoming" ? (
                     <span className="max-w-[240px] text-caption text-ink-muted sm:text-right">
                       {t.cancelPolicy}
                       {item.location.phone ? (

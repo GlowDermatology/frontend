@@ -1,6 +1,5 @@
 import { Suspense, type ReactNode } from "react";
 
-import { CountPill } from "@/components/ui/badge";
 import { DisabledReasonButton } from "@/components/ui/disabled-reason";
 import { Icon } from "@/components/ui/icon";
 import { getMe } from "@/data/auth";
@@ -13,9 +12,10 @@ import { copyFor } from "@/lib/i18n/admin-locale";
 import { BillzStatus, BillzStatusFallback } from "./billz-status";
 import { shellCopy } from "./copy";
 import { IssuesNavPill } from "./issues-badge";
+import { LiveNavPill } from "./live-pills";
 import { NavLink } from "./nav-link";
 import { NotificationDot } from "./notification-dot";
-import { NAV_ITEMS, SPECIALIST_NAV_ITEMS, type NavItem } from "./nav-items";
+import { canManageStaff, NAV_ITEMS, SPECIALIST_NAV_ITEMS, type NavItem } from "./nav-items";
 
 /**
  * The brand row: the wordmark and its label. The collapsed rail swaps them for the monogram by
@@ -47,18 +47,14 @@ async function NavCount({ kind }: { kind: NonNullable<NavItem["badge"]> }) {
   const counts = await getNavCounts();
   // Delivery issues follow the shell's 30 s poll (a client island).
   if (kind === "issues") return <IssuesNavPill initial={counts?.deliveryIssuesOpen ?? null} />;
-  const count = counts
-    ? kind === "orders"
-      ? counts.ordersProcessing
-      : counts.appointmentsPending
-    : 0;
-  if (count === 0) return null;
-  const t = await copyFor(shellCopy);
+  // The live feed (every 30 s, one poll across tabs) takes over once it answered.
   return (
-    <>
-      <CountPill className="gd-nav-count">{count}</CountPill>
-      <span className="sr-only">{t.navCount[kind](count)}</span>
-    </>
+    <LiveNavPill
+      kind={kind}
+      initial={
+        counts ? (kind === "orders" ? counts.ordersProcessing : counts.appointmentsPending) : null
+      }
+    />
   );
 }
 
@@ -74,14 +70,7 @@ async function NotificationsNavDot() {
 /** The specialist's own visits awaiting confirmation, on their Appointments row. */
 async function SpecialistPendingCount() {
   const pending = await getMyPendingAppointments();
-  if (!pending || pending.count === 0) return null;
-  const t = await copyFor(shellCopy);
-  return (
-    <>
-      <CountPill className="gd-nav-count">{pending.count}</CountPill>
-      <span className="sr-only">{t.navCount.appointments(pending.count)}</span>
-    </>
-  );
+  return <LiveNavPill kind="appointments" initial={pending ? pending.count : null} />;
 }
 
 /**
@@ -90,7 +79,7 @@ async function SpecialistPendingCount() {
  */
 async function ManagerOnly({ children }: { children: ReactNode }) {
   const me = await getMe();
-  if (!me || !(me.is_manager || me.is_superuser)) return null;
+  if (!me || !canManageStaff(me)) return null;
   return <>{children}</>;
 }
 

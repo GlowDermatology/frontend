@@ -5,6 +5,7 @@ import { listCustomerTags } from "@/data/customer-crm";
 import { getCustomer, listCustomerSessions } from "@/data/customers";
 import { requestNow } from "@/data/now";
 
+import { RecordVisit } from "../shell/palette/record-visit";
 import { CustomerView } from "./customer-view";
 
 /**
@@ -28,11 +29,14 @@ export async function CustomerContent({ params }: { params: Promise<{ customerId
   ]);
   if (!customer) notFound();
   return (
-    <CustomerView
-      customer={customer}
-      now={now.toISOString()}
-      sessions={sessions}
-      tagOptions={tagOptions}
-    />
+    <>
+      <RecordVisit kind="customer" id={customer.id} title={customer.name} />
+      <CustomerView
+        customer={customer}
+        now={now.toISOString()}
+        sessions={sessions}
+        tagOptions={tagOptions}
+      />
+    </>
   );
 }

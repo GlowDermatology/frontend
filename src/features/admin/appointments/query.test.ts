@@ -7,6 +7,7 @@ import {
   dayHref,
   parseBoard,
   parseDay,
+  parseNewBooking,
   shiftDate,
   showsToday,
 } from "./query";
@@ -103,5 +104,16 @@ describe("shiftDate / boardRange / showsToday", () => {
     expect(showsToday("week", "2026-11-02", TODAY)).toBe(false);
     expect(showsToday("month", "2026-10-01", TODAY)).toBe(true);
     expect(showsToday("month", "2026-11-01", TODAY)).toBe(false);
+  });
+});
+
+describe("parseNewBooking", () => {
+  it("is true only for new=1", () => {
+    expect(parseNewBooking({ new: "1" })).toBe(true);
+    expect(parseNewBooking({ new: ["1", "0"] })).toBe(true);
+    expect(parseNewBooking({})).toBe(false);
+    expect(parseNewBooking({ new: "" })).toBe(false);
+    expect(parseNewBooking({ new: "0" })).toBe(false);
+    expect(parseNewBooking({ new: "true" })).toBe(false);
   });
 });

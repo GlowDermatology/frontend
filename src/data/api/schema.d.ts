@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: eb43b591c70a3785ffcbf1dcc285d9bd4910059e
- * Generated: 2026-12-01T23:28:15.872Z (openapi-typescript)
+ * Commit: cab1669f41dcd21aa047cee806806d7311afcacd
+ * Generated: 2026-12-02T08:07:50.412Z (openapi-typescript)
  */
 
 export interface paths {

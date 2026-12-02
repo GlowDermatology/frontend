@@ -13,6 +13,7 @@ import { useErrorReveal } from "@/lib/forms/reveal";
 import { useCopy } from "@/lib/i18n/admin-context";
 
 import { withoutParam } from "../shared/notice-once";
+import { clearSessionData } from "../shell/palette/session-data";
 import { staffAuthCopy } from "./copy";
 import { hasLoginErrors, validateLogin, type LoginFieldErrors } from "./login-validation";
 import { ProviderMark } from "./provider-mark";
@@ -61,6 +62,10 @@ export function LoginForm({
   const [errors, setErrors] = useState<LoginFieldErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
   const reveal = useErrorReveal(formRef);
+
+  // Nobody is signed in on this page (a signed-in visit is redirected away): drop what the last
+  // session left in this browser, whichever way it ended (sign-out, expiry, a 401 redirect).
+  useEffect(() => clearSessionData(), []);
 
   // The notice is in the URL (`?oauth=`, `?notice=`): drop it through the router (which
   // then forgets it too) so neither a reload nor a refresh repeats it. The

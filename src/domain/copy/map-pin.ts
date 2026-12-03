@@ -1,0 +1,47 @@
+export const mapPinCopy = {
+  uz: {
+    loading: "Xarita yuklanmoqda…",
+    unavailable: "Xaritani yuklab bo‘lmadi. Internetni tekshirib, oynani qayta oching.",
+    locate: "Joylashuvimni aniqlash",
+    locating: "Joylashuv aniqlanmoqda…",
+    locateDenied:
+      "Joylashuvga ruxsat berilmadi. Nuqtani xaritada o‘zingiz belgilang yoki brauzer sozlamalarida ruxsat bering.",
+    locateFailed: "Joylashuvni aniqlab bo‘lmadi. Nuqtani xaritada o‘zingiz belgilang.",
+    center: "Xarita markaziga qo‘yish",
+    clear: "Pinni olib tashlash",
+    chosen: "Tanlangan nuqta",
+    none: "Pin qo‘yilmagan",
+    zoomIn: "Yaqinlashtirish",
+    zoomOut: "Uzoqlashtirish",
+  },
+  ru: {
+    loading: "Карта загружается…",
+    unavailable: "Не удалось загрузить карту. Проверьте интернет и откройте окно снова.",
+    locate: "Определить моё местоположение",
+    locating: "Определяем местоположение…",
+    locateDenied:
+      "Доступ к местоположению не разрешён. Отметьте точку на карте сами или разрешите доступ в настройках браузера.",
+    locateFailed: "Не удалось определить местоположение. Отметьте точку на карте сами.",
+    center: "Поставить в центр карты",
+    clear: "Убрать метку",
+    chosen: "Выбранная точка",
+    none: "Метка не поставлена",
+    zoomIn: "Приблизить",
+    zoomOut: "Отдалить",
+  },
+  en: {
+    loading: "Loading the map…",
+    unavailable: "The map could not be loaded. Check your connection and open this window again.",
+    locate: "Find my location",
+    locating: "Finding your location…",
+    locateDenied:
+      "Location access was not allowed. Set the point on the map yourself or allow access in your browser settings.",
+    locateFailed: "Your location could not be found. Set the point on the map yourself.",
+    center: "Place at the map centre",
+    clear: "Remove the pin",
+    chosen: "Chosen point",
+    none: "No pin set",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+  },
+};

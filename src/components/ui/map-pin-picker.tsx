@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStor
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { mapPinCopy } from "@/domain/copy/map-pin";
 import {
   DEFAULT_MAP_CENTER,
   DEFAULT_MAP_ZOOM,
@@ -19,8 +20,6 @@ import {
 import { cn } from "@/lib/cn";
 import type { Locale } from "@/lib/i18n/locales";
 import { mapTileUrl } from "@/lib/map-tiles";
-
-import { accountCopy } from "../copy/account";
 
 type LeafletModule = typeof Leaflet;
 
@@ -49,32 +48,37 @@ type MapStatus = "loading" | "ready" | "failed";
 type LocateStatus = "idle" | "locating" | "denied" | "failed";
 
 /**
- * The address's map pin (Yandex Delivery needs the exact point): Leaflet
- * with OpenStreetMap tiles, loaded on the client only. A click or tap sets
- * the pin, the marker can be dragged, the arrow keys pan the focused map and
- * "Xarita markaziga qo‘yish" pins its centre, so the keyboard reaches every
- * point; "Joylashuvimni aniqlash" uses the browser's geolocation when
- * offered.
+ * A click or tap sets the pin, and the marker can be dragged. Keyboard users
+ * can pan the focused map and place the pin at its centre.
  */
-export function AddressMap({
+export function MapPinPicker({
   locale,
+  title,
+  region = title,
+  hint,
+  markerLabel,
   value,
   onChange,
   error,
-  needsPin = false,
+  fieldName,
+  scrollWheelZoom = true,
 }: {
   locale: Locale;
+  title: string;
+  region?: string;
+  hint: string;
+  markerLabel: string;
   value: GeoPin | null;
   onChange: (pin: GeoPin | null) => void;
-  /** A field message from the Server Action (`latitude`). */
   error?: string;
-  /** No BTS regions to choose from: the pin is what makes delivery possible. */
-  needsPin?: boolean;
+  fieldName?: string;
+  scrollWheelZoom?: boolean;
 }) {
-  const copy = accountCopy[locale].addresses.map;
+  const copy = mapPinCopy[locale];
   const titleId = useId();
   const hintId = useId();
   const statusId = useId();
+  const errorId = useId();
   const container = useRef<HTMLDivElement>(null);
   const leaflet = useRef<LeafletModule | null>(null);
   const map = useRef<Leaflet.Map | null>(null);
@@ -97,6 +101,7 @@ export function AddressMap({
     zoom: value ? PINNED_ZOOM : DEFAULT_MAP_ZOOM,
     zoomIn: copy.zoomIn,
     zoomOut: copy.zoomOut,
+    scrollWheelZoom,
   }));
 
   // Create the map once; Leaflet touches `window`, so it is imported here.
@@ -116,6 +121,7 @@ export function AddressMap({
           zoom: view.zoom,
           zoomControl: false,
           keyboard: true,
+          scrollWheelZoom: view.scrollWheelZoom,
           worldCopyJump: true,
         });
         L.control.zoom({ zoomInTitle: view.zoomIn, zoomOutTitle: view.zoomOut }).addTo(created);
@@ -160,8 +166,8 @@ export function AddressMap({
       draggable: true,
       autoPan: true,
       keyboard: true,
-      title: copy.marker,
-      alt: copy.marker,
+      title: markerLabel,
+      alt: markerLabel,
       icon: L.divIcon({
         html: PIN_SVG,
         className:
@@ -172,7 +178,7 @@ export function AddressMap({
     }).addTo(current);
     created.on("dragend", () => onMapPick(created.getLatLng()));
     marker.current = created;
-  }, [status, value, copy.marker]);
+  }, [status, value, markerLabel]);
 
   const findMe = () => {
     if (!("geolocation" in navigator)) return;
@@ -211,16 +217,17 @@ export function AddressMap({
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
       <h3 id={titleId} className="m-0 text-label text-ink">
-        {copy.title}
+        {title}
       </h3>
       <p id={hintId} className="m-0 text-caption text-ink-muted">
-        {needsPin && !value ? copy.hintNoRegions : copy.hint}
+        {hint}
       </p>
       {/* The tiles are light in every theme, so the frame, the pin, the centre mark and Leaflet's
           controls stay light with them. */}
       <div
         data-theme="light"
         data-map-frame=""
+        data-reveal-box=""
         className={cn(
           "relative isolate h-60 overflow-hidden rounded-md border-[1.5px] bg-image-well sm:h-72",
           error ? "border-danger" : "border-line",
@@ -229,8 +236,11 @@ export function AddressMap({
         <div
           ref={container}
           role="application"
-          aria-label={copy.region}
-          aria-describedby={`${hintId} ${statusId}`}
+          tabIndex={0}
+          data-field={fieldName}
+          aria-label={region}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${hintId} ${statusId} ${errorId}` : `${hintId} ${statusId}`}
           className="size-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-ink"
         />
         {status === "ready" ? (
@@ -270,7 +280,7 @@ export function AddressMap({
         )}
       </p>
       {error ? (
-        <p role="alert" className="m-0 text-body-sm font-semibold text-danger-strong">
+        <p id={errorId} role="alert" className="m-0 text-body-sm font-semibold text-danger-strong">
           {error}
         </p>
       ) : null}

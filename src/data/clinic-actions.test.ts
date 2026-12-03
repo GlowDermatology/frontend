@@ -396,14 +396,14 @@ describe("clinic actions in api mode", () => {
     verifyStaff.mockResolvedValue({ ok: true, mode: "api", token: "t", sid: null });
   });
 
-  it("creates a clinic and patches only the changed address details", async () => {
+  it("creates a clinic with a map pin and patches only changed details", async () => {
     const values = {
       name: { uz: "Yunusobod klinikasi", ru: "", en: "" },
       address: { uz: "Amir Temur ko‘chasi, 10", ru: "", en: "" },
       directions: { uz: "Kirish hovlidan", ru: "", en: "" },
       phone: "",
-      latitude: null,
-      longitude: null,
+      latitude: 41.36721,
+      longitude: 69.28764,
       isActive: true,
     };
     const saved = {
@@ -416,7 +416,12 @@ describe("clinic actions in api mode", () => {
     apiFetch.mockResolvedValue(respond(201, saved));
     expect(await saveClinic(null, values, null, KEY, CSRF)).toMatchObject({
       ok: true,
-      data: { id: "2", directions: values.directions },
+      data: {
+        id: "2",
+        directions: values.directions,
+        latitude: values.latitude,
+        longitude: values.longitude,
+      },
     });
     expect(apiFetch).toHaveBeenLastCalledWith(
       "/api/v1/admin/clinics/",
@@ -428,6 +433,8 @@ describe("clinic actions in api mode", () => {
           directions: values.directions,
           is_active: true,
           phone: null,
+          latitude: values.latitude,
+          longitude: values.longitude,
         }),
       }),
     );
@@ -444,6 +451,14 @@ describe("clinic actions in api mode", () => {
       expect.objectContaining({
         method: "PATCH",
         body: { directions: { en: "Courtyard entrance" } },
+      }),
+    );
+    await saveClinic("2", { ...values, latitude: null, longitude: null }, values, KEY, CSRF);
+    expect(apiFetch).toHaveBeenLastCalledWith(
+      "/api/v1/admin/clinics/2/",
+      expect.objectContaining({
+        method: "PATCH",
+        body: { latitude: null, longitude: null },
       }),
     );
   });

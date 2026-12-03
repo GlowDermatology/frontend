@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, TextInput } from "@/components/ui/field";
 import { FormErrorSummary } from "@/components/ui/form-errors";
 import { Icon } from "@/components/ui/icon";
+import { MapPinPicker } from "@/components/ui/map-pin-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Switch } from "@/components/ui/switch";
 import { useUnsavedGuard } from "@/components/ui/leave-guard";
@@ -20,8 +21,9 @@ import {
   SERVICE_NAME_MAX,
   type ClinicLocation,
 } from "@/domain/clinic";
+import { toPin } from "@/domain/geo-pin";
 import { useErrorReveal } from "@/lib/forms/reveal";
-import { useCopy } from "@/lib/i18n/admin-context";
+import { useAdminLocale, useCopy } from "@/lib/i18n/admin-context";
 import { useLocalized } from "@/lib/i18n/admin-hooks";
 
 import { runAction } from "../shared/action-client";
@@ -36,16 +38,15 @@ const TEXT_FIELDS = {
   address: LOCATION_ADDRESS_MAX,
   directions: LOCATION_DIRECTIONS_MAX,
 };
-const COORDINATES = { latitude: "41.311081", longitude: "69.240562" };
-const FIELDS = [
+const FORM_FIELDS = [
   ...Object.keys(TEXT_FIELDS).flatMap((field) =>
     LANGUAGES.map((language) => `${field}.${language}`),
   ),
   "phone",
-  "latitude",
-  "longitude",
+  "pin",
   "isActive",
 ];
+const ACTION_FIELDS = [...FORM_FIELDS, "latitude", "longitude"];
 
 export function locationFieldLabel(name: string, copy: SpecialistsCopy): string | undefined {
   const t = copy.location;
@@ -58,15 +59,11 @@ export function locationFieldLabel(name: string, copy: SpecialistsCopy): string 
   }
   const labels: Record<string, string> = {
     phone: t.phone,
-    latitude: t.latitude,
-    longitude: t.longitude,
+    pin: t.mapTitle,
     isActive: t.active,
   };
   return labels[name];
 }
-
-const asCoordinate = (value: string) =>
-  value.trim() === "" ? null : Number(value.trim().replace(",", "."));
 
 export function ClinicDialog({
   location,
@@ -78,15 +75,14 @@ export function ClinicDialog({
   onSaved: (clinic: ClinicLocation) => void;
 }) {
   const copy = useCopy(specialistsCopy);
+  const locale = useAdminLocale();
   const t = copy.location;
   const schemas = useLocalized(clinicSchemas);
   const toast = useToast();
   const [baseline] = useState(() => locationFormValues(location));
   const [values, setValues] = useState(baseline);
-  const [coordinates, setCoordinates] = useState({
-    latitude: baseline.latitude?.toString() ?? "",
-    longitude: baseline.longitude?.toString() ?? "",
-  });
+  const { latitude, longitude } = values;
+  const pin = useMemo(() => toPin(latitude, longitude), [latitude, longitude]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,23 +90,20 @@ export function ClinicDialog({
   const idempotency = useIdempotencyKey();
   const formRef = useRef<HTMLFormElement>(null);
   const reveal = useErrorReveal(formRef);
-  const summary = errorItems(errors, (name) => locationFieldLabel(name, copy), FIELDS);
-
-  const data = {
-    ...values,
-    latitude: asCoordinate(coordinates.latitude),
-    longitude: asCoordinate(coordinates.longitude),
-  };
-  const dirty =
-    JSON.stringify(data) !== JSON.stringify(baseline) ||
-    Number.isNaN(data.latitude) ||
-    Number.isNaN(data.longitude);
+  const { latitude: latitudeError, longitude: longitudeError, ...otherErrors } = errors;
+  const pinError = latitudeError ?? longitudeError;
+  const summary = errorItems(
+    pinError ? { ...otherErrors, pin: pinError } : otherErrors,
+    (name) => locationFieldLabel(name, copy),
+    FORM_FIELDS,
+  );
+  const dirty = JSON.stringify(values) !== JSON.stringify(baseline);
   useUnsavedGuard(dirty && !busy);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (inFlight.current) return;
-    const local = schemas.location.safeParse(data);
+    const local = schemas.location.safeParse(values);
     if (!local.success) {
       setErrors(issuesToErrors(local.error));
       setFormError(null);
@@ -135,7 +128,7 @@ export function ClinicDialog({
     inFlight.current = false;
     setBusy(false);
     if (!result.ok) {
-      const split = partitionFieldErrors(result, FIELDS);
+      const split = partitionFieldErrors(result, ACTION_FIELDS);
       setErrors(split.fieldErrors);
       setFormError(split.formError);
       toast({
@@ -204,30 +197,24 @@ export function ClinicDialog({
               />
             )}
           </Field>
-          {(Object.keys(COORDINATES) as Array<keyof typeof COORDINATES>).map((name) => (
-            <Field
-              key={name}
-              label={t[name]}
-              name={name}
-              error={errors[name]}
-              hint={t.example(COORDINATES[name])}
-            >
-              {(control) => (
-                <TextInput
-                  {...control}
-                  name={name}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={coordinates[name]}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    setCoordinates((current) => ({ ...current, [name]: value }));
-                  }}
-                />
-              )}
-            </Field>
-          ))}
         </div>
+        <MapPinPicker
+          locale={locale}
+          title={t.mapTitle}
+          hint={t.mapHint}
+          markerLabel={t.mapTitle}
+          value={pin}
+          fieldName="pin"
+          error={pinError}
+          scrollWheelZoom={false}
+          onChange={(point) =>
+            setValues((current) => ({
+              ...current,
+              latitude: point?.latitude ?? null,
+              longitude: point?.longitude ?? null,
+            }))
+          }
+        />
         <Field label={t.active} name="isActive" error={errors.isActive}>
           {(control) => (
             <Switch

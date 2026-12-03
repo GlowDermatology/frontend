@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Select, TextArea, TextInput } from "@/components/ui/field";
+import { MapPinPicker } from "@/components/ui/map-pin-picker";
 import { saveAddress } from "@/data/shop/account.actions";
 import type { GeoPin } from "@/domain/geo-pin";
 import { hasPin, type ShopAddress, type ShopRegion } from "@/domain/shop-account";
@@ -13,7 +14,6 @@ import type { Locale } from "@/lib/i18n/locales";
 
 import { accountCopy } from "../copy/account";
 import { commonCopy } from "../copy/common";
-import { AddressMap } from "./address-map";
 import { RefusalAlert } from "./controls";
 import { useShopAction } from "./use-shop-action";
 
@@ -162,12 +162,15 @@ export function AddressDialog({
             />
           )}
         </Field>
-        <AddressMap
+        <MapPinPicker
           locale={locale}
+          title={copy.map.title}
+          region={copy.map.region}
+          hint={regions.length === 0 && !pin ? copy.map.hintNoRegions : copy.map.hint}
+          markerLabel={copy.map.marker}
           value={pin}
           onChange={setPin}
           error={field("latitude") ?? field("longitude")}
-          needsPin={regions.length === 0}
         />
         <Field label={copy.comment} error={field("comment")}>
           {(control) => (

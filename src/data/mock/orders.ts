@@ -455,7 +455,7 @@ function totalOf(seed: OrderSeed): number {
  * succeeds; one older expired reservation was paid late (a Click capture
  * after the expiry, customer contract §2.13.0) and is refunded by hand while
  * Click is in test mode. Together they carry three `manual_reason`s
- * (§4: `payme`, `no_paydoc`, `fake_mode`); `withUzumPayments` adds `uzum_fake`.
+ * (§4: `payme`, `no_paydoc`, `fake_mode`); `withUzumPayments` adds `uzum_fake`, `withAlifpayPayments` `alifpay_fake`.
  */
 interface OpenRefund {
   state: RefundState;
@@ -566,8 +566,33 @@ function withYandexDeliveries(seeds: OrderSeed[]): OrderSeed[] {
   return seeds;
 }
 
+/**
+ * The Alifpay demo rows, like the Uzum ones: orders switched to Alifpay after
+ * the draw — one awaits payment, one is paid, one refunded through Alifpay's
+ * API and one paid out by hand while Alifpay is in test mode (`alifpay_fake`).
+ */
+const ALIFPAY_ORDERS: ReadonlyArray<[orderId: number, refund: OpenRefund | null]> = [
+  [10236, null],
+  [10228, null],
+  [10041, null],
+  [10063, { state: "manual_required", reason: "alifpay_fake" }],
+];
+
+function withAlifpayPayments(seeds: OrderSeed[]): OrderSeed[] {
+  for (const [orderId, refund] of ALIFPAY_ORDERS) {
+    const seed = seeds.find((s) => s.id === orderId);
+    if (!seed || OPEN_REFUNDS.has(orderId) || seed.provider === "uzum") continue;
+    seed.provider = "alifpay";
+    if (refund) {
+      OPEN_REFUNDS.set(orderId, refund);
+      seed.payment = "paid";
+    }
+  }
+  return seeds;
+}
+
 export const ORDER_SEEDS: ReadonlyArray<OrderSeed> = withYandexDeliveries(
-  withUzumPayments(withOpenRefunds(generateSeeds())),
+  withAlifpayPayments(withUzumPayments(withOpenRefunds(generateSeeds()))),
 );
 
 /** Every demo delivery issue, open and resolved (`delivery/issues/`). */
@@ -626,7 +651,12 @@ export function refundsOf(seed: OrderSeed): Refund[] {
   ];
 }
 
-const TXN_PREFIX: Record<PaymentProvider, string> = { click: "CLK", payme: "PME", uzum: "UZM" };
+const TXN_PREFIX: Record<PaymentProvider, string> = {
+  click: "CLK",
+  payme: "PME",
+  uzum: "UZM",
+  alifpay: "ALF",
+};
 
 /** Provider transaction id of a paid order (№10248 keeps the contract's value). */
 export function transactionIdOf(seed: OrderSeed): string | undefined {

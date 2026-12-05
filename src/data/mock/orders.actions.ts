@@ -82,7 +82,7 @@ export async function cancelOrder(
     : order.shipment.state === "created";
   const at = referenceNow().toISOString();
   const paid = order.payment.status === "paid";
-  // Click and Uzum refunds go through the provider; Payme is refunded by hand in its cabinet.
+  // Click, Uzum and Alifpay refunds go through the provider; Payme is refunded by hand in its cabinet.
   const refund: Refund | null = paid
     ? {
         id: 900_000 + order.id,

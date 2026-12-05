@@ -164,7 +164,7 @@ export const en = {
         body: "We’ll let you know when your order is ready. Address: [Store address].",
       },
       {
-        title: "Click, Payme or Uzum",
+        title: "Click, Payme, Uzum or Alifpay",
         body: "You pay in the payment system’s own app or page. Card details are never entered or stored in Glow Derma.",
       },
     ],

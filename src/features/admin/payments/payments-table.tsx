@@ -65,7 +65,7 @@ export function dialogCopy(
       : { title: d.closeTitle, body: d.closeBody(order, amount), confirm: d.closeConfirm };
   }
   if (op.state === "succeeded") {
-    // A manual Click or Uzum refund is paid to the customer outside the provider (§5.1, M2).
+    // A manual Click, Uzum or Alifpay refund is paid to the customer outside the provider (§5.1, M2).
     const check =
       op.refund.state === "manual_required" && op.refund.provider !== "payme"
         ? d.checkManualClick(amount)

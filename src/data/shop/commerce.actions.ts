@@ -261,7 +261,7 @@ export async function placeOrder(input: {
 
 /**
  * `POST orders/{id}/pay/` → where the browser goes to pay: the provider's
- * https page (Click, Payme or Uzum), which returns to this site's order page
+ * https page (Click, Payme, Uzum or Alifpay), which returns to this site's order page
  * (`PAYMENT_WEB_RETURN_URL`). With the local payment sandbox on, the order
  * page itself (`?sandbox=1`) stands in for the provider.
  */

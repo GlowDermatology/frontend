@@ -123,10 +123,10 @@ describe("dispatchers in mock mode (env unset)", () => {
     expect((await d.appointments.getAppointmentDay("2026-10-26")).specialists).toHaveLength(3);
     const dashboard = await d.dashboard.getDashboard({ range: "today" });
     expect(dashboard.ok && dashboard.data.series.length).toBeGreaterThan(0);
-    // The demo shows every attention item: four manual refunds (one Uzum), an unknown and two
+    // The demo shows every attention item: five manual refunds (one Uzum, one Alifpay), an unknown and two
     // failed ones (Click, Uzum), and BTS polling down.
     expect(dashboard.ok && dashboard.data.attention).toMatchObject({
-      refundsNeedingAction: 7,
+      refundsNeedingAction: 8,
       btsPollingFailing: true,
     });
     const custom = await d.dashboard.getDashboard({

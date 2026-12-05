@@ -168,7 +168,7 @@ export const uz = {
         body: "Buyurtma tayyor bo‘lgach xabar beramiz. Manzil: [Do‘kon manzili].",
       },
       {
-        title: "Click, Payme yoki Uzum",
+        title: "Click, Payme, Uzum yoki Alifpay",
         body: "To‘lov to‘lov tizimining o‘z ilovasi yoki sahifasida. Karta ma’lumotlari Glow Derma’da kiritilmaydi va saqlanmaydi.",
       },
     ],

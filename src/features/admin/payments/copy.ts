@@ -65,7 +65,7 @@ const uz = {
 
   dialog: {
     retryTitle: "Qaytarishni qayta yuborasizmi?",
-    /** A failed Click or Uzum refund: the new refund goes to the provider's API when it can. */
+    /** A failed Click, Uzum or Alifpay refund: the new refund goes to the provider's API when it can. */
     retryAutomatic: (provider: string, order: number, amount: string) =>
       `Buyurtma №${order}: ${amount} uchun yangi qaytarish ochiladi va imkon bo‘lsa ${provider}’ga yuboriladi; bo‘lmasa, mijozga qo‘lda to‘lash kerakligi ko‘rsatiladi.`,
     retryPayme: (order: number, amount: string) =>

@@ -61,11 +61,12 @@ describe("mock dataset", () => {
     expect(customer && ledgerBalance(customer.ledger)).toBe(48_600);
   });
 
-  it("keeps a manual refund for each of the four manual reasons (§4, M2)", async () => {
+  it("keeps a manual refund for each of the five manual reasons (§4, M2)", async () => {
     const { PAYMENTS } = await import("./mock/payments");
     const manual = PAYMENTS.filter((p) => p.refunds[0]?.state === "manual_required");
     const orders = await Promise.all(manual.map((p) => getOrder(p.orderId)));
     expect(orders.map((o) => [o?.payment.provider, o?.refunds[0]?.manualReason]).sort()).toEqual([
+      ["alifpay", "alifpay_fake"],
       ["click", "fake_mode"],
       ["click", "no_paydoc"],
       ["payme", "payme"],
@@ -73,6 +74,7 @@ describe("mock dataset", () => {
     ]);
     // The payments rows carry the same reasons on the refund itself (M3 `Refund.manual_reason`).
     expect(manual.map((p) => [p.provider, p.refunds[0]?.manualReason]).sort()).toEqual([
+      ["alifpay", "alifpay_fake"],
       ["click", "fake_mode"],
       ["click", "no_paydoc"],
       ["payme", "payme"],

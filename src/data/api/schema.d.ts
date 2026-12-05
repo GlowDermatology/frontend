@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: cab1669f41dcd21aa047cee806806d7311afcacd
- * Generated: 2026-12-02T08:07:50.412Z (openapi-typescript)
+ * Commit: 59f3906b2937172b1e2f3bf4172bc715a60f4fe6
+ * Generated: 2026-12-05T15:57:54.443Z (openapi-typescript)
  */
 
 export interface paths {
@@ -4445,6 +4445,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/webhooks/alifpay/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Alifpay payment webhook (a signed hint): the `Signature` header is the base64 HMAC-SHA256 of the raw body; `?ref=` is our payment reference. Answers 200 for a verified signature (also for an order we no longer honour) and re-reads the invoice asynchronously. */
+        post: operations["webhook_alifpay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/bts/": {
         parameters: {
             query?: never;
@@ -7566,9 +7583,10 @@ export interface components {
          *     * `no_paydoc` - no_paydoc
          *     * `fake_mode` - fake_mode
          *     * `uzum_fake` - uzum_fake
+         *     * `alifpay_fake` - alifpay_fake
          * @enum {string}
          */
-        ManualReasonEnum: "payme" | "no_paydoc" | "fake_mode" | "uzum_fake";
+        ManualReasonEnum: "payme" | "no_paydoc" | "fake_mode" | "uzum_fake" | "alifpay_fake";
         Me: {
             /**
              * @description How the current session's sign-in was proven: `password` (email + password) or the social provider (`google`, `facebook`); `null` for a session opened before the method was recorded. Only a `password` session may link a social identity (`auth/oauth/{provider}/link/`).
@@ -8641,13 +8659,23 @@ export interface components {
             status: components["schemas"]["PaymentStatusEnum"];
             readonly transaction_id: string | null;
         };
+        PaymentLimit: {
+            /** @description Largest amount the provider takes per charge, in so'm. */
+            max: number;
+            /** @description Smallest amount the provider takes per charge, in so'm. */
+            min: number;
+        };
+        PaymentLimits: {
+            alifpay: components["schemas"]["PaymentLimit"];
+        };
         /**
          * @description * `click` - click
          *     * `payme` - payme
          *     * `uzum` - uzum
+         *     * `alifpay` - alifpay
          * @enum {string}
          */
-        PaymentProviderEnum: "click" | "payme" | "uzum";
+        PaymentProviderEnum: "click" | "payme" | "uzum" | "alifpay";
         /**
          * @description * `pending` - pending
          *     * `paid` - paid
@@ -9060,6 +9088,7 @@ export interface components {
         /** @description Per-provider adapter modes (``*_MODE`` settings, each defaulting to ``INTEGRATIONS_MODE``). */
         ProviderModes: {
             ai: components["schemas"]["IntegrationModeEnum"];
+            alifpay: components["schemas"]["IntegrationModeEnum"];
             billz: components["schemas"]["IntegrationModeEnum"];
             bts: components["schemas"]["IntegrationModeEnum"];
             click: components["schemas"]["IntegrationModeEnum"];
@@ -9097,6 +9126,8 @@ export interface components {
             instagram_url: string | null;
             min_app_version: components["schemas"]["PlatformValues"];
             online_sales_enabled: boolean;
+            /** @description Per-charge limits (so'm) of the providers that have one: the apps disable such a provider with the reason, for an order outside its range (pay answers 409 `amount_out_of_range`). */
+            payment_limits: components["schemas"]["PaymentLimits"];
             payment_providers: components["schemas"]["PaymentProviderEnum"][];
             pickup_address: string;
             privacy_policy: string;
@@ -9226,12 +9257,13 @@ export interface components {
             completed_at: string | null;
             id: number;
             /**
-             * @description Why the refund is (or was) `manual_required`: `payme` (a Payme cabinet refund), `no_paydoc` (a Click payment without Click's payment id), `fake_mode` (Click fake under the production settings), `uzum_fake` (Uzum fake under the production settings); `null` for a refund that was never manual.
+             * @description Why the refund is (or was) `manual_required`: `payme` (a Payme cabinet refund), `no_paydoc` (a Click payment without Click's payment id), `fake_mode` (Click fake under the production settings), `uzum_fake` (Uzum fake under the production settings), `alifpay_fake` (Alifpay fake under the production settings); `null` for a refund that was never manual.
              *
              *     * `payme` - payme
              *     * `no_paydoc` - no_paydoc
              *     * `fake_mode` - fake_mode
              *     * `uzum_fake` - uzum_fake
+             *     * `alifpay_fake` - alifpay_fake
              */
             manual_reason: (components["schemas"]["ManualReasonEnum"] | components["schemas"]["NullEnum"]) | null;
             provider: components["schemas"]["PaymentProviderEnum"];
@@ -20744,8 +20776,9 @@ export interface operations {
                  * @description * `click` - click
                  *     * `payme` - payme
                  *     * `uzum` - uzum
+                 *     * `alifpay` - alifpay
                  */
-                provider?: "click" | "payme" | "uzum";
+                provider?: "click" | "payme" | "uzum" | "alifpay";
                 /**
                  * @description * `requested` - requested
                  *     * `submitting` - submitting
@@ -35913,6 +35946,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    webhook_alifpay: {
+        parameters: {
+            query: {
+                ref: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

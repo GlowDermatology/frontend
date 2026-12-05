@@ -109,8 +109,9 @@ export function ImageManager({
   const r = useCopy(renditionsCopy);
   const sc = useCopy(scenesCopy);
   const [fit, setFit] = useState<FitTarget | null>(null);
-  // The scene dialog stays mounted per photo (its job outlives a close); `open` toggles.
-  const [sceneTarget, setSceneTarget] = useState<{ id: string; open: boolean } | null>(null);
+  // The scene dialog is mounted afresh per opening (`round`), so it re-reads the remembered job
+  // (one a save accepted is forgotten); `open` toggles for the close animation.
+  const [sceneTarget, setSceneTarget] = useState<{ id: string; open: boolean; round: number } | null>(null);
   const scenesOn = Boolean(scenes?.status.enabled);
   // Scenes already added to the form (tile id `scene-<jobId>`): the dialog offers each only once.
   const addedJobIds = new Set(
@@ -363,7 +364,12 @@ export function ImageManager({
                             key: "scene",
                             label: sc.menuItem,
                             disabledReason: productId && info ? null : sc.saveFirst,
-                            onSelect: () => setSceneTarget({ id: image.id, open: true }),
+                            onSelect: () =>
+                          setSceneTarget((current) => ({
+                            id: image.id,
+                            open: true,
+                            round: (current?.round ?? 0) + 1,
+                          })),
                           },
                         ]
                       : []),
@@ -457,7 +463,7 @@ export function ImageManager({
       )}
       {sceneTarget && productId && sceneImage && scenes && (
         <SceneDialog
-          key={sceneTarget.id}
+          key={`${sceneTarget.id}-${sceneTarget.round}`}
           open={sceneTarget.open}
           onOpenChange={(open) =>
             setSceneTarget((current) => (current ? { ...current, open } : null))

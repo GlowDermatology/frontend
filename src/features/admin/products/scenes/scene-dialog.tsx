@@ -91,8 +91,8 @@ function CroppedPicture({ src, crop, ratio }: { src: string; crop: Crop; ratio: 
  * any, then add it to the form's gallery (optionally as the main photo; the product's save
  * writes it), ask for another version or
  * cancel. Failed and expired jobs offer a retry; the server's failure message is shown as is, with
- * a hint for the codes that need a new photo or an AI template. Stays mounted per photo, so the
- * job outlives a close.
+ * a hint for the codes that need a new photo or an AI template. The editor mounts it afresh per opening; the job
+ * outlives a close through sessionStorage.
  */
 export function SceneDialog({
   open,
@@ -128,7 +128,6 @@ export function SceneDialog({
   const [compare, setCompare] = useState<"before" | "after">("after");
   const [acknowledged, setAcknowledged] = useState(false);
   const [makeMain, setMakeMain] = useState(false);
-  const [acceptError, setAcceptError] = useState<string | null>(null);
   /** The template editor: a template's id, or `null` for «Yangi shablon»; closed when `null`. */
   const [editing, setEditing] = useState<{ id: string | null } | null>(null);
 
@@ -152,7 +151,6 @@ export function SceneDialog({
   const start = async (next: SceneRequest) => {
     setRequest(next);
     setAcknowledged(false);
-    setAcceptError(null);
     setTemplateName(null);
     setSaveError(null);
     setCompare("after");
@@ -165,7 +163,6 @@ export function SceneDialog({
    */
   const accept = () => {
     if (!job?.result?.url) return;
-    setAcceptError(null);
     onAccepted({ job, makeMain, acknowledgeGenerated: acknowledged });
     toast({ tone: "success", title: t.acceptedToast, description: t.acceptedLead });
     onOpenChange(false);
@@ -541,14 +538,6 @@ export function SceneDialog({
               />
               {t.makeMain}
             </label>
-            {acceptError && (
-              <p
-                role="alert"
-                className="m-0 rounded-md bg-danger-soft px-3 py-2.5 text-body-sm text-ink"
-              >
-                {acceptError}
-              </p>
-            )}
             <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
               <Button
                 type="button"

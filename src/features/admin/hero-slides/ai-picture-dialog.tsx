@@ -399,7 +399,12 @@ export function AiPictureDialog({
                 <Icon name="refresh" size={16} />
                 {g.again}
               </Button>
-              <Button disabledReason={generator.busy === "discard" && g.discard} onClick={use}>
+              <Button
+                disabledReason={
+                  (generator.busy === "discard" && g.discard) || (!result?.url && t.expiredLead)
+                }
+                onClick={use}
+              >
                 <Icon name="check" size={18} />
                 {g.use}
               </Button>

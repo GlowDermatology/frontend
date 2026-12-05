@@ -185,7 +185,13 @@ function toValues(form: FormValues): HeroSlideValues {
 const FORM_PATH =
   /^(?:(?:headline|subtitle|badge)\.(?:uz|ru|en)|benefits(?:\.\d+\.(?:icon|text\.(?:uz|ru|en)))?|startsAt|endsAt|productId|layout|tone|overlay)$/;
 /** Refusals that belong to the 5:4 picture. */
-const PICTURE_PATHS = new Set(["image", "crop"]);
+const PICTURE_PATHS = new Set(["image", "imageMobile", "crop", "apply"]);
+/** The form field name (`data-field`) of each picture's error. */
+const PICTURE_FIELD: Record<HeroImageShape, "image" | "imageMobile"> = {
+  desktop: "image",
+  mobile: "imageMobile",
+};
+const SHAPES: ReadonlyArray<HeroImageShape> = ["desktop", "mobile"];
 
 /** The summary's label of a field path (`headline.ru` → «Sarlavha (ruscha)»). */
 export function slideFieldLabel(copy: HeroSlidesCopy, name: string): string | undefined {
@@ -207,6 +213,7 @@ export function slideFieldLabel(copy: HeroSlidesCopy, name: string): string | un
   }
   const labels: Record<string, string> = {
     image: copy.picture.names.desktop,
+    imageMobile: copy.picture.names.mobile,
     productId: t.sections.product,
     layout: copy.layout.label,
     tone: copy.tone.label,
@@ -248,9 +255,17 @@ function previewImage(
   return { src: pending.previewUrl, width: Math.round(height * HERO_SHAPE_RATIO[shape]), height };
 }
 
-/** `errors` plus the 5:4 picture's own error (it lives outside React Hook Form). */
-function withPicture<T extends FieldErrors<FormValues>>(errors: T, message: string | null): T {
-  return message ? ({ ...errors, image: { type: "server", message } } as T) : errors;
+/** `errors` plus the pictures' own errors (they live outside React Hook Form). */
+function withPicture<T extends FieldErrors<FormValues>>(
+  errors: T,
+  messages: Partial<Record<HeroImageShape, string>>,
+): T {
+  const extra: Record<string, { type: string; message: string }> = {};
+  for (const shape of SHAPES) {
+    const message = messages[shape];
+    if (message) extra[PICTURE_FIELD[shape]] = { type: "server", message };
+  }
+  return { ...errors, ...extra } as T;
 }
 
 type Busy = "save" | "publish" | "unpublish" | "discard" | null;
@@ -298,7 +313,14 @@ export function SlideEditor({
   const [busy, setBusy] = useState<Busy>(null);
   const inFlight = useRef(false);
   const [textLanguage, setTextLanguage] = useState<HeroLanguage>("uz");
-  const [pictureError, setPictureError] = useState<string | null>(null);
+  const [pictureErrors, setPictureErrors] = useState<Partial<Record<HeroImageShape, string>>>({});
+  const setPictureError = (shape: HeroImageShape, message: string | null) =>
+    setPictureErrors((current) => {
+      const next = { ...current };
+      if (message) next[shape] = message;
+      else delete next[shape];
+      return next;
+    });
   const [formError, setFormError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"close" | "discard" | null>(null);
   /** Pictures chosen, removed or made by AI, not yet sent: they go out with «Saqlash». */
@@ -332,7 +354,7 @@ export function SlideEditor({
   const errorsUi = useRhfReveal<FormValues>({
     formRef,
     labels: (name) => slideFieldLabel(copy, name),
-    errors: withPicture(errors, pictureError),
+    errors: withPicture(errors, pictureErrors),
     // A field of another language tab: show that tab first.
     beforeReveal: (target) => {
       const language = target.closest("[data-lang]")?.getAttribute("data-lang");
@@ -384,6 +406,7 @@ export function SlideEditor({
   /** A new pending picture for `shape` (or none); the one it replaces gives its photo URL back. */
   const setPicture = (shape: HeroImageShape, next: PendingPicture | null) => {
     releasePicture(pictures[shape]);
+    setPictureError(shape, null);
     setPictures((current) => pendingWith(current, shape, next));
   };
 
@@ -408,14 +431,18 @@ export function SlideEditor({
   };
 
   /** A refusal → under its field (and in the summary), or the form-level line. */
-  const showFailure = (failure: ActionFailure, title: string) => {
+  const showFailure = (failure: ActionFailure, title: string, pictureShape?: HeroImageShape) => {
     const entries = Object.entries(failure.fieldErrors ?? {});
     const shown: Record<string, { type: string; message: string }> = {};
     const loose: string[] = [];
     for (const [path, message] of entries) {
       if (PICTURE_PATHS.has(path)) {
-        setPictureError(message);
-        shown.image = { type: "server", message };
+        // `image` / `imageMobile` name their picture; the picture request's own `crop` / `apply`
+        // belong to the one that failed.
+        const target: HeroImageShape =
+          path === "imageMobile" ? "mobile" : path === "image" ? "desktop" : (pictureShape ?? "desktop");
+        setPictureError(target, message);
+        shown[PICTURE_FIELD[target]] = { type: "server", message };
       } else if (FORM_PATH.test(path)) {
         setError(path as Path<FormValues>, { type: "server", message });
         shown[path] = { type: "server", message };
@@ -423,7 +450,13 @@ export function SlideEditor({
         loose.push(message);
       }
     }
-    const message = entries.length === 0 ? failure.error : loose.join(" ") || null;
+    // A picture request refused without a field of its own: its message sits under that picture.
+    const unplaced = pictureShape && Object.keys(shown).length === 0;
+    if (unplaced) {
+      setPictureError(pictureShape, failure.error);
+      shown[PICTURE_FIELD[pictureShape]] = { type: "server", message: failure.error };
+    }
+    const message = unplaced ? null : entries.length === 0 ? failure.error : loose.join(" ") || null;
     setFormError(message);
     if (Object.keys(shown).length > 0) errorsUi.onInvalid(shown as FieldErrors<FormValues>);
     else toast({ tone: "danger", title, description: message ?? failure.error });
@@ -447,12 +480,14 @@ export function SlideEditor({
       reset(fromSlide(result.data));
       saved = result.data;
     }
+    const finished = new Set<HeroImageShape>();
     const stored = await persistSlidePictures({
       slideId: slide.id,
       pending: pictures,
       actions: pictureActions,
       onDone: (shape) => {
         const done = pictures[shape];
+        finished.add(shape);
         releasePicture(done);
         if (done?.kind === "ai") {
           forgetSceneJob(heroPictureStoreKey(slide.id, shape));
@@ -462,11 +497,13 @@ export function SlideEditor({
       },
     });
     if (!stored.ok) {
-      showFailure(stored, copy.toast.notSaved);
+      // The run stops at the first refusal: the first pending picture not yet saved is the one.
+      const failed = SHAPES.find((shape) => pictures[shape] && !finished.has(shape));
+      showFailure(stored, copy.toast.notSaved, failed);
       return null;
     }
+    setPictureErrors({});
     if (stored.data) {
-      setPictureError(null);
       onSlide(stored.data);
       saved = stored.data;
     }
@@ -493,7 +530,7 @@ export function SlideEditor({
           const saved = await save(form);
           if (saved) toast({ tone: "success", title: copy.toast.saved });
         }),
-      (fieldErrors) => errorsUi.onInvalid(withPicture(fieldErrors, null)),
+      (fieldErrors) => errorsUi.onInvalid(withPicture(fieldErrors, {})),
     )(event);
 
   const transition = async (
@@ -508,7 +545,7 @@ export function SlideEditor({
       showFailure(result, failed);
       return null;
     }
-    setPictureError(null);
+    setPictureErrors({});
     errorsUi.clear();
     onSlide(result.data);
     toast({ tone: "success", title: done });
@@ -535,7 +572,7 @@ export function SlideEditor({
           finish(false);
         },
         (fieldErrors) => {
-          errorsUi.onInvalid(withPicture(fieldErrors, null));
+          errorsUi.onInvalid(withPicture(fieldErrors, {}));
           finish(false);
         },
       )().catch(() => finish(false));
@@ -547,11 +584,11 @@ export function SlideEditor({
     void handleSubmit(
       (form) =>
         guarded("publish", async () => {
-          setPictureError(null);
+          setPictureErrors({});
           if (!(await save(form))) return;
           await transition("publish", copy.toast.published, copy.toast.notPublished);
         }),
-      (fieldErrors) => errorsUi.onInvalid(withPicture(fieldErrors, null)),
+      (fieldErrors) => errorsUi.onInvalid(withPicture(fieldErrors, {})),
     )();
 
   const unpublish = () =>
@@ -789,15 +826,17 @@ export function SlideEditor({
               pending={pictures.desktop}
               onPending={(next) => setPicture("desktop", next)}
               spentJobId={spentJobs.desktop}
-              error={pictureError}
+              error={pictureErrors.desktop}
               disabled={working}
-              onErrorClear={() => setPictureError(null)}
+              onErrorClear={() => setPictureError("desktop", null)}
               ai={pictureAi}
             />
             <PictureField
               slideId={slide.id}
               shape="mobile"
               image={slide.draft.imageMobile}
+              error={pictureErrors.mobile}
+              onErrorClear={() => setPictureError("mobile", null)}
               pending={pictures.mobile}
               onPending={(next) => setPicture("mobile", next)}
               spentJobId={spentJobs.mobile}

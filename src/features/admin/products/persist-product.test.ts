@@ -11,6 +11,7 @@ import {
   persistProduct,
   productBaseline,
   type PendingImages,
+  type PendingScene,
   type PersistActions,
 } from "./persist-product";
 
@@ -76,7 +77,7 @@ function formValues(
 }
 
 interface Call {
-  kind: "save" | "upload" | "remove" | "reorder" | "alt";
+  kind: "save" | "upload" | "remove" | "reorder" | "alt" | "accept";
   id: string | null;
   arg?: unknown;
   baseline?: ProductBaseline | null;
@@ -87,6 +88,7 @@ function fakeServer(initial: Product | null, options: { failOn?: (call: Call) =>
   let images = initial ? initial.images.map((i) => i.id) : [];
   let status = initial?.status ?? "hidden";
   let nextImage = 100;
+  let nextAccepted = 9;
   let maxSeen = images.length;
   let minSeenWhileActive = status === "active" ? images.length : Infinity;
   const calls: Call[] = [];
@@ -141,6 +143,18 @@ function fakeServer(initial: Product | null, options: { failOn?: (call: Call) =>
       track();
       return { ok: true, data: { id: created, label: file.name, src: `http://m/${created}` } };
     },
+    async acceptScene(jobId, acknowledgeGenerated, key) {
+      const failed = shouldFail({ kind: "accept", id: jobId, arg: { acknowledgeGenerated, key } });
+      if (failed) return failure("Natija tayyor emas.", "scene_job_not_ready");
+      if (images.length >= 8) return failure("Ko‘pi bilan 8 ta rasm.", "max_items");
+      const created = String(nextAccepted++);
+      images.push(created);
+      track();
+      return {
+        ok: true,
+        data: { id: created, label: `Sahna ${jobId}`, src: `http://m/${created}` },
+      };
+    },
     async remove(id, imageId) {
       if (shouldFail({ kind: "remove", id, arg: imageId })) return failure("Tarmoq xatosi.");
       if (!images.includes(imageId)) return failure("Topilmadi.", "not_found");
@@ -192,6 +206,13 @@ function pick(pending: PendingImages, ...ids: string[]): ProductImage[] {
   });
   return files;
 }
+
+const scene = (jobId: string, sourceImageId: string, key = "k1"): PendingScene => ({
+  jobId,
+  sourceImageId,
+  acknowledgeGenerated: false,
+  key,
+});
 
 describe("persistProduct", () => {
   it("patches only changed alt texts, and a retry does not resend them", async () => {
@@ -452,6 +473,108 @@ describe("persistProduct", () => {
     });
     expect(retry.result.ok).toBe(true);
     expect(server.images).toEqual(["1"]);
+  });
+
+  it("accepts a pending scene at save and puts it where the admin placed it", async () => {
+    const saved = product();
+    const server = fakeServer(saved);
+    const pending = createPendingImages();
+    pending.scenes.set("scene-j1", scene("j1", "1"));
+    const values = formValues(saved, {
+      images: [{ id: "scene-j1", label: "Sahna", src: "blob:s" }, ...saved.images],
+    });
+    const { result } = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values,
+      pending,
+      actions: server.actions,
+    });
+    expect(result.ok).toBe(true);
+    const accepts = server.calls.filter((c) => c.kind === "accept");
+    expect(accepts).toEqual([
+      { kind: "accept", id: "j1", arg: { acknowledgeGenerated: false, key: "k1" } },
+    ]);
+    expect(server.calls.filter((c) => c.kind === "reorder").map((c) => c.arg)).toEqual([
+      ["9", "1", "2"],
+    ]);
+    if (result.ok) expect(result.data.images.map((i) => i.id)).toEqual(["9", "1", "2"]);
+  });
+
+  it("accepts a scene before deleting its source photo", async () => {
+    const saved = product();
+    const server = fakeServer(saved);
+    const pending = createPendingImages();
+    pending.scenes.set("scene-j1", scene("j1", "1"));
+    const values = formValues(saved, {
+      images: [{ id: "scene-j1", label: "Sahna", src: "blob:s" }, image("2")],
+    });
+    const { result } = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values,
+      pending,
+      actions: server.actions,
+    });
+    expect(result.ok).toBe(true);
+    const order = server.calls.map((c) =>
+      c.kind === "remove" ? `remove:${String(c.arg)}` : c.kind,
+    );
+    expect(order.indexOf("accept")).toBeGreaterThan(-1);
+    expect(order.indexOf("accept")).toBeLessThan(order.indexOf("remove:1"));
+    expect(server.images).toEqual(["9", "2"]);
+  });
+
+  it("a retry after a failed accept does not re-accept or re-delete", async () => {
+    const saved = product({ status: "hidden", images: [image("1"), image("2"), image("3")] });
+    const server = fakeServer(saved, { failOn: (call) => call.kind === "accept" });
+    const pending = createPendingImages();
+    pending.scenes.set("scene-j1", scene("j1", "1"));
+    const values = formValues(saved, {
+      images: [{ id: "scene-j1", label: "Sahna", src: "blob:s" }, image("3")],
+    });
+    const first = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values,
+      pending,
+      actions: server.actions,
+    });
+    expect(first.result).toMatchObject({ ok: false, error: "Natija tayyor emas." });
+    expect(pending.scenes.has("scene-j1")).toBe(true);
+    const removesAfterFirst = server.calls.filter((c) => c.kind === "remove").map((c) => c.arg);
+    expect(removesAfterFirst).toEqual(["2"]);
+    const retry = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values,
+      pending,
+      actions: server.actions,
+    });
+    expect(retry.result.ok).toBe(true);
+    expect(server.calls.filter((c) => c.kind === "accept")).toHaveLength(2);
+    // "2" is not deleted again; only the held-back source "1" goes, after the accept.
+    expect(server.calls.filter((c) => c.kind === "remove").map((c) => c.arg)).toEqual(["2", "1"]);
+    expect(pending.scenes.size).toBe(0);
+    expect(server.images).toEqual(["9", "3"]);
+  });
+
+  it("returns the accepted scenes", async () => {
+    const saved = product();
+    const server = fakeServer(saved);
+    const pending = createPendingImages();
+    pending.scenes.set("scene-j1", scene("j1", "1"));
+    const values = formValues(saved, {
+      images: [{ id: "scene-j1", label: "Sahna", src: "blob:s" }, ...saved.images],
+    });
+    const out = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values,
+      pending,
+      actions: server.actions,
+    });
+    expect(out.acceptedScenes).toEqual([scene("j1", "1")]);
   });
 
   it("surfaces the upload's field message as the toast text", async () => {

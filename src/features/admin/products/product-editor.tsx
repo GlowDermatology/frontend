@@ -35,6 +35,7 @@ import {
   updateProductImageAlt,
   uploadProductImage,
 } from "@/data/products.actions";
+import { acceptSceneJob } from "@/data/scenes.actions";
 import { productFormSchemas, type ProductFormValues } from "@/data/products.schema";
 import { buildDraft, formPathOf, keyOf, type AssistantStatus } from "@/domain/assistant";
 import { MAX_PRODUCT_ATTRIBUTES, type CatalogAttribute } from "@/domain/attribute";
@@ -372,6 +373,12 @@ export function ProductEditor({
       const formData = new FormData();
       formData.set("file", file, file.name);
       return runAction((csrf) => uploadProductImage(id, formData, csrf));
+    },
+    acceptScene: async (jobId, acknowledgeGenerated, key) => {
+      const accepted = await runAction((csrf) =>
+        acceptSceneJob(jobId, { makeMain: false, acknowledgeGenerated }, key, csrf),
+      );
+      return accepted.ok ? { ok: true, data: accepted.data.image } : accepted;
     },
     remove: (id, imageId) => runAction((csrf) => deleteProductImage(id, imageId, csrf)),
     reorder: (id, imageIds) => runAction((csrf) => reorderProductImages(id, imageIds, csrf)),

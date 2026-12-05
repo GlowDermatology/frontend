@@ -18,24 +18,30 @@ import { mediaById, withMedia, withServerId } from "./adopt-image";
  *
  * 1. create the product (always hidden, idempotency-keyed) or PATCH what
  *    differs from the editor's baseline;
- * 2. delete the removed images;
- * 3. upload the new files (appended last by the server);
- * 4. save the image order — only when it differs from the order the server
+ * 2. delete the removed images — except the source photo of a pending scene
+ *    that is still in the form: the server refuses to accept a scene whose
+ *    source photo no longer exists, so that photo waits for step 4;
+ * 3. accept the pending AI scenes (`acceptScene`, in form order; the server
+ *    appends each accepted image last, like an upload);
+ * 4. upload the new files (appended last by the server), then delete the
+ *    held-back source photos;
+ * 5. save the image order — only when it differs from the order the server
  *    now holds;
- * 5. PATCH each photo's changed alt texts (`PATCH products/{id}/images/{image_id}/`);
- * 6. PATCH `status: "active"` when activation was requested and the product
+ * 6. PATCH each photo's changed alt texts (`PATCH products/{id}/images/{image_id}/`);
+ * 7. PATCH `status: "active"` when activation was requested and the product
  *    was not already active.
  *
  * The returned images carry each photo's server-owned `media` again (the PATCH answer, the upload
  * answers or the baseline, by id; see `adopt-image.ts`): the form's values never hold it.
  *
- * Deletes run before uploads so swapping a photo of a product that already
- * has 8 never makes the server see 9 (`images` `max_items`). An active
- * product that keeps active keeps one removed image as an anchor until the
- * first upload has landed, so the "last image of an active product" 409
- * cannot happen. Progress survives a failed step in `PendingImages`
- * (uploaded files, the server's image ids, the scalar values the server now
- * holds), so a retry neither re-uploads, re-deletes, nor re-sends a patch.
+ * Deletes run before accepts and uploads so swapping a photo of a product
+ * that already has 8 never makes the server see 9 (`images` `max_items`). An
+ * active product that keeps active keeps one removed image as an anchor until
+ * the first upload or accepted scene has landed, so the "last image of an
+ * active product" 409 cannot happen. Progress survives a failed step in
+ * `PendingImages` (uploaded files, accepted scenes, the server's image ids,
+ * the scalar values the server now holds), so a retry neither re-uploads,
+ * re-accepts, re-deletes, nor re-sends a patch.
  */
 
 export interface PersistActions {
@@ -46,6 +52,16 @@ export interface PersistActions {
   ) => Promise<ActionResult<Product>>;
   upload: (productId: string, file: File) => Promise<ActionResult<ProductImage>>;
   remove: (productId: string, imageId: string) => Promise<ActionResult<{ id: string }>>;
+  /**
+   * Accepts a reviewed AI scene as a new photo of the product. Always sent with `make_main: false`:
+   * the reorder step puts the photo where the admin placed it. `key` is the scene's idempotency
+   * key, created once when the scene joined the gallery and reused on every retry.
+   */
+  acceptScene: (
+    jobId: string,
+    acknowledgeGenerated: boolean,
+    key: string,
+  ) => Promise<ActionResult<ProductImage>>;
   reorder: (productId: string, imageIds: string[]) => Promise<ActionResult<{ imageIds: string[] }>>;
   /** The changed alt leaves of one photo. */
   updateAlt: (
@@ -55,12 +71,24 @@ export interface PersistActions {
   ) => Promise<ActionResult<ProductImage>>;
 }
 
+/** An AI scene the admin added to the gallery; it becomes a real photo when the product is saved. */
+export interface PendingScene {
+  jobId: string;
+  /** The product photo the scene was made from (it must still exist when the scene is accepted). */
+  sourceImageId: string;
+  acknowledgeGenerated: boolean;
+  /** Idempotency key, created once when the scene was added and reused on every retry. */
+  key: string;
+}
+
 /** Save progress kept outside React state (nothing renders from it). */
 export interface PendingImages {
   /** Temporary `upload-…` id → the picked file, until it is uploaded. */
   files: Map<string, File>;
   /** Temporary id → the server's image, once uploaded (insertion order = upload order). */
   uploaded: Map<string, ProductImage>;
+  /** Tile id `scene-<jobId>` → the scene to accept, until it is accepted (the form keeps the order). */
+  scenes: Map<string, PendingScene>;
   /** The image ids the server holds, in its order, as far as this editor knows; `null` before a save. */
   server: string[] | null;
   /** The scalar values the server holds after a partially failed save (the next diff's baseline). */
@@ -70,7 +98,14 @@ export interface PendingImages {
 }
 
 export function createPendingImages(): PendingImages {
-  return { files: new Map(), uploaded: new Map(), server: null, committed: null, alt: new Map() };
+  return {
+    files: new Map(),
+    uploaded: new Map(),
+    scenes: new Map(),
+    server: null,
+    committed: null,
+    alt: new Map(),
+  };
 }
 
 /** The alt leaves of `next` that differ from `before`; `null` when none do. */
@@ -90,6 +125,7 @@ export function altPatch(
 export function clearPendingImages(pending: PendingImages): void {
   pending.files.clear();
   pending.uploaded.clear();
+  pending.scenes.clear();
   pending.server = null;
   pending.committed = null;
   pending.alt.clear();
@@ -133,6 +169,8 @@ export interface PersistResult {
   result: ActionResult<Product>;
   /** The id of a product created by this call (kept even when a later step failed). */
   createdId: string | null;
+  /** The scenes this call accepted, even when a later step failed (the editor forgets their jobs). */
+  acceptedScenes: PendingScene[];
 }
 
 export async function persistProduct(input: {
@@ -149,7 +187,8 @@ export async function persistProduct(input: {
   pending.server ??= saved?.images.map((image) => image.id) ?? [];
 
   const serverIdOf = (image: ProductImage): string | null =>
-    pending.uploaded.get(image.id)?.id ?? (pending.files.has(image.id) ? null : image.id);
+    pending.uploaded.get(image.id)?.id ??
+    (pending.files.has(image.id) || pending.scenes.has(image.id) ? null : image.id);
   const keptIds = new Set(
     values.images
       .map(serverIdOf)
@@ -157,6 +196,12 @@ export async function persistProduct(input: {
   );
   const toDelete = pending.server.filter((id) => !keptIds.has(id));
   const toUpload = values.images.filter((image) => pending.files.has(image.id));
+  const toAccept = values.images.filter((image) => pending.scenes.has(image.id));
+  // A scene's source photo is deleted only after the scene is accepted.
+  const heldBack = new Set(toAccept.map((image) => pending.scenes.get(image.id)!.sourceImageId));
+  const deleteNow = toDelete.filter((imageId) => !heldBack.has(imageId));
+  const deleteLater = toDelete.filter((imageId) => heldBack.has(imageId));
+  const acceptedScenes: PendingScene[] = [];
 
   const wantActive = values.status === "active";
   // An active product stays active through the image steps (the anchor rule
@@ -164,7 +209,7 @@ export async function persistProduct(input: {
   const firstStatus = wantActive && baseline?.status === "active" ? "active" : "hidden";
 
   const first = await actions.save(targetId, { ...values, status: firstStatus }, baseline);
-  if (!first.ok) return { result: first, createdId: null };
+  if (!first.ok) return { result: first, createdId: null, acceptedScenes };
   const id = first.data.id;
   const createdId = targetId === null ? id : null;
   pending.committed = { ...productBaseline(values), status: firstStatus };
@@ -172,6 +217,7 @@ export async function persistProduct(input: {
   const fail = (failure: Failure, message?: string): PersistResult => ({
     result: { ...failure, error: message ?? failure.error, fieldErrors: undefined },
     createdId,
+    acceptedScenes,
   });
 
   const removeImage = async (imageId: string): Promise<Failure | null> => {
@@ -182,13 +228,38 @@ export async function persistProduct(input: {
     return null;
   };
 
+  // Held-back sources keep the product from ever being imageless while the first photo lands.
   let anchor =
-    firstStatus === "active" && keptIds.size === 0 && toDelete.length > 0
-      ? toDelete[toDelete.length - 1]!
+    firstStatus === "active" &&
+    keptIds.size === 0 &&
+    deleteLater.length === 0 &&
+    deleteNow.length > 0
+      ? deleteNow[deleteNow.length - 1]!
       : null;
-  for (const imageId of toDelete) {
+  for (const imageId of deleteNow) {
     if (imageId === anchor) continue;
     const failure = await removeImage(imageId);
+    if (failure) return fail(failure);
+  }
+
+  // An accepted scene is a landed image, exactly like an upload.
+  const landed = async (): Promise<Failure | null> => {
+    if (!anchor) return null;
+    const failure = await removeImage(anchor);
+    if (!failure) anchor = null;
+    return failure;
+  };
+
+  for (const image of toAccept) {
+    const scene = pending.scenes.get(image.id)!;
+    const accepted = await actions.acceptScene(scene.jobId, scene.acknowledgeGenerated, scene.key);
+    if (!accepted.ok) return fail(accepted);
+    const landedImage = { ...accepted.data, src: accepted.data.src ?? image.src };
+    pending.uploaded.set(image.id, landedImage);
+    pending.scenes.delete(image.id);
+    pending.server.push(landedImage.id);
+    acceptedScenes.push(scene);
+    const failure = await landed();
     if (failure) return fail(failure);
   }
 
@@ -203,14 +274,15 @@ export async function persistProduct(input: {
     pending.uploaded.set(image.id, uploaded);
     pending.files.delete(image.id);
     pending.server.push(uploaded.id);
-    if (anchor) {
-      const failure = await removeImage(anchor);
-      if (failure) return fail(failure);
-      anchor = null;
-    }
+    const failure = await landed();
+    if (failure) return fail(failure);
   }
   if (anchor) {
     const failure = await removeImage(anchor);
+    if (failure) return fail(failure);
+  }
+  for (const imageId of deleteLater) {
+    const failure = await removeImage(imageId);
     if (failure) return fail(failure);
   }
 
@@ -248,9 +320,9 @@ export async function persistProduct(input: {
       { ...values, status: "active", images: finalImages },
       pending.committed,
     );
-    if (!activated.ok) return { result: activated, createdId };
+    if (!activated.ok) return { result: activated, createdId, acceptedScenes };
     pending.committed = { ...pending.committed, status: "active" };
     product = { ...activated.data, images: finalImages };
   }
-  return { result: { ok: true, data: product }, createdId };
+  return { result: { ok: true, data: product }, createdId, acceptedScenes };
 }

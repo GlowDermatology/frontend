@@ -123,6 +123,10 @@ function recorder() {
         data: { id: "9", label: file.name, src: "http://m/9_400.webp", media: media() },
       };
     },
+    async acceptScene(jobId) {
+      calls.push(`accept:${jobId}`);
+      return { ok: true, data: { id: "10", label: "", src: "http://m/10_400.webp" } };
+    },
     async remove(_id, imageId) {
       calls.push(`remove:${imageId}`);
       return { ok: true, data: { id: imageId } };

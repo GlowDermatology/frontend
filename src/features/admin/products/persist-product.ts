@@ -314,7 +314,7 @@ export async function persistProduct(input: {
   }
 
   // The server-owned facts of each photo (size, renditions) never travel in the form's values:
-  // the PATCH answer, the upload answers and the baseline (`adoptImage`) hold them, by id.
+  // the PATCH answer, the upload answers and the baseline (`withMedia`) hold them, by id.
   const media = mediaById(first.data.images, [...pending.uploaded.values()], saved?.images);
   const finalImages = values.images.map((image) =>
     withMedia(pending.uploaded.get(image.id) ?? image, media),

@@ -1,21 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { ProductFormValues } from "@/data/products.schema";
-import type { Product, ProductImage, ProductImageMedia } from "@/domain/product";
-import { emptySeo } from "@/domain/seo";
+import type { ProductImage, ProductImageMedia } from "@/domain/product";
 
-import {
-  adoptImage,
-  formImage,
-  mediaById,
-  withMedia,
-} from "./adopt-image";
-import { createPendingImages, persistProduct, type PersistActions } from "./persist-product";
+import { formEntry, formImage, mediaById, withMedia } from "./adopt-image";
 
 /**
- * `adoptImage`: a photo the renditions dialog saved becomes part of the editor's baseline only,
- * so the form's unsaved edits stay and the next product save neither deletes, uploads nor
- * reorders anything because of it — and still returns the photo with its shapes.
+ * The server-owned `media` of a photo: looked up by id from the baseline and the save's answers,
+ * and kept out of the form's values.
  */
 
 const media = (overrides: Partial<ProductImageMedia> = {}): ProductImageMedia => ({
@@ -30,146 +21,15 @@ const media = (overrides: Partial<ProductImageMedia> = {}): ProductImageMedia =>
   ...overrides,
 });
 
-const SQUARE = {
-  crop: [0, 0.1, 1, 0.8] as const,
-  mode: "manual" as const,
-  url: "http://m/a_r11.webp",
-  mediumUrl: "http://m/a_r11_1000.webp",
-  thumbnailUrl: "http://m/a_r11_400.webp",
-};
-
-const photo = (id: string, alt = ""): ProductImage => ({
+const photo = (id: string): ProductImage => ({
   id,
   label: `Rasm ${id}`,
   src: `http://m/${id}_400.webp`,
-  alt: { uz: alt, ru: "", en: "" },
+  alt: { uz: "", ru: "", en: "" },
   media: media(),
 });
 
-function product(images: ProductImage[]): Product {
-  return {
-    id: "7",
-    billzId: "4607012301",
-    billzName: "SERUM",
-    volume: "30 ml",
-    category: "serums",
-    brandId: null,
-    skinTypeIds: [],
-    concernIds: [],
-    price: 185_000,
-    stock: 3,
-    promo: false,
-    status: "active",
-    isNewFromBillz: false,
-    texts: {
-      uz: { name: "Serum", shortDescription: "", description: "", ingredients: "", usage: "" },
-      ru: { name: "", shortDescription: "", description: "", ingredients: "", usage: "" },
-      en: { name: "", shortDescription: "", description: "", ingredients: "", usage: "" },
-    },
-    art: null,
-    images,
-    slug: "serum",
-    seo: emptySeo(),
-    seoStatus: { ok: true, issues: [] },
-  };
-}
-
-/** The form's values as the editor builds them: no `media` on the photos. */
-function values(saved: Product, overrides: Partial<ProductFormValues> = {}): ProductFormValues {
-  return {
-    texts: structuredClone(saved.texts),
-    price: saved.price,
-    category: saved.category ?? "",
-    brandId: null,
-    skinTypeIds: [],
-    concernIds: [],
-    billzId: saved.billzId,
-    promo: saved.promo,
-    status: saved.status,
-    images: saved.images.map((image) => ({ ...formImage(image), alt: { ...image.alt! } })),
-    slug: saved.slug,
-    seo: structuredClone(saved.seo),
-    ...overrides,
-  };
-}
-
-/** The server's answer to the renditions dialog: photo 1 with its square shape. */
-const answer = (): ProductImage => ({
-  id: "1",
-  label: "",
-  src: "http://m/1_400.webp",
-  alt: { uz: "Server alt", ru: "", en: "" },
-  media: media({ renditions: { portrait: null, square: SQUARE } }),
-});
-
-/** Records every call; the server echoes what it is given (the mock's way). */
-function recorder() {
-  const calls: string[] = [];
-  const actions: PersistActions = {
-    async save(id, form) {
-      calls.push(`save:${form.status}`);
-      return {
-        ok: true,
-        data: { ...product(form.images), id: id ?? "7", texts: form.texts, status: form.status },
-      };
-    },
-    async upload(_id, file) {
-      calls.push(`upload:${file.name}`);
-      return {
-        ok: true,
-        data: { id: "9", label: file.name, src: "http://m/9_400.webp", media: media() },
-      };
-    },
-    async acceptScene(jobId) {
-      calls.push(`accept:${jobId}`);
-      return { ok: true, data: { id: "10", label: "", src: "http://m/10_400.webp" } };
-    },
-    async updateRenditions(_id, imageId) {
-      calls.push(`renditions:${imageId}`);
-      return { ok: true, data: { id: imageId, label: "" } };
-    },
-    async acceptFit(jobId) {
-      calls.push(`fit:${jobId}`);
-      return { ok: true, data: { id: "1", label: "" } };
-    },
-    async remove(_id, imageId) {
-      calls.push(`remove:${imageId}`);
-      return { ok: true, data: { id: imageId } };
-    },
-    async reorder(_id, imageIds) {
-      calls.push(`reorder:${imageIds.join(",")}`);
-      return { ok: true, data: { imageIds } };
-    },
-    async updateAlt(_id, imageId, alt) {
-      calls.push(`alt:${imageId}`);
-      return {
-        ok: true,
-        data: { id: imageId, label: "", alt: { uz: "", ru: "", en: "", ...alt } },
-      };
-    },
-  };
-  return { calls, actions };
-}
-
-describe("adoptImage", () => {
-  it("puts the server's media on the photo of the same id and nothing else", () => {
-    const saved = product([photo("1", "Flakon"), photo("2")]);
-    const next = adoptImage(saved, answer());
-    expect(next).not.toBe(saved);
-    expect(next.images[0]?.media?.renditions.square).toEqual(SQUARE);
-    // The baseline's own alt text, label and source stay: only media is the server's news.
-    expect(next.images[0]).toMatchObject({ id: "1", label: "Rasm 1", alt: { uz: "Flakon" } });
-    expect(next.images[1]).toBe(saved.images[1]);
-    expect(next.images.map((image) => image.id)).toEqual(["1", "2"]);
-    expect(saved.images[0]?.media?.renditions.square).toBeNull(); // not mutated
-  });
-
-  it("returns the same baseline for an unknown photo or an answer without media", () => {
-    const saved = product([photo("1")]);
-    expect(adoptImage(saved, { ...answer(), id: "99" })).toBe(saved);
-    expect(adoptImage(saved, { id: "1", label: "" })).toBe(saved);
-  });
-
+describe("mediaById and withMedia", () => {
   it("finds media by id, first list first, and drops a stale one only when none is known", () => {
     const fresh = { ...photo("1"), media: media({ width: 10 }) };
     const map = mediaById([fresh], [photo("1"), photo("2")], undefined);
@@ -180,52 +40,10 @@ describe("adoptImage", () => {
   });
 });
 
-describe("adoptImage and the next product save", () => {
-  it("keeps unsaved texts, alt edits and pending uploads, with no phantom image calls", async () => {
-    const loaded = product([photo("1", "Flakon"), photo("2")]);
-    // The admin's unsaved work: a new name, photo 2's alt text, one picked file.
-    const form = values(loaded);
-    form.texts.uz.name = "Serum (yangi nom)";
-    form.images[1]!.alt = { uz: "Qadoq", ru: "", en: "" };
-    const pending = createPendingImages();
-    pending.files.set("upload-a", new File(["x"], "a.png", { type: "image/png" }));
-    form.images.push({ id: "upload-a", label: "a.png", src: "blob:a" });
-    const before = structuredClone(form);
-
-    const saved = adoptImage(loaded, answer());
-    // The form's values are not touched by the adoption.
-    expect(form).toEqual(before);
-
-    const { calls, actions } = recorder();
-    const { result } = await persistProduct({
-      saved,
-      targetId: "7",
-      values: form,
-      pending,
-      actions,
-    });
-    expect(calls).toEqual(["save:active", "upload:a.png", "alt:2"]);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.data.texts.uz.name).toBe("Serum (yangi nom)");
-    expect(result.data.images.map((image) => image.id)).toEqual(["1", "2", "9"]);
-    // The shapes survive the save: re-attached from the baseline by id.
-    expect(result.data.images[0]?.media?.renditions.square).toEqual(SQUARE);
-    expect(result.data.images[2]?.media).toBeDefined();
-  });
-
-  it("a clean form saves without any image call and keeps the shapes", async () => {
-    const loaded = product([photo("1"), photo("2")]);
-    const saved = adoptImage(loaded, answer());
-    const { calls, actions } = recorder();
-    const { result } = await persistProduct({
-      saved,
-      targetId: "7",
-      values: values(loaded),
-      pending: createPendingImages(),
-      actions,
-    });
-    expect(calls).toEqual(["save:active"]);
-    expect(result.ok && result.data.images[0]?.media?.renditions.square).toEqual(SQUARE);
+describe("formImage and formEntry", () => {
+  it("leave the server-owned media out of the form's photo", () => {
+    expect("media" in formImage(photo("1"))).toBe(false);
+    const entry = formEntry({ id: "u", label: "a.png", alt: { uz: "x", ru: "", en: "" } });
+    expect(entry.alt).toEqual({ uz: "x", ru: "", en: "" });
   });
 });

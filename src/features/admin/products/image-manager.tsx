@@ -16,6 +16,7 @@ import { useAdminLocale, useCopy } from "@/lib/i18n/admin-context";
 
 import { productsCopy } from "./copy";
 import { renditionsCopy } from "./renditions/copy";
+import type { PendingRendition } from "./persist-product";
 import { RenditionsDialog } from "./renditions/renditions-dialog";
 import { scenesCopy } from "./scenes/copy";
 import { SceneDialog } from "./scenes/scene-dialog";
@@ -40,8 +41,13 @@ interface ImageManagerProps {
    * sizes, source and screen shapes. A tile without an entry is not saved yet.
    */
   media?: ReadonlyMap<string, ProductImageMedia>;
-  /** A photo the server changed outside the save (its screen shapes): adopt it (`adoptImage`). */
-  onAdopt?: (image: ProductImage) => void;
+  /**
+   * «Qo‘llash» in the renditions dialog: the photo's screen shapes, a local choice the editor keeps
+   * until the product's save writes it. Nothing is requested when it is applied.
+   */
+  onRenditionApply?: (imageId: string, pending: PendingRendition) => void;
+  /** The screen shapes applied but not saved yet, by photo id: the tile says so, the dialog reopens as left. */
+  pendingRenditions?: ReadonlyMap<string, PendingRendition>;
   /**
    * Product scenes (admin contract §2.20): switched on, the saved tiles offer «Sahna yaratish»
    * and the renditions dialog «AI bilan moslash». Off (or absent), only manual cropping.
@@ -99,7 +105,8 @@ export function ImageManager({
   labelledBy,
   productId = null,
   media,
-  onAdopt,
+  onRenditionApply,
+  pendingRenditions,
   scenes,
   onSceneAccepted,
   onSave,
@@ -298,6 +305,13 @@ export function ImageManager({
                   </span>
                 </span>
               )}
+              {pendingRenditions?.has(image.id) && (
+                <span className="absolute top-9 left-2">
+                  <span className={tileBadge} data-badge="renditions-unsaved">
+                    {r.badges.unsaved}
+                  </span>
+                </span>
+              )}
               {info && (info.source !== "upload" || shapes.length > 0) && (
                 <span className="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1">
                   {info.source !== "upload" && (
@@ -457,7 +471,8 @@ export function ImageManager({
           media={fitMedia}
           label={labelOf(fitImage, fitIndex)}
           placeholder={artOf(fitImage)}
-          onSaved={(saved) => onAdopt?.(saved)}
+          pending={pendingRenditions?.get(fit.id)}
+          onApply={(pending) => onRenditionApply?.(fit.id, pending)}
           fitEnabled={scenesOn}
         />
       )}

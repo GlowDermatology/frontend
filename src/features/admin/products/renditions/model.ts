@@ -14,9 +14,9 @@ import type { ProductImageMedia, RenditionChanges } from "@/domain/product";
 /**
  * The renditions dialog's state, framework-free: per shape what the admin wants (a crop, the
  * server's automatic framing, or removing the stored shape) and whether they touched it. Only
- * touched shapes that differ from what is stored are sent; a shape left alone is left out of the
+ * touched shapes that differ from what is stored are applied (and written by the product save); a shape left alone is left out of the
  * PUT (kept), never `null` (removed). An untouched proposal on a shape that has no rendition yet
- * is not sent either: opening the dialog and saving never creates shapes nobody looked at.
+ * is not sent either: opening the dialog and applying never creates shapes nobody looked at.
  */
 
 export type ShapeIntent = "crop" | "auto" | "remove";
@@ -47,6 +47,23 @@ export function initialShapes(media: ProductImageMedia): DialogShapes {
       crop: initialCrop(SHAPE_RATIO[shape], size, stored?.crop ?? null, media.productBox),
       touched: false,
     };
+  }
+  return out;
+}
+
+/**
+ * The dialog as it was left when `changes` were applied (the editor keeps them until the product
+ * is saved): `initialShapes`, with each changed shape set to that crop, to «Avtomatik» or to
+ * removed. `renditionChanges(shapesWithChanges(m, c), m)` gives `c` back.
+ */
+export function shapesWithChanges(media: ProductImageMedia, changes: RenditionChanges): DialogShapes {
+  const out = initialShapes(media);
+  for (const shape of RENDITION_SHAPES) {
+    const change = changes[shape];
+    if (change === undefined) continue;
+    if (change === null) out[shape] = chooseRemove(out[shape]);
+    else if (change === "auto") out[shape] = chooseAuto(shape, media, out[shape]);
+    else out[shape] = moved(out[shape], change);
   }
   return out;
 }

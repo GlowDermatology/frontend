@@ -177,7 +177,7 @@ export function PictureField({
   const remove = () => {
     setProblem(null);
     onPending({ kind: "remove", key: crypto.randomUUID() });
-    toast({ tone: "success", title: copy.toast.pictureReady, description: t.names[shape] });
+    toast({ tone: "success", title: copy.toast.pictureRemoved, description: t.names[shape] });
   };
 
   return (
@@ -377,12 +377,10 @@ export function PictureField({
             />
             <div className="flex flex-wrap justify-end gap-2">
               <DialogClose asChild>
-                <Button variant="outline">
-                  {copy.crop.cancel}
-                </Button>
+                <Button variant="outline">{copy.crop.cancel}</Button>
               </DialogClose>
               <Button onClick={upload}>
-                <Icon name="upload" size={18} />
+                <Icon name="check" size={18} />
                 {copy.crop.upload}
               </Button>
             </div>

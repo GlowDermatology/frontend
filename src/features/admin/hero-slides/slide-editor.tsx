@@ -456,7 +456,11 @@ export function SlideEditor({
       setPictureError(pictureShape, failure.error);
       shown[PICTURE_FIELD[pictureShape]] = { type: "server", message: failure.error };
     }
-    const message = unplaced ? null : entries.length === 0 ? failure.error : loose.join(" ") || null;
+    const message = unplaced
+      ? null
+      : entries.length === 0
+        ? failure.error
+        : loose.join(" ") || null;
     setFormError(message);
     if (Object.keys(shown).length > 0) errorsUi.onInvalid(shown as FieldErrors<FormValues>);
     else toast({ tone: "danger", title, description: message ?? failure.error });
@@ -596,7 +600,19 @@ export function SlideEditor({
       await transition("unpublish", copy.toast.unpublished, copy.toast.failed);
     });
 
-  const discard = () =>
+  const discard = () => {
+    // The server holds nothing to throw away (the unsaved changes are local, pending pictures
+    // included): no request, the editor goes back to the saved draft.
+    if (!slide.hasChanges) {
+      setFormError(null);
+      dropPictures();
+      setPictureErrors({});
+      errorsUi.clear();
+      reset(fromSlide(slide));
+      setConfirm(null);
+      toast({ tone: "success", title: copy.toast.discarded });
+      return;
+    }
     void guarded("discard", async () => {
       const result = await transition("discard", copy.toast.discarded, copy.toast.failed);
       if (!result) return;
@@ -605,6 +621,7 @@ export function SlideEditor({
       reset(fromSlide(result));
       setConfirm(null);
     });
+  };
 
   const requestClose = () => {
     if (busy) return;

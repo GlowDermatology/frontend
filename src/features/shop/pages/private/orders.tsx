@@ -478,6 +478,8 @@ async function OrderBody({
             provider={order.payment.provider}
             actions={order.actions}
             providers={settings?.paymentProviders ?? [order.payment.provider]}
+            total={order.total}
+            paymentLimits={settings?.paymentLimits ?? {}}
           />
           <Panel title={t.paymentTitle} titleId="order-payment">
             <dl className="m-0 flex flex-col gap-2 text-body-sm">

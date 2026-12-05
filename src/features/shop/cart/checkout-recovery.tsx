@@ -9,13 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { reorder, startPayment } from "@/data/shop/commerce.actions";
 import type { PaymentProvider, ShopCart, ShopOrder } from "@/domain/shop-account";
+import { limitViolation, type PaymentLimits, selectedProvider } from "@/domain/payment-limits";
 import { useIdempotencyKey } from "@/lib/actions/idempotency";
 import type { Locale } from "@/lib/i18n/locales";
 
 import { FormAlert } from "../account/controls";
 import { PhoneGate } from "../account/phone-gate";
-import { failureText, useShopAction } from "../account/use-shop-action";
+import { useShopAction } from "../account/use-shop-action";
 import { ordersCopy } from "../copy/orders";
+import { paymentFailureText, providerLimitReason } from "../orders/provider-limits";
 import { shopPath } from "../routing/routes";
 import { recoveryPhase } from "./recovery";
 
@@ -24,6 +26,7 @@ export function CheckoutRecovery({
   locale,
   order,
   providers,
+  paymentLimits,
   busy,
   onBusyChange,
   onRestored,
@@ -31,6 +34,7 @@ export function CheckoutRecovery({
   locale: Locale;
   order: ShopOrder;
   providers: ReadonlyArray<PaymentProvider>;
+  paymentLimits: PaymentLimits;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onRestored: (cart: ShopCart) => void;
@@ -48,12 +52,12 @@ export function CheckoutRecovery({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const [provider, setProvider] = useState<PaymentProvider>(
-    providers.includes(order.payment.provider)
-      ? order.payment.provider
-      : (providers[0] ?? order.payment.provider),
-  );
+  const [preferred, setPreferred] = useState<PaymentProvider | null>(order.payment.provider);
+  // A provider whose range excludes the total is disabled below, never chosen silently.
+  const provider = selectedProvider(providers, paymentLimits, order.total, preferred);
+  const noProviderFits = providers.length > 0 && provider === null;
   const phase = recoveryPhase(order, now);
+  const limitFor = (value: PaymentProvider) => limitViolation(paymentLimits, value, order.total);
   const title =
     phase === "confirming"
       ? t.confirmingTitle
@@ -70,11 +74,11 @@ export function CheckoutRecovery({
         : phase === "cancelled"
           ? t.cancelledBody
           : t.body;
-  const canPay = phase === "pending" && order.actions.pay && providers.includes(provider);
+  const canPay = phase === "pending" && order.actions.pay && provider !== null;
   const canEdit = phase !== "confirming" && (order.actions.cancel || order.status === "cancelled");
 
   const pay = async () => {
-    if (busy || pending) return;
+    if (busy || pending || !provider) return;
     onBusyChange(true);
     const result = payKey.settle(
       await run((csrf) =>
@@ -187,14 +191,17 @@ export function CheckoutRecovery({
             <label className="flex flex-col gap-2 text-label">
               {copy.checkout.paymentTitle}
               <select
-                value={provider}
-                onChange={(event) => setProvider(event.target.value as PaymentProvider)}
+                value={provider ?? ""}
+                onChange={(event) => setPreferred(event.target.value as PaymentProvider)}
                 disabled={busy || pending}
                 className="rounded-md border border-line-strong bg-surface-raised p-3 text-body"
               >
                 {providers.map((value) => (
-                  <option key={value} value={value}>
+                  <option key={value} value={value} disabled={limitFor(value) !== null}>
                     {copy.order.provider[value]}
+                    {limitFor(value)
+                      ? ` — ${providerLimitReason(locale, value, limitFor(value)!)}`
+                      : ""}
                   </option>
                 ))}
               </select>
@@ -223,6 +230,9 @@ export function CheckoutRecovery({
         {canEdit && order.status === "awaiting_payment" ? (
           <p className="m-0 text-body-sm text-ink-muted">{t.editHint}</p>
         ) : null}
+        {noProviderFits && phase === "pending" ? (
+          <FormAlert>{copy.checkout.noProviderForAmount}</FormAlert>
+        ) : null}
         {!providers.length && phase === "pending" ? (
           <p className="m-0 text-body-sm text-ink-muted">{copy.cart.noPayments}</p>
         ) : null}
@@ -231,7 +241,7 @@ export function CheckoutRecovery({
         </Button>
       </div>
       {error && error.code !== "phone_required" ? (
-        <FormAlert>{failureText(error, locale)}</FormAlert>
+        <FormAlert>{paymentFailureText(error, locale)}</FormAlert>
       ) : null}
       <PhoneGate
         locale={locale}

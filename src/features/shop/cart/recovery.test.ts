@@ -75,6 +75,7 @@ const render = (initial: ShopCart, locale: "uz" | "ru" | "en" = "en") =>
       locale,
       initial,
       providers: ["click", "payme"],
+      paymentLimits: {},
       canCheckout: { sales: true, payments: true },
       supportPhone: null,
     }),

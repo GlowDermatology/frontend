@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { removeCartItem, setCartQuantity } from "@/data/shop/commerce.actions";
+import type { PaymentLimits } from "@/domain/payment-limits";
 import type { PaymentProvider, ShopCart, ShopCartLine } from "@/domain/shop-account";
 import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/cn";
@@ -39,6 +40,7 @@ interface CartViewProps {
   canCheckout: { sales: boolean; payments: boolean };
   supportPhone: string | null;
   providers: ReadonlyArray<PaymentProvider>;
+  paymentLimits: PaymentLimits;
 }
 
 function Stepper({
@@ -77,7 +79,14 @@ function LineProblem({ locale, line }: { locale: Locale; line: ShopCartLine }) {
   return null;
 }
 
-export function CartView({ locale, initial, canCheckout, supportPhone, providers }: CartViewProps) {
+export function CartView({
+  locale,
+  initial,
+  canCheckout,
+  supportPhone,
+  providers,
+  paymentLimits,
+}: CartViewProps) {
   const copy = ordersCopy[locale].cart;
   const money = ordersCopy[locale].money;
   const [cart, setCart] = useState(initial);
@@ -159,6 +168,7 @@ export function CartView({ locale, initial, canCheckout, supportPhone, providers
       locale={locale}
       order={cart.checkoutOrder}
       providers={providers}
+      paymentLimits={paymentLimits}
       busy={busyLine !== null || recoveryBusy}
       onBusyChange={setRecoveryBusy}
       onRestored={(next) => {

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogCancel } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { cancelOrder, reorder, startPayment } from "@/data/shop/commerce.actions";
+import { limitViolation, type PaymentLimits } from "@/domain/payment-limits";
 import type { PaymentProvider } from "@/domain/shop-account";
 import { useIdempotencyKey } from "@/lib/actions/idempotency";
 import { track } from "@/lib/analytics/track";
@@ -15,8 +16,9 @@ import type { Locale } from "@/lib/i18n/locales";
 import { FormAlert, FormNote } from "../account/controls";
 import { PhoneGate } from "../account/phone-gate";
 import { useShopSession } from "../account/session-context";
-import { failureText, useShopAction } from "../account/use-shop-action";
+import { useShopAction } from "../account/use-shop-action";
 import { ordersCopy } from "../copy/orders";
+import { paymentFailureText, providerLimitReason } from "./provider-limits";
 import { shopPath } from "../routing/routes";
 import { cartBadgeQuantity } from "../cart/recovery";
 
@@ -32,12 +34,17 @@ export function OrderActions({
   provider,
   actions,
   providers,
+  total,
+  paymentLimits,
 }: {
   locale: Locale;
   orderId: number;
   provider: PaymentProvider;
   actions: { pay: boolean; cancel: boolean; reorder: boolean };
   providers: ReadonlyArray<PaymentProvider>;
+  /** The order total (so‘m): a provider whose range excludes it is disabled with its reason. */
+  total: number;
+  paymentLimits: PaymentLimits;
 }) {
   const copy = ordersCopy[locale].order;
   const router = useRouter();
@@ -85,7 +92,12 @@ export function OrderActions({
 
   if (!actions.pay && !actions.cancel && !actions.reorder && !notice) return null;
   const others = providers.filter((value) => value !== provider);
-  const message = error && error.code !== "phone_required" ? failureText(error, locale) : "";
+  const message = error && error.code !== "phone_required" ? paymentFailureText(error, locale) : "";
+  const limitOf = (value: PaymentProvider) => limitViolation(paymentLimits, value, total);
+  const reasons = [provider, ...others].flatMap((value) => {
+    const limit = limitOf(value);
+    return limit ? [providerLimitReason(locale, value, limit)] : [];
+  });
 
   return (
     <div className="flex flex-col gap-3">
@@ -95,7 +107,7 @@ export function OrderActions({
             size="xl"
             lift
             onClick={() => void pay(provider)}
-            disabled={pending}
+            disabled={pending || limitOf(provider) !== null}
             aria-busy={pending || undefined}
             className="w-full"
           >
@@ -107,11 +119,14 @@ export function OrderActions({
               key={value}
               variant="secondary"
               onClick={() => void pay(value)}
-              disabled={pending}
+              disabled={pending || limitOf(value) !== null}
               className="w-full"
             >
               {copy.payWith(copy.provider[value])}
             </Button>
+          ))}
+          {reasons.map((reason) => (
+            <FormNote key={reason}>{reason}</FormNote>
           ))}
         </>
       ) : null}

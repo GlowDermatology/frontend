@@ -32,6 +32,7 @@ import {
   type DeliveryChoice,
   type ShopDeliveryOption,
 } from "@/domain/shop-delivery";
+import { limitViolation, type PaymentLimits, selectedProvider } from "@/domain/payment-limits";
 import { useIdempotencyKey } from "@/lib/actions/idempotency";
 import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/cn";
@@ -45,6 +46,7 @@ import { useShopSession } from "../account/session-context";
 import { failureText, useShopAction } from "../account/use-shop-action";
 import { commonCopy } from "../copy/common";
 import { ordersCopy } from "../copy/orders";
+import { paymentFailureText, providerHint, providerLimitReason } from "../orders/provider-limits";
 import { shopHref, shopPath } from "../routing/routes";
 import {
   checkoutTerms,
@@ -61,7 +63,7 @@ import { DeliveryOptions } from "./delivery-options";
 
 /**
  * Checkout (contract §2.6–§2.7, Yandex Delivery plan §4): pickup or delivery
- * to a saved address (with "add an address"), Click, Payme or Uzum, cashback, a
+ * to a saved address (with "add an address"), Click, Payme, Uzum or Alifpay, cashback, a
  * note. Every change asks `delivery/calculate/` (`with_options`) for every
  * delivery option — Yandex Standard / Express and BTS with the server's fee
  * and ETA window, the unavailable ones with their reason — and for the fee,
@@ -90,9 +92,15 @@ interface CheckoutViewProps {
   regions: ShopRegion[];
   fulfilmentMethods: ReadonlyArray<Fulfilment>;
   providers: ReadonlyArray<PaymentProvider>;
+  paymentLimits: PaymentLimits;
   pickupAddress: string;
   termsVersion: string | null;
   termsHref: string;
+}
+
+/** The wall clock, read only from event handlers (kept out of render for `react-hooks/purity`). */
+function clockNow(): number {
+  return Date.now();
 }
 
 function OptionCard({
@@ -104,6 +112,7 @@ function OptionCard({
   hint,
   icon,
   meta,
+  disabled,
 }: {
   name: string;
   value: string;
@@ -114,12 +123,16 @@ function OptionCard({
   icon?: React.ReactNode;
   /** A line under the hint (the address's map-pin note). */
   meta?: React.ReactNode;
+  /** Not selectable (a provider whose range excludes the total); `meta` says why. */
+  disabled?: boolean;
 }) {
   return (
     <label
       className={cn(
-        "relative flex cursor-pointer items-center gap-3 rounded-md border-[1.5px] p-4 transition-colors duration-150",
-        checked ? "border-gold-ink bg-gold-soft/60" : "border-line hover:border-line-strong",
+        "relative flex items-center gap-3 rounded-md border-[1.5px] p-4 transition-colors duration-150",
+        disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer",
+        checked ? "border-gold-ink bg-gold-soft/60" : "border-line",
+        !checked && !disabled && "hover:border-line-strong",
       )}
     >
       <input
@@ -128,7 +141,8 @@ function OptionCard({
         value={value}
         checked={checked}
         onChange={onChange}
-        className="size-5 shrink-0 cursor-pointer accent-[var(--gd-gold-ink)]"
+        disabled={disabled}
+        className="size-5 shrink-0 cursor-pointer accent-[var(--gd-gold-ink)] disabled:cursor-not-allowed"
       />
       {icon}
       <span className="flex min-w-0 flex-col">
@@ -151,6 +165,7 @@ export function CheckoutView({
   regions,
   fulfilmentMethods,
   providers,
+  paymentLimits,
   pickupAddress,
   termsVersion,
   termsHref,
@@ -166,7 +181,8 @@ export function CheckoutView({
   const [addressId, setAddressId] = useState<number | null>(
     initialAddresses.find((address) => address.isDefault)?.id ?? initialAddresses[0]?.id ?? null,
   );
-  const [provider, setProvider] = useState<PaymentProvider>(providers[0] ?? "click");
+  /** The customer's pick (`null` = the first provider that can take the total). */
+  const [preferredProvider, setPreferredProvider] = useState<PaymentProvider | null>(null);
   const [useCashback, setUseCashback] = useState(false);
   const [note, setNote] = useState("");
   const [rawQuote, setQuote] = useState<ShopQuote | null>(null);
@@ -204,6 +220,10 @@ export function CheckoutView({
   };
   const needsAddress = fulfilment === "delivery" && addressId === null;
   const quote = needsAddress ? null : rawQuote;
+  const orderTotal = quote ? checkoutTerms(quote).expectedTotal : null;
+  // A provider whose range excludes the total is disabled (with its reason), never chosen silently.
+  const provider = selectedProvider(providers, paymentLimits, orderTotal, preferredProvider);
+  const noProviderFits = provider === null && providers.length > 0;
   const address = addresses.find((item) => item.id === addressId) ?? null;
   const cartSignature = `${cart.quantityTotal}:${cart.itemsSubtotal}:${cart.lines
     .map((line) => `${line.productId}x${line.quantity}`)
@@ -321,10 +341,17 @@ export function CheckoutView({
   const outcomeTexts = { ...t, none: copy.delivery.none };
 
   const pay = async (orderId: number) => {
+    const chosenProvider = provider ?? "click";
     setStage("paying");
     const result = payKey.settle(
       await placing.run((csrf) =>
-        startPayment({ locale, orderId, provider, idempotencyKey: payKey.key, csrf }),
+        startPayment({
+          locale,
+          orderId,
+          provider: chosenProvider,
+          idempotencyKey: payKey.key,
+          csrf,
+        }),
       ),
     );
     if (result.ok) {
@@ -334,6 +361,12 @@ export function CheckoutView({
     if (result.code === "phone_required") {
       setGateOpen(true);
       setStage("idle");
+      return;
+    }
+    if (result.code === "amount_out_of_range") {
+      // The order exists; say which range refused it and let the customer pick another provider.
+      setStage("idle");
+      setNotice(paymentFailureText(result, locale));
       return;
     }
     // The order exists; its page offers "To‘lash" again.
@@ -355,7 +388,7 @@ export function CheckoutView({
         placeOrder({
           locale,
           selection: { ...selection, cashbackToUse: current.cashbackToUse },
-          provider,
+          provider: provider ?? "click",
           expectedTotal: terms.expectedTotal,
           deliveryQuoteId: terms.deliveryQuoteId,
           note,
@@ -432,13 +465,13 @@ export function CheckoutView({
   };
 
   const place = async () => {
-    if (!quote || !placeable(quote)) return;
+    if (!quote || !placeable(quote) || noProviderFits) return;
     if (placedOrder) {
       await pay(placedOrder);
       return;
     }
     let current = quote;
-    if (quote.fulfilment === "delivery" && quoteExpiredAt(quoteDeadline, Date.now())) {
+    if (quote.fulfilment === "delivery" && quoteExpiredAt(quoteDeadline, clockNow())) {
       // The quote ran out while the page sat open: ask again before placing.
       const fresh = await requestQuote(requoteFor(quote));
       if (!fresh) return;
@@ -630,19 +663,24 @@ export function CheckoutView({
             {t.paymentTitle}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {providers.map((value) => (
-              <OptionCard
-                key={value}
-                name={`${groupId}-provider`}
-                value={value}
-                checked={provider === value}
-                onChange={() => setProvider(value)}
-                title={copy.order.provider[value]}
-                hint={value === "uzum" ? t.uzumHint : undefined}
-                icon={<Icon name="card" size={22} className="text-gold-ink" />}
-              />
-            ))}
+            {providers.map((value) => {
+              const limit = limitViolation(paymentLimits, value, orderTotal);
+              return (
+                <OptionCard
+                  key={value}
+                  name={`${groupId}-provider`}
+                  value={value}
+                  checked={provider === value}
+                  onChange={() => setPreferredProvider(value)}
+                  disabled={limit !== null}
+                  title={copy.order.provider[value]}
+                  hint={limit ? providerLimitReason(locale, value, limit) : providerHint(t, value)}
+                  icon={<Icon name="card" size={22} className="text-gold-ink" />}
+                />
+              );
+            })}
           </div>
+          {noProviderFits ? <FormAlert>{t.noProviderForAmount}</FormAlert> : null}
         </form>
 
         <section aria-labelledby="cashback-title" className="flex flex-col gap-3">
@@ -799,7 +837,7 @@ export function CheckoutView({
           size="xl"
           lift
           onClick={() => void place()}
-          disabled={busy || !placeable(quote) || needsAddress || quoting.pending}
+          disabled={busy || !placeable(quote) || needsAddress || quoting.pending || noProviderFits}
           aria-busy={busy || undefined}
           className="w-full"
         >

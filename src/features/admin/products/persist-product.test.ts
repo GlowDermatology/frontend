@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ProductBaseline, ProductFormValues } from "@/data/products.schema";
 import type { ActionResult } from "@/data/types";
-import type { Product, ProductImage } from "@/domain/product";
+import type { Product, ProductImage, ProductImageMedia, RenditionChanges } from "@/domain/product";
+import type { Crop } from "@/domain/crop";
 import { emptySeo } from "@/domain/seo";
 
 import {
@@ -11,6 +12,7 @@ import {
   persistProduct,
   productBaseline,
   type PendingImages,
+  type PendingRendition,
   type PendingScene,
   type PersistActions,
 } from "./persist-product";
@@ -77,7 +79,7 @@ function formValues(
 }
 
 interface Call {
-  kind: "save" | "upload" | "remove" | "reorder" | "alt" | "accept";
+  kind: "save" | "upload" | "remove" | "reorder" | "alt" | "accept" | "rendition" | "fit";
   id: string | null;
   arg?: unknown;
   baseline?: ProductBaseline | null;
@@ -179,6 +181,19 @@ function fakeServer(initial: Product | null, options: { failOn?: (call: Call) =>
         data: { id: imageId, label: "", alt: { uz: "", ru: "", en: "", ...alt } },
       };
     },
+    async updateRenditions(id, imageId, changes, key) {
+      if (shouldFail({ kind: "rendition", id, arg: { imageId, changes, key } })) {
+        return failure("Tarmoq xatosi.");
+      }
+      return { ok: true, data: { id: imageId, label: "", media: renditionMedia(changes) } };
+    },
+    async acceptFit(jobId, key) {
+      if (shouldFail({ kind: "fit", id: jobId, arg: { key } })) return failure("Tarmoq xatosi.");
+      return {
+        ok: true,
+        data: { id: "1", label: "", media: renditionMedia({ portrait: [0, 0, 1, 1] }) },
+      };
+    },
   };
   return {
     actions,
@@ -207,6 +222,33 @@ function pick(pending: PendingImages, ...ids: string[]): ProductImage[] {
   return files;
 }
 
+/** The `media` a rendition answer carries: the written portrait crop is set. */
+const renditionMedia = (changes: RenditionChanges): ProductImageMedia => ({
+  width: 1200,
+  height: 1500,
+  url: null,
+  mediumUrl: null,
+  source: "upload",
+  derivedFromId: null,
+  productBox: null,
+  renditions: {
+    portrait: {
+      crop: Array.isArray(changes.portrait) ? (changes.portrait as Crop) : null,
+      mode: "manual",
+      url: null,
+      mediumUrl: null,
+      thumbnailUrl: null,
+    },
+    square: null,
+  },
+});
+
+const manual = (changes: RenditionChanges, key = "k"): PendingRendition => ({
+  kind: "manual",
+  changes,
+  key,
+});
+
 const scene = (jobId: string, sourceImageId: string, key = "k1"): PendingScene => ({
   jobId,
   sourceImageId,
@@ -215,6 +257,104 @@ const scene = (jobId: string, sourceImageId: string, key = "k1"): PendingScene =
 });
 
 describe("persistProduct", () => {
+  it("writes pending manual shapes at save, and the answer's media reaches the result", async () => {
+    const saved = product();
+    const server = fakeServer(saved);
+    const changes: RenditionChanges = { portrait: [0, 0, 0.5, 0.6] };
+    const { result } = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values: formValues(saved),
+      pending: createPendingImages(),
+      renditions: new Map([["1", manual(changes)]]),
+      actions: server.actions,
+    });
+    expect(result.ok).toBe(true);
+    const writes = server.calls.filter((c) => c.kind === "rendition");
+    expect(writes).toHaveLength(1);
+    expect(writes[0]!.arg).toEqual({ imageId: "1", changes, key: "k" });
+    if (result.ok) {
+      expect(result.data.images[0]!.media?.renditions.portrait?.crop).toEqual([0, 0, 0.5, 0.6]);
+    }
+  });
+
+  it("accepts a pending fit at save", async () => {
+    const saved = product();
+    const server = fakeServer(saved);
+    const { result } = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values: formValues(saved),
+      pending: createPendingImages(),
+      renditions: new Map([["1", { kind: "fit", jobId: "j7", key: "k" }]]),
+      actions: server.actions,
+    });
+    expect(result.ok).toBe(true);
+    expect(server.calls.filter((c) => c.kind === "fit")).toEqual([
+      { kind: "fit", id: "j7", arg: { key: "k" } },
+    ]);
+  });
+
+  it("skips shapes of a photo removed in the same save", async () => {
+    const saved = product();
+    const server = fakeServer(saved);
+    const { result } = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values: formValues(saved, { images: [image("1")] }),
+      pending: createPendingImages(),
+      renditions: new Map([["2", manual({ portrait: [0, 0, 0.5, 0.6] })]]),
+      actions: server.actions,
+    });
+    expect(result.ok).toBe(true);
+    expect(server.calls.some((c) => c.kind === "rendition")).toBe(false);
+  });
+
+  it("a retry does not rewrite shapes already written", async () => {
+    const saved = product();
+    const server = fakeServer(saved, {
+      failOn: (call) =>
+        call.kind === "rendition" && (call.arg as { imageId: string }).imageId === "2",
+    });
+    const pending = createPendingImages();
+    const renditions = new Map([
+      ["1", manual({ portrait: [0, 0, 0.5, 0.6] })],
+      ["2", manual({ portrait: [0, 0, 0.4, 0.5] })],
+    ]);
+    const run = () =>
+      persistProduct({
+        saved,
+        targetId: saved.id,
+        values: formValues(saved),
+        pending,
+        renditions,
+        actions: server.actions,
+      });
+    const first = await run();
+    expect(first.result.ok).toBe(false);
+    const retry = await run();
+    expect(retry.result.ok).toBe(true);
+    const ids = server.calls
+      .filter((c) => c.kind === "rendition")
+      .map((c) => (c.arg as { imageId: string }).imageId);
+    expect(ids).toEqual(["1", "2", "2"]);
+  });
+
+  it("only shapes changed: still saves them", async () => {
+    const saved = product();
+    const server = fakeServer(saved);
+    const { result } = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values: formValues(saved),
+      pending: createPendingImages(),
+      renditions: new Map([["1", manual({ portrait: [0, 0, 0.5, 0.6] })]]),
+      actions: server.actions,
+    });
+    expect(result.ok).toBe(true);
+    expect(server.calls.some((c) => c.kind === "rendition")).toBe(true);
+  });
+
   it("patches only changed alt texts, and a retry does not resend them", async () => {
     const saved = product({
       images: [{ ...image("1"), alt: { uz: "Flakon", ru: "", en: "" } }, image("2")],

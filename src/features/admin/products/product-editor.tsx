@@ -33,6 +33,7 @@ import {
   reorderProductImages,
   saveProduct,
   updateProductImageAlt,
+  updateProductImageRenditions,
   uploadProductImage,
 } from "@/data/products.actions";
 import { acceptSceneJob } from "@/data/scenes.actions";
@@ -377,6 +378,14 @@ export function ProductEditor({
     acceptScene: async (jobId, acknowledgeGenerated, key) => {
       const accepted = await runAction((csrf) =>
         acceptSceneJob(jobId, { makeMain: false, acknowledgeGenerated }, key, csrf),
+      );
+      return accepted.ok ? { ok: true, data: accepted.data.image } : accepted;
+    },
+    updateRenditions: (id, imageId, changes, key) =>
+      runAction((csrf) => updateProductImageRenditions(id, imageId, changes, key, csrf)),
+    acceptFit: async (jobId, key) => {
+      const accepted = await runAction((csrf) =>
+        acceptSceneJob(jobId, { makeMain: false, acknowledgeGenerated: false }, key, csrf),
       );
       return accepted.ok ? { ok: true, data: accepted.data.image } : accepted;
     },

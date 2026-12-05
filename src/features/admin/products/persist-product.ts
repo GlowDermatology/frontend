@@ -7,6 +7,7 @@ import {
   type ImageAlt,
   type Product,
   type ProductImage,
+  type RenditionChanges,
 } from "@/domain/product";
 
 import { mediaById, withMedia, withServerId } from "./adopt-image";
@@ -28,7 +29,9 @@ import { mediaById, withMedia, withServerId } from "./adopt-image";
  * 5. save the image order — only when it differs from the order the server
  *    now holds;
  * 6. PATCH each photo's changed alt texts (`PATCH products/{id}/images/{image_id}/`);
- * 7. PATCH `status: "active"` when activation was requested and the product
+ * 7. write each photo's pending screen shapes (`PUT …/renditions/` for hand-made crops, the
+ *    scene job's accept for an AI fit) — only for photos still in the gallery;
+ * 8. PATCH `status: "active"` when activation was requested and the product
  *    was not already active.
  *
  * The returned images carry each photo's server-owned `media` again (the PATCH answer, the upload
@@ -40,8 +43,8 @@ import { mediaById, withMedia, withServerId } from "./adopt-image";
  * the first upload or accepted scene has landed, so the "last image of an
  * active product" 409 cannot happen. Progress survives a failed step in
  * `PendingImages` (uploaded files, accepted scenes, the server's image ids,
- * the scalar values the server now holds), so a retry neither re-uploads,
- * re-accepts, re-deletes, nor re-sends a patch.
+ * the scalar values the server now holds, the photos whose shapes are written), so a retry neither
+ * re-uploads, re-accepts, re-deletes, nor re-sends a patch.
  */
 
 export interface PersistActions {
@@ -62,6 +65,18 @@ export interface PersistActions {
     acknowledgeGenerated: boolean,
     key: string,
   ) => Promise<ActionResult<ProductImage>>;
+  /** Writes the changed screen shapes of one photo; the answer carries its new `media`. */
+  updateRenditions: (
+    productId: string,
+    imageId: string,
+    changes: RenditionChanges,
+    key: string,
+  ) => Promise<ActionResult<ProductImage>>;
+  /**
+   * Accepts the AI fit proposed for a photo as it is (`make_main: false`,
+   * `acknowledge_generated: false`, like the dialog's "accept as is"); the answer carries `media`.
+   */
+  acceptFit: (jobId: string, key: string) => Promise<ActionResult<ProductImage>>;
   reorder: (productId: string, imageIds: string[]) => Promise<ActionResult<{ imageIds: string[] }>>;
   /** The changed alt leaves of one photo. */
   updateAlt: (
@@ -81,6 +96,15 @@ export interface PendingScene {
   key: string;
 }
 
+/**
+ * The screen shapes the admin set for one photo, written when the product is saved: hand-made
+ * crops, or the AI fit proposal accepted as it is. `key` is the idempotency key, created once when
+ * the shapes were set and reused on every retry.
+ */
+export type PendingRendition =
+  | { kind: "manual"; changes: RenditionChanges; key: string }
+  | { kind: "fit"; jobId: string; key: string };
+
 /** Save progress kept outside React state (nothing renders from it). */
 export interface PendingImages {
   /** Temporary `upload-…` id → the picked file, until it is uploaded. */
@@ -95,6 +119,8 @@ export interface PendingImages {
   committed: ProductBaseline | null;
   /** Server image id → the alt texts the server holds, once a save wrote them. */
   alt: Map<string, ImageAlt>;
+  /** Server image ids whose pending screen shapes a previous attempt already wrote. */
+  renditionsDone: Set<string>;
 }
 
 export function createPendingImages(): PendingImages {
@@ -105,6 +131,7 @@ export function createPendingImages(): PendingImages {
     server: null,
     committed: null,
     alt: new Map(),
+    renditionsDone: new Set(),
   };
 }
 
@@ -129,6 +156,7 @@ export function clearPendingImages(pending: PendingImages): void {
   pending.server = null;
   pending.committed = null;
   pending.alt.clear();
+  pending.renditionsDone.clear();
 }
 
 /**
@@ -180,9 +208,12 @@ export async function persistProduct(input: {
   targetId: string | null;
   values: ProductFormValues;
   pending: PendingImages;
+  /** Pending screen shapes by server image id (none by default). */
+  renditions?: ReadonlyMap<string, PendingRendition>;
   actions: PersistActions;
 }): Promise<PersistResult> {
   const { saved, targetId, values, pending, actions } = input;
+  const renditions = input.renditions ?? new Map<string, PendingRendition>();
   const baseline = pending.committed ?? (saved ? productBaseline(saved) : null);
   pending.server ??= saved?.images.map((image) => image.id) ?? [];
 
@@ -311,6 +342,21 @@ export async function persistProduct(input: {
       pending.alt.set(image.id, { ...held, ...patch });
     }
     finalImages[index] = { ...image, alt: pending.alt.get(image.id) ?? held };
+  }
+
+  // Screen shapes: only photos still in the gallery, and not yet written by an earlier attempt.
+  // The answer's `media` is the newest word on the photo.
+  for (const [index, image] of finalImages.entries()) {
+    const wanted = renditions.get(image.id);
+    if (!wanted || pending.renditionsDone.has(image.id)) continue;
+    const written =
+      wanted.kind === "manual"
+        ? await actions.updateRenditions(id, image.id, wanted.changes, wanted.key)
+        : await actions.acceptFit(wanted.jobId, wanted.key);
+    if (!written.ok) return fail(written, written.error);
+    pending.renditionsDone.add(image.id);
+    const answered = written.data.media;
+    if (answered) finalImages[index] = { ...finalImages[index]!, media: answered };
   }
 
   let product: Product = { ...first.data, images: finalImages };

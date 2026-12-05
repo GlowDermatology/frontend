@@ -127,6 +127,14 @@ function recorder() {
       calls.push(`accept:${jobId}`);
       return { ok: true, data: { id: "10", label: "", src: "http://m/10_400.webp" } };
     },
+    async updateRenditions(_id, imageId) {
+      calls.push(`renditions:${imageId}`);
+      return { ok: true, data: { id: imageId, label: "" } };
+    },
+    async acceptFit(jobId) {
+      calls.push(`fit:${jobId}`);
+      return { ok: true, data: { id: "1", label: "" } };
+    },
     async remove(_id, imageId) {
       calls.push(`remove:${imageId}`);
       return { ok: true, data: { id: imageId } };

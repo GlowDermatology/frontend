@@ -7,6 +7,7 @@ import {
   type ImageAlt,
   type Product,
   type ProductImage,
+  type ProductImageMedia,
   type RenditionChanges,
 } from "@/domain/product";
 
@@ -119,8 +120,11 @@ export interface PendingImages {
   committed: ProductBaseline | null;
   /** Server image id → the alt texts the server holds, once a save wrote them. */
   alt: Map<string, ImageAlt>;
-  /** Server image ids whose pending screen shapes a previous attempt already wrote. */
-  renditionsDone: Set<string>;
+  /**
+   * Server image id → the `media` the write's answer carried (`null` when it carried none), for the
+   * photos whose pending screen shapes a previous attempt already wrote.
+   */
+  renditionsDone: Map<string, ProductImageMedia | null>;
 }
 
 export function createPendingImages(): PendingImages {
@@ -131,7 +135,7 @@ export function createPendingImages(): PendingImages {
     server: null,
     committed: null,
     alt: new Map(),
-    renditionsDone: new Set(),
+    renditionsDone: new Map(),
   };
 }
 
@@ -348,14 +352,16 @@ export async function persistProduct(input: {
   // The answer's `media` is the newest word on the photo.
   for (const [index, image] of finalImages.entries()) {
     const wanted = renditions.get(image.id);
-    if (!wanted || pending.renditionsDone.has(image.id)) continue;
-    const written =
-      wanted.kind === "manual"
-        ? await actions.updateRenditions(id, image.id, wanted.changes, wanted.key)
-        : await actions.acceptFit(wanted.jobId, wanted.key);
-    if (!written.ok) return fail(written, written.error);
-    pending.renditionsDone.add(image.id);
-    const answered = written.data.media;
+    if (!wanted) continue;
+    if (!pending.renditionsDone.has(image.id)) {
+      const written =
+        wanted.kind === "manual"
+          ? await actions.updateRenditions(id, image.id, wanted.changes, wanted.key)
+          : await actions.acceptFit(wanted.jobId, wanted.key);
+      if (!written.ok) return fail(written, written.error);
+      pending.renditionsDone.set(image.id, written.data.media ?? null);
+    }
+    const answered = pending.renditionsDone.get(image.id);
     if (answered) finalImages[index] = { ...finalImages[index]!, media: answered };
   }
 

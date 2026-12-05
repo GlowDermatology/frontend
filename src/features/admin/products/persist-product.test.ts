@@ -340,6 +340,39 @@ describe("persistProduct", () => {
     expect(ids).toEqual(["1", "2", "2"]);
   });
 
+  it("a retry keeps the media of shapes written by the earlier attempt", async () => {
+    const saved = product();
+    const server = fakeServer(saved, {
+      failOn: (call) =>
+        call.kind === "rendition" && (call.arg as { imageId: string }).imageId === "2",
+    });
+    const pending = createPendingImages();
+    const renditions = new Map([
+      ["1", manual({ portrait: [0, 0, 0.5, 0.6] })],
+      ["2", manual({ portrait: [0, 0, 0.4, 0.5] })],
+    ]);
+    const run = () =>
+      persistProduct({
+        saved,
+        targetId: saved.id,
+        values: formValues(saved),
+        pending,
+        renditions,
+        actions: server.actions,
+      });
+    await run();
+    const retry = await run();
+    expect(retry.result.ok).toBe(true);
+    if (retry.result.ok) {
+      expect(retry.result.data.images[0]!.media?.renditions.portrait?.crop).toEqual([
+        0, 0, 0.5, 0.6,
+      ]);
+      expect(retry.result.data.images[1]!.media?.renditions.portrait?.crop).toEqual([
+        0, 0, 0.4, 0.5,
+      ]);
+    }
+  });
+
   it("only shapes changed: still saves them", async () => {
     const saved = product();
     const server = fakeServer(saved);

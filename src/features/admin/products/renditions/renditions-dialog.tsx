@@ -58,7 +58,7 @@ interface RenditionsDialogProps {
  * «Ekranlarga moslash»: two fixed-ratio croppers over the photo, a 4:5 portrait and a 1:1 square
  * (side by side, stacked on phones). Each starts from the stored crop, else from the backend's
  * automatic framing (on the product box when known). «Avtomatik» asks the server to frame it,
- * «Olib tashlash» removes a stored shape; «Saqlash» sends only the shapes that changed
+ * «Olib tashlash» removes a stored shape; «Qo‘llash» hands only the shapes that changed
  * (`renditionChanges`) to the editor, which holds them until the product's «Saqlash» (the server's
  * refusals come back with that save). Mount it afresh per opening (a `key` per photo and round): its
  * state starts from the applied shapes (`pending`) or the stored ones.

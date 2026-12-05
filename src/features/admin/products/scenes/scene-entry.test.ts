@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SceneJob } from "@/domain/scene";
 
-import { sceneEntry } from "./scene-entry";
+import { sceneEntry, shouldDiscardOnClose } from "./scene-entry";
 
 describe("sceneEntry", () => {
   it("builds a form tile from a finished scene job", () => {
@@ -17,5 +17,22 @@ describe("sceneEntry", () => {
       src: "https://x/c.webp",
       alt: { uz: "", ru: "", en: "" },
     });
+  });
+});
+
+describe("shouldDiscardOnClose", () => {
+  const job = { id: "42" } as unknown as SceneJob;
+
+  it("discards a candidate nobody added", () => {
+    expect(shouldDiscardOnClose(job, new Set())).toBe(true);
+    expect(shouldDiscardOnClose(job, new Set(["7"]))).toBe(true);
+  });
+
+  it("keeps a candidate already added to the gallery (the save accepts it)", () => {
+    expect(shouldDiscardOnClose(job, new Set(["42"]))).toBe(false);
+  });
+
+  it("has nothing to discard without a job", () => {
+    expect(shouldDiscardOnClose(null, new Set())).toBe(false);
   });
 });

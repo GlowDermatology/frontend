@@ -15,3 +15,15 @@ export function sceneEntry(job: SceneJob, label: string): Omit<ProductImage, "me
     alt: { uz: "", ru: "", en: "" },
   };
 }
+
+/**
+ * Whether closing or repeating the dialog should discard the job on the server. A job already
+ * added to the form's gallery must stay: its tile and `pending.scenes` entry wait for the product
+ * save, which accepts it.
+ */
+export function shouldDiscardOnClose(
+  job: SceneJob | null,
+  addedJobIds: ReadonlySet<string>,
+): boolean {
+  return job !== null && !addedJobIds.has(job.id);
+}

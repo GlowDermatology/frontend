@@ -34,6 +34,7 @@ import { useCopy } from "@/lib/i18n/admin-context";
 import { NewTemplateCard, TemplateCard } from "../../scene-templates/template-card";
 import { TemplateEditor } from "../../scene-templates/template-editor";
 import { scenesCopy } from "./copy";
+import { shouldDiscardOnClose } from "./scene-entry";
 import { useSceneJob } from "./use-scene-job";
 
 interface SceneDialogProps {
@@ -54,11 +55,7 @@ interface SceneDialogProps {
    * «Galereyaga qo‘shish»: the editor adds the scene to the form's gallery; nothing is written
    * until the product is saved (the save accepts the job).
    */
-  onAccepted: (entry: {
-    job: SceneJob;
-    makeMain: boolean;
-    acknowledgeGenerated: boolean;
-  }) => void;
+  onAccepted: (entry: { job: SceneJob; makeMain: boolean; acknowledgeGenerated: boolean }) => void;
 }
 
 /** The part of a 4:5 picture a crop keeps, drawn by CSS (the frame has the crop's shape). */
@@ -89,10 +86,11 @@ function CroppedPicture({ src, crop, ratio }: { src: string; crop: Crop; ratio: 
  * can be closed and the job is resumed from sessionStorage), review the candidate in 4:5 and as
  * its square crop (before / after), confirm the parts the AI drew (pink overlay) when there are
  * any, then add it to the form's gallery (optionally as the main photo; the product's save
- * writes it), ask for another version or
- * cancel. Failed and expired jobs offer a retry; the server's failure message is shown as is, with
- * a hint for the codes that need a new photo or an AI template. The editor mounts it afresh per opening; the job
- * outlives a close through sessionStorage.
+ * accepts the job), ask for another version or cancel. Failed and expired jobs offer a retry;
+ * the server's failure message is shown as is, with a hint for the codes that need a new photo
+ * or an AI template. The editor mounts it afresh per opening; the job outlives a close through
+ * sessionStorage. A job already added to the gallery is kept on cancel (the save needs it) and
+ * cannot be repeated.
  */
 export function SceneDialog({
   open,
@@ -163,7 +161,12 @@ export function SceneDialog({
    */
   const accept = () => {
     if (!job?.result?.url) return;
-    onAccepted({ job, makeMain, acknowledgeGenerated: acknowledged });
+    // A job without its own source photo id still belongs to the photo this dialog opened for.
+    onAccepted({
+      job: { ...job, sourceImageId: job.sourceImageId ?? image.id },
+      makeMain,
+      acknowledgeGenerated: acknowledged,
+    });
     toast({ tone: "success", title: t.acceptedToast, description: t.acceptedLead });
     onOpenChange(false);
   };
@@ -191,7 +194,7 @@ export function SceneDialog({
   };
 
   const cancel = async () => {
-    if (view === "review") await scene.discard();
+    if (view === "review" && shouldDiscardOnClose(job, addedJobIds)) await scene.discard();
     onOpenChange(false);
   };
 
@@ -543,7 +546,7 @@ export function SceneDialog({
                 type="button"
                 variant="ghost"
                 onClick={() => void cancel()}
-                disabledReason={scene.busy ? t.accepting : null}
+                disabledReason={scene.busy ? t.busy : null}
               >
                 {t.cancel}
               </Button>
@@ -551,7 +554,9 @@ export function SceneDialog({
                 type="button"
                 variant="outline"
                 onClick={() => void again()}
-                disabledReason={scene.busy ? t.accepting : null}
+                disabledReason={
+                  job && addedJobIds.has(job.id) ? t.alreadyAdded : scene.busy ? t.busy : null
+                }
               >
                 <Icon name="refresh" size={16} />
                 {t.again}

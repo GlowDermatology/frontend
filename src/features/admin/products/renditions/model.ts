@@ -56,7 +56,10 @@ export function initialShapes(media: ProductImageMedia): DialogShapes {
  * is saved): `initialShapes`, with each changed shape set to that crop, to «Avtomatik» or to
  * removed. `renditionChanges(shapesWithChanges(m, c), m)` gives `c` back.
  */
-export function shapesWithChanges(media: ProductImageMedia, changes: RenditionChanges): DialogShapes {
+export function shapesWithChanges(
+  media: ProductImageMedia,
+  changes: RenditionChanges,
+): DialogShapes {
   const out = initialShapes(media);
   for (const shape of RENDITION_SHAPES) {
     const change = changes[shape];

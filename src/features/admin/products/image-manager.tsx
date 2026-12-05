@@ -118,7 +118,11 @@ export function ImageManager({
   const [fit, setFit] = useState<FitTarget | null>(null);
   // The scene dialog is mounted afresh per opening (`round`), so it re-reads the remembered job
   // (one a save accepted is forgotten); `open` toggles for the close animation.
-  const [sceneTarget, setSceneTarget] = useState<{ id: string; open: boolean; round: number } | null>(null);
+  const [sceneTarget, setSceneTarget] = useState<{
+    id: string;
+    open: boolean;
+    round: number;
+  } | null>(null);
   const scenesOn = Boolean(scenes?.status.enabled);
   // Scenes already added to the form (tile id `scene-<jobId>`): the dialog offers each only once.
   const addedJobIds = new Set(
@@ -379,11 +383,11 @@ export function ImageManager({
                             label: sc.menuItem,
                             disabledReason: productId && info ? null : sc.saveFirst,
                             onSelect: () =>
-                          setSceneTarget((current) => ({
-                            id: image.id,
-                            open: true,
-                            round: (current?.round ?? 0) + 1,
-                          })),
+                              setSceneTarget((current) => ({
+                                id: image.id,
+                                open: true,
+                                round: (current?.round ?? 0) + 1,
+                              })),
                           },
                         ]
                       : []),

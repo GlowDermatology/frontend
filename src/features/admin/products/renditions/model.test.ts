@@ -137,7 +137,9 @@ describe("CropFrame and the tiles", () => {
 
 describe("shapesWithChanges", () => {
   it("round-trips through renditionChanges", () => {
-    const m = media({ renditions: { portrait: { ...SQUARE, crop: [0, 0, 0.8, 1] }, square: SQUARE } });
+    const m = media({
+      renditions: { portrait: { ...SQUARE, crop: [0, 0, 0.8, 1] }, square: SQUARE },
+    });
     const cases = [
       { portrait: [0.1, 0.1, 0.5, 0.625] as const },
       { square: "auto" as const },

@@ -206,9 +206,12 @@ export async function persistProduct(input: {
   pending: PendingImages;
   /** Pending screen shapes by server image id (none by default). */
   renditions?: ReadonlyMap<string, PendingRendition>;
+  /** The photo's name in a message (the editor's «Rasm N»); `index` is its place in the form. */
+  imageLabel?: (image: ProductImage, index: number) => string;
   actions: PersistActions;
 }): Promise<PersistResult> {
   const { saved, targetId, values, pending, actions } = input;
+  const imageLabel = input.imageLabel ?? ((image, index) => image.label || `Rasm ${index + 1}`);
   const renditions = input.renditions ?? new Map<string, PendingRendition>();
   const baseline = pending.committed ?? (saved ? productBaseline(saved) : null);
   pending.server ??= saved?.images.map((image) => image.id) ?? [];
@@ -350,7 +353,12 @@ export async function persistProduct(input: {
         wanted.kind === "manual"
           ? await actions.updateRenditions(id, image.id, wanted.changes, wanted.key)
           : await actions.acceptFit(wanted.jobId, wanted.key);
-      if (!written.ok) return fail(written, written.error);
+      if (!written.ok) {
+        // `fail` drops `fieldErrors`: the shape's own message is named after its photo.
+        const reason =
+          written.fieldErrors?.portrait ?? written.fieldErrors?.square ?? written.error;
+        return fail(written, `${imageLabel(image, index)}: ${reason}`);
+      }
       pending.renditionsDone.set(image.id, written.data.media ?? null);
     }
     const answered = pending.renditionsDone.get(image.id);

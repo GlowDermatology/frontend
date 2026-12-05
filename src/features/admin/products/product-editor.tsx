@@ -52,6 +52,7 @@ import {
   productDisplayName,
   productRecommendedToAsk,
   type ContentLanguage,
+  isDefaultImageLabel,
   type Product,
   type ProductTextField,
 } from "@/domain/product";
@@ -461,6 +462,10 @@ export function ProductEditor({
       values,
       pending,
       renditions: renditionEdits,
+      imageLabel: (image, index) =>
+        image.label && !isDefaultImageLabel(image.label)
+          ? image.label
+          : copy.imageManager.alt(index + 1),
       actions,
     });
     // Scenes the save accepted (also before a later step failed) are done: the dialog must not

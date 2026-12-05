@@ -340,6 +340,32 @@ describe("persistProduct", () => {
     expect(ids).toEqual(["1", "2", "2"]);
   });
 
+  it("a refused shape write names its photo and carries the field message", async () => {
+    const saved = product();
+    const server = fakeServer(saved);
+    const { result } = await persistProduct({
+      saved,
+      targetId: saved.id,
+      values: formValues(saved),
+      pending: createPendingImages(),
+      renditions: new Map([["2", manual({ portrait: [0, 0, 0.4, 0.5] })]]),
+      imageLabel: (_image, index) => `Rasm ${index + 1}`,
+      actions: {
+        ...server.actions,
+        updateRenditions: async () => ({
+          ok: false,
+          error: "Tekshiring.",
+          fieldErrors: { portrait: "Kesim juda kichik." },
+        }),
+      },
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toContain("Rasm 2");
+      expect(result.error).toContain("Kesim juda kichik.");
+    }
+  });
+
   it("a retry keeps the media of shapes written by the earlier attempt", async () => {
     const saved = product();
     const server = fakeServer(saved, {

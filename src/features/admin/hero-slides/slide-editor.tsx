@@ -437,10 +437,10 @@ export function SlideEditor({
     const loose: string[] = [];
     for (const [path, message] of entries) {
       if (PICTURE_PATHS.has(path)) {
-        // `image` / `imageMobile` name their picture; the picture request's own `crop` / `apply`
-        // belong to the one that failed.
+        // A picture request's refusal (the file goes up as `image` for both shapes) belongs to the
+        // picture that failed; for the field PATCH and publish, `image` / `imageMobile` name theirs.
         const target: HeroImageShape =
-          path === "imageMobile" ? "mobile" : path === "image" ? "desktop" : (pictureShape ?? "desktop");
+          pictureShape ?? (path === "imageMobile" ? "mobile" : "desktop");
         setPictureError(target, message);
         shown[PICTURE_FIELD[target]] = { type: "server", message };
       } else if (FORM_PATH.test(path)) {

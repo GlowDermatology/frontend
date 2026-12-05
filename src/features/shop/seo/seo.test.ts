@@ -71,6 +71,7 @@ const settings: ShopSettings = {
   fulfilmentMethods: ["pickup"],
   deliveryProviders: [],
   paymentProviders: [],
+  paymentLimits: {},
   storeUrls: { ios: null, android: null },
 };
 

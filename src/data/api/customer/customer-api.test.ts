@@ -371,6 +371,7 @@ describe("mapSpecialist / mapService / mapSettings", () => {
       terms_updated_at: "2026-10-01T10:15:00+05:00",
       reservation_minutes: 15,
       payment_providers: ["click", "payme"],
+      payment_limits: { alifpay: { min: 500, max: 200000000 } },
       online_sales_enabled: true,
       fulfilment_methods: ["delivery", "pickup"],
       min_app_version: { ios: "1.0.0", android: "1.0.0" },
@@ -392,13 +393,18 @@ describe("mapSpecialist / mapService / mapSettings", () => {
     expect(withYandex.deliveryProviders).toEqual(["yandex"]);
     expect(withYandex.fulfilmentMethods).toEqual(["pickup"]);
     expect(mapped.paymentProviders).toEqual(["click", "payme"]);
-    // Uzum is kept in the backend's order; a provider this build does not know is dropped.
+    expect(mapped.paymentLimits).toEqual({ alifpay: { min: 500, max: 200000000 } });
+    // An older answer without `payment_limits` means no limits.
+    expect(mapSettings({ ...settings, payment_limits: undefined as never }).paymentLimits).toEqual(
+      {},
+    );
+    // Uzum and Alifpay are kept in the backend's order; a provider this build does not know is dropped.
     expect(
       mapSettings({
         ...settings,
-        payment_providers: ["click", "paynet" as never, "payme", "uzum", "uzum"],
+        payment_providers: ["click", "paynet" as never, "payme", "uzum", "uzum", "alifpay"],
       }).paymentProviders,
-    ).toEqual(["click", "payme", "uzum"]);
+    ).toEqual(["click", "payme", "uzum", "alifpay"]);
   });
 });
 

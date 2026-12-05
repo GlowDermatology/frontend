@@ -1,4 +1,5 @@
 import { isPaymentProvider } from "@/domain/order";
+import { mapPaymentLimits } from "@/domain/payment-limits";
 import type {
   CatalogFacets,
   CatalogSuggestions,
@@ -355,6 +356,7 @@ export function mapSettings(api: ApiPublicSettings): ShopSettings {
     ],
     // Providers this build does not know yet are dropped (the backend lists them in its order).
     paymentProviders: [...new Set((api.payment_providers ?? []).filter(isPaymentProvider))],
+    paymentLimits: mapPaymentLimits(api.payment_limits),
     storeUrls: {
       ios: httpsOrNull(api.store_urls?.ios),
       android: httpsOrNull(api.store_urls?.android),

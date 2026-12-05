@@ -6,6 +6,7 @@
  */
 
 import type { PaymentProvider } from "./order";
+import type { PaymentLimits } from "./payment-limits";
 
 export interface ShopCategoryRef {
   slug: string;
@@ -211,6 +212,8 @@ export interface ShopSettings {
   /** Home-delivery carriers that can take an order now, in preference order (`settings/public` `delivery`). */
   deliveryProviders: ReadonlyArray<"yandex" | "bts">;
   paymentProviders: ReadonlyArray<PaymentProvider>;
+  /** Per-charge ranges (so‘m) of the providers that have one; `{}` when the API has none. */
+  paymentLimits: PaymentLimits;
   storeUrls: { ios: string | null; android: string | null };
 }
 

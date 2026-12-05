@@ -41,7 +41,7 @@ import { productFormSchemas, type ProductFormValues } from "@/data/products.sche
 import { buildDraft, formPathOf, keyOf, type AssistantStatus } from "@/domain/assistant";
 import { MAX_PRODUCT_ATTRIBUTES, type CatalogAttribute } from "@/domain/attribute";
 import type { Category } from "@/domain/category";
-import type { SceneStatus, SceneTemplate } from "@/domain/scene";
+import type { SceneJob, SceneStatus, SceneTemplate } from "@/domain/scene";
 import {
   CONTENT_LANGUAGES,
   emptyAlt,
@@ -79,13 +79,14 @@ import { assistantCopy } from "./assistant/copy";
 import { markedLanguages } from "./assistant/review";
 import { useProductAssistant } from "./assistant/use-product-assistant";
 import { AttributeMultiSelect, type AttributeMultiSelectTexts } from "./attribute-multi-select";
-import { adoptImage, adoptNewImage, formEntry, formImage, mediaById } from "./adopt-image";
+import { adoptImage, formEntry, formImage, mediaById } from "./adopt-image";
 import { afterDialogsClose, altLanguageToShow, languageToShow } from "./form-reveal";
 import { productsCopy, type ProductsCopy } from "./copy";
 import { ImageManager } from "./image-manager";
+import { forgetSceneJob, sceneStoreKey } from "./scenes/use-scene-job";
+import { sceneEntry } from "./scenes/scene-entry";
 import { LanguageTabs } from "./language-tabs";
 import {
-  addServerImage,
   clearPendingImages,
   createPendingImages,
   persistProduct,
@@ -312,25 +313,28 @@ export function ProductEditor({
   const imageMedia = mediaById(saved?.images);
 
   /**
-   * An accepted scene: a new photo the server already holds (first with `makeMain`). It joins the
-   * baseline; a clean form is rebuilt from it by the ordinary reset, a dirty one keeps its edits
-   * (the reset guard moves) and gets the photo in its list too. See `adopt-image.ts`.
+   * «Galereyaga qo‘shish» in the scene dialog: a local add, no request. The candidate becomes a
+   * `scene-<jobId>` tile in the form (first with `makeMain`) and is remembered in `pending.scenes`;
+   * the product's save accepts the job and the new photo takes the tile's place. The form turns
+   * dirty, so Save and the leave guard react as for any other edit.
    */
-  const acceptScene = (image: ProductImage, makeMain: boolean) => {
-    if (!saved) return;
-    const next = adoptNewImage(saved, image, makeMain);
-    if (next === saved) return;
-    addServerImage(pending, image.id, makeMain);
-    const known = images.fields.some((field) => field.id === image.id);
-    if (!isDirty || known) {
-      if (known) formBaseline.current = next;
-      setSaved(next);
-      return;
-    }
-    formBaseline.current = next;
-    setSaved(next);
-    if (makeMain) images.prepend(formEntry(image));
-    else images.append(formEntry(image));
+  const acceptScene = (entry: {
+    job: SceneJob;
+    makeMain: boolean;
+    acknowledgeGenerated: boolean;
+  }) => {
+    const { job, makeMain, acknowledgeGenerated } = entry;
+    if (!job.result?.url || !job.sourceImageId) return;
+    const tile = sceneEntry(job, "");
+    if (pending.scenes.has(tile.id)) return;
+    pending.scenes.set(tile.id, {
+      jobId: job.id,
+      sourceImageId: job.sourceImageId,
+      acknowledgeGenerated,
+      key: crypto.randomUUID(),
+    });
+    if (makeMain) images.prepend(tile);
+    else images.append(tile);
   };
 
   // The Billz message sits under the header: bring it into view when it appears.
@@ -457,13 +461,19 @@ export function ProductEditor({
 
   const save = async (values: ProductFormValues): Promise<boolean> => {
     setFormError(null);
-    const { result, createdId } = await persistProduct({
+    const { result, createdId, acceptedScenes } = await persistProduct({
       saved,
       targetId,
       values,
       pending,
       actions,
     });
+    // Scenes the save accepted (also before a later step failed) are done: the dialog must not
+    // offer their jobs again.
+    // (The dialog's key is the saved product's id: scenes need a saved photo.)
+    for (const entry of acceptedScenes) {
+      if (saved) forgetSceneJob(sceneStoreKey(saved.id, entry.sourceImageId, "scene"));
+    }
     if (createdId) setTargetId(createdId);
     if (!result.ok) {
       const entries = Object.entries(result.fieldErrors ?? {});
@@ -799,6 +809,7 @@ export function ProductEditor({
                   if (id) {
                     pending.files.delete(id);
                     pending.uploaded.delete(id);
+                    pending.scenes.delete(id);
                   }
                   images.remove(index);
                 }}

@@ -9,7 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { ActionMenu } from "@/components/ui/menu";
 import { RENDITION_SHAPES } from "@/domain/crop";
 import { isDefaultImageLabel, type ProductImage, type ProductImageMedia } from "@/domain/product";
-import type { SceneStatus, SceneTemplate } from "@/domain/scene";
+import type { SceneJob, SceneStatus, SceneTemplate } from "@/domain/scene";
 import { imageFileProblem, IMAGE_TYPES, MAX_IMAGES } from "@/data/products.schema";
 import { cn } from "@/lib/cn";
 import { useAdminLocale, useCopy } from "@/lib/i18n/admin-context";
@@ -47,8 +47,15 @@ interface ImageManagerProps {
    * and the renditions dialog «AI bilan moslash». Off (or absent), only manual cropping.
    */
   scenes?: { status: SceneStatus; templates: ReadonlyArray<SceneTemplate> };
-  /** An accepted scene: a new gallery photo, first with `makeMain` (`adoptNewImage`). */
-  onSceneAccepted?: (image: ProductImage, makeMain: boolean) => void;
+  /**
+   * An accepted scene: the editor adds it to the form as a `scene-<jobId>` tile (first with
+   * `makeMain`); the product's save accepts the job. Nothing is written when it is added.
+   */
+  onSceneAccepted?: (entry: {
+    job: SceneJob;
+    makeMain: boolean;
+    acknowledgeGenerated: boolean;
+  }) => void;
   /**
    * Save the product now (the editor's form submit). Given, unsaved photos get a notice with this
    * button: fitting and scenes need a saved photo.
@@ -105,6 +112,10 @@ export function ImageManager({
   // The scene dialog stays mounted per photo (its job outlives a close); `open` toggles.
   const [sceneTarget, setSceneTarget] = useState<{ id: string; open: boolean } | null>(null);
   const scenesOn = Boolean(scenes?.status.enabled);
+  // Scenes already added to the form (tile id `scene-<jobId>`): the dialog offers each only once.
+  const addedJobIds = new Set(
+    images.filter((image) => image.id.startsWith("scene-")).map((image) => image.id.slice(6)),
+  );
   // Photos the server does not hold yet (no entry in the saved baseline): fitting and scenes wait.
   const unsavedCount = images.filter((image) => !media?.has(image.id)).length;
   const locale = useAdminLocale();
@@ -459,7 +470,8 @@ export function ImageManager({
           templates={scenes.templates}
           imageCount={images.length}
           placeholder={artOf(sceneImage)}
-          onAccepted={(accepted, makeMain) => onSceneAccepted?.(accepted, makeMain)}
+          addedJobIds={addedJobIds}
+          onAccepted={(entry) => onSceneAccepted?.(entry)}
         />
       )}
     </div>

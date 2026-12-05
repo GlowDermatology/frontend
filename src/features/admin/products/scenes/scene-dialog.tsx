@@ -22,6 +22,7 @@ import {
   requestOfJob,
   sceneFailureHint,
   TEMPLATE_NAME_MAX,
+  type SceneJob,
   type SceneRequest,
   type SceneStatus,
   type SceneTemplate,
@@ -47,8 +48,17 @@ interface SceneDialogProps {
   /** Photos in the form now (pending uploads included): at `MAX_IMAGES` nothing can be added. */
   imageCount: number;
   placeholder?: ReactNode;
-  /** The accepted scene (a new gallery photo): the editor adds it (`adoptNewImage`). */
-  onAccepted: (image: ProductImage, makeMain: boolean) => void;
+  /** Scene jobs already added to the form (tile `scene-<jobId>`): each can be added only once. */
+  addedJobIds: ReadonlySet<string>;
+  /**
+   * «Galereyaga qo‘shish»: the editor adds the scene to the form's gallery; nothing is written
+   * until the product is saved (the save accepts the job).
+   */
+  onAccepted: (entry: {
+    job: SceneJob;
+    makeMain: boolean;
+    acknowledgeGenerated: boolean;
+  }) => void;
 }
 
 /** The part of a 4:5 picture a crop keeps, drawn by CSS (the frame has the crop's shape). */
@@ -78,7 +88,8 @@ function CroppedPicture({ src, crop, ratio }: { src: string; crop: Crop; ratio: 
  * «Sahna yaratish»: pick a studio or AI template, generate (a background job, 5–60 s; the dialog
  * can be closed and the job is resumed from sessionStorage), review the candidate in 4:5 and as
  * its square crop (before / after), confirm the parts the AI drew (pink overlay) when there are
- * any, then add it to the gallery (optionally as the main photo), ask for another version or
+ * any, then add it to the form's gallery (optionally as the main photo; the product's save
+ * writes it), ask for another version or
  * cancel. Failed and expired jobs offer a retry; the server's failure message is shown as is, with
  * a hint for the codes that need a new photo or an AI template. Stays mounted per photo, so the
  * job outlives a close.
@@ -94,6 +105,7 @@ export function SceneDialog({
   templates,
   imageCount,
   placeholder,
+  addedJobIds,
   onAccepted,
 }: SceneDialogProps) {
   const t = useCopy(scenesCopy);
@@ -147,19 +159,16 @@ export function SceneDialog({
     await scene.start(next);
   };
 
-  const accept = async () => {
-    if (!job) return;
+  /**
+   * Adds the candidate to the form's gallery, no request. The job stays remembered (`scene.reset`
+   * is not called), so reopening the photo shows it, with the add button off until the save.
+   */
+  const accept = () => {
+    if (!job?.result?.url) return;
     setAcceptError(null);
-    const result = await scene.accept({ makeMain, acknowledgeGenerated: acknowledged });
-    if (!result.ok) {
-      setAcceptError(result.fieldErrors?.acknowledgeGenerated ?? result.error);
-      return;
-    }
-    onAccepted(result.data.image, makeMain);
+    onAccepted({ job, makeMain, acknowledgeGenerated: acknowledged });
     toast({ tone: "success", title: t.acceptedToast, description: t.acceptedLead });
     onOpenChange(false);
-    scene.reset();
-    setTemplateId(null);
   };
 
   const saveTemplate = async () => {
@@ -562,12 +571,18 @@ export function SceneDialog({
                 type="button"
                 busy={scene.busy}
                 disabledReason={
-                  full ? t.full(MAX_IMAGES) : ack && !acknowledged ? t.acknowledgeFirst : null
+                  job && addedJobIds.has(job.id)
+                    ? t.alreadyAdded
+                    : full
+                      ? t.full(MAX_IMAGES)
+                      : ack && !acknowledged
+                        ? t.acknowledgeFirst
+                        : null
                 }
-                onClick={() => void accept()}
+                onClick={accept}
               >
                 <Icon name="plus" size={18} />
-                {scene.busy ? t.accepting : t.accept}
+                {t.accept}
               </Button>
             </div>
           </>

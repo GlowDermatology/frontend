@@ -11,7 +11,7 @@ import {
   type RenditionChanges,
 } from "@/domain/product";
 
-import { mediaById, withMedia, withServerId } from "./adopt-image";
+import { mediaById, withMedia } from "./adopt-image";
 
 /**
  * Product save orchestration (spec "Frontend wiring › Product save
@@ -161,14 +161,6 @@ export function clearPendingImages(pending: PendingImages): void {
   pending.committed = null;
   pending.alt.clear();
   pending.renditionsDone.clear();
-}
-
-/**
- * The server added a photo outside the save (an accepted scene): after a partially failed save the
- * ids it is known to hold gain it, so the retry neither deletes nor re-uploads it.
- */
-export function addServerImage(pending: PendingImages, id: string, first: boolean): void {
-  pending.server = withServerId(pending.server, id, first);
 }
 
 /** The editable scalar fields of a product or of the form (the PATCH baseline). */

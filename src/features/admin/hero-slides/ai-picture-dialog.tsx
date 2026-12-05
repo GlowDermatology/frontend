@@ -8,7 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { listHeroProductPhotos } from "@/data/hero-slides.actions";
 import type { HeroLayout } from "@/domain/hero";
-import { HERO_SHAPE_RATIO, type AdminHeroSlide, type HeroImageShape } from "@/domain/hero-admin";
+import { HERO_SHAPE_RATIO, type HeroImageShape } from "@/domain/hero-admin";
 import type { HeroPictureRequest, HeroProductPhoto } from "@/domain/hero-ai";
 import {
   CUSTOM_PROMPT_MAX,
@@ -33,8 +33,10 @@ type Scene = Pick<HeroPictureRequest, "imageId" | "templateId" | "customPrompt">
  * «AI bilan yaratish» of a slide's picture (admin contract §2.22 «AI pictures»): pick one of the
  * product's photos (its main one by default) and the scene (an AI template or a typed one), wait,
  * then judge the result at its real shape. The picture is composed for the slide's saved layout, which
- * the dialog names. «Shu rasmni ishlatish» makes it the draft's picture; the job outlives the dialog
- * (the picture field resumes it), so closing while it runs loses nothing.
+ * the dialog names. «Shu rasmni ishlatish» sends nothing: it hands the job to the editor
+ * (`onPicked`), which applies it with «Saqlash». The job outlives the dialog (the picture field
+ * resumes it), so closing while it runs loses nothing, and a job that was picked is never discarded
+ * by this dialog's cancel.
  */
 export function AiPictureDialog({
   open,
@@ -44,7 +46,9 @@ export function AiPictureDialog({
   layout,
   templates,
   job: generator,
-  onUsed,
+  pickedJobId = null,
+  onPicked,
+  onUnpick,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -56,7 +60,12 @@ export function AiPictureDialog({
   /** AI templates only. */
   templates: ReadonlyArray<SceneTemplate>;
   job: HeroPictureJobHook;
-  onUsed: (slide: AdminHeroSlide) => void;
+  /** The job whose picture waits for «Saqlash», if any. */
+  pickedJobId?: string | null;
+  /** «Shu rasmni ishlatish»: the finished job and its picture, to be applied on «Saqlash». */
+  onPicked: (picked: { jobId: string; previewUrl: string }) => void;
+  /** The picked job is replaced by a new one («Qayta yaratish»): nothing waits any more. */
+  onUnpick?: () => void;
 }) {
   const copy = useCopy(heroSlidesCopy);
   const t = copy.ai.picture;
@@ -118,19 +127,20 @@ export function AiPictureDialog({
 
   const again = async () => {
     const repeat = asked();
+    if (pickedJobId && pickedJobId === job?.id) onUnpick?.();
     await generator.discard();
     if (repeat) await start(repeat);
   };
 
   const cancel = async () => {
-    if (view === "review") await generator.discard();
+    // A picked picture waits for «Saqlash»: its job must stay.
+    if (view === "review" && !(pickedJobId && pickedJobId === job?.id)) await generator.discard();
     onOpenChange(false);
   };
 
-  const use = async () => {
-    const slide = await generator.apply();
-    if (!slide) return;
-    onUsed(slide);
+  const use = () => {
+    if (!job || !result?.url) return;
+    onPicked({ jobId: job.id, previewUrl: result.url });
     onOpenChange(false);
   };
 
@@ -377,26 +387,21 @@ export function AiPictureDialog({
               <Button
                 variant="ghost"
                 busy={generator.busy === "discard"}
-                disabledReason={generator.busy === "apply" && t.using}
                 onClick={() => void cancel()}
               >
                 {g.discard}
               </Button>
               <Button
                 variant="outline"
-                disabledReason={working && (generator.busy === "apply" ? t.using : g.discard)}
+                disabledReason={working && g.discard}
                 onClick={() => void again()}
               >
                 <Icon name="refresh" size={16} />
                 {g.again}
               </Button>
-              <Button
-                busy={generator.busy === "apply"}
-                disabledReason={generator.busy === "discard" && g.discard}
-                onClick={() => void use()}
-              >
+              <Button disabledReason={generator.busy === "discard" && g.discard} onClick={use}>
                 <Icon name="check" size={18} />
-                {generator.busy === "apply" ? t.using : g.use}
+                {g.use}
               </Button>
             </div>
           </>

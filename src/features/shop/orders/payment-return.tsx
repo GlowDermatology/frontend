@@ -7,12 +7,13 @@ import { Rings } from "@/components/brand/rings";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { orderStatus, simulatePayment } from "@/data/shop/commerce.actions";
-import type { ShopOrderSummary } from "@/domain/shop-account";
+import type { PaymentProvider, ShopOrderSummary } from "@/domain/shop-account";
 import { trackOnce } from "@/lib/analytics/track";
 import { cn } from "@/lib/cn";
 import type { Locale } from "@/lib/i18n/locales";
 
 import { useShopAction } from "../account/use-shop-action";
+import { nasiyaCopy } from "../copy/nasiya";
 import { ordersCopy } from "../copy/orders";
 import { runShopAction } from "../shared/action-client";
 import { POLL_INTERVAL_MS, keepPolling, paymentPhase, type PaymentPhase } from "./payment-phase";
@@ -33,6 +34,7 @@ export function PaymentReturn({
   initial: Pick<ShopOrderSummary, "status" | "payment">;
 }) {
   const copy = ordersCopy[locale].payment;
+  const nasiya = nasiyaCopy[locale].payment;
   const router = useRouter();
   const startedAt = useRef<number | null>(null);
   const [phase, setPhase] = useState<PaymentPhase>(() => paymentPhase(initial, 0));
@@ -66,6 +68,7 @@ export function PaymentReturn({
     failed: { title: copy.failedTitle, body: copy.failedBody, tone: "danger" },
     expired: { title: copy.expiredTitle, body: copy.failedBody, tone: "danger" },
     pending: { title: copy.pendingTitle, body: copy.pendingBody, tone: "gold" },
+    reviewing: { title: nasiya.reviewTitle, body: nasiya.reviewBody, tone: "gold" },
   };
   const view = content[phase];
 
@@ -115,7 +118,7 @@ export function PaymentReturn({
         {view.title}
       </h2>
       <p className="relative m-0 max-w-[460px] text-body text-pretty text-ink-muted">{view.body}</p>
-      {phase === "pending" ? (
+      {phase === "pending" || phase === "reviewing" ? (
         <Button
           variant="secondary"
           className="relative"
@@ -139,16 +142,21 @@ export function PaymentReturn({
 export function PaymentSandbox({
   locale,
   orderId,
+  provider,
   returnUrl,
 }: {
   locale: Locale;
   orderId: number;
+  /** The provider of the payment on the order (the simulator plays its side). */
+  provider: PaymentProvider;
   returnUrl: string;
 }) {
   const copy = ordersCopy[locale].payment;
   const { run, pending, error } = useShopAction(locale);
   const simulate = async (outcome: "success" | "fail") => {
-    const result = await run((csrf) => simulatePayment({ locale, orderId, outcome, csrf }));
+    const result = await run((csrf) =>
+      simulatePayment({ locale, orderId, outcome, provider, csrf }),
+    );
     if (result.ok) window.location.assign(returnUrl);
   };
   return (

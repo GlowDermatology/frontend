@@ -11,9 +11,12 @@ import type { ShopOrderSummary } from "@/domain/shop-account";
  * - `expired` — the order was cancelled while we waited (reservation over);
  * - `checking` — still waiting, within the polling window;
  * - `pending` — the window is over without an answer (the push or a later
- *   visit will tell).
+ *   visit will tell);
+ * - `reviewing` — the window is over and the payment is a Uzum Nasiya
+ *   contract Nasiya still has in moderation (`payment.in_progress`): it can
+ *   take hours, the order stays awaiting payment and is not failed.
  */
-export type PaymentPhase = "paid" | "failed" | "expired" | "checking" | "pending";
+export type PaymentPhase = "paid" | "failed" | "expired" | "checking" | "pending" | "reviewing";
 
 export const POLL_INTERVAL_MS = 2_000;
 export const POLL_WINDOW_MS = 60_000;
@@ -32,7 +35,10 @@ export function paymentPhase(
   }
   if (order.status === "cancelled") return "expired";
   if (order.payment.status === "failed" && !order.payment.inProgress) return "failed";
-  return elapsedMs < POLL_WINDOW_MS ? "checking" : "pending";
+  if (elapsedMs < POLL_WINDOW_MS) return "checking";
+  return order.payment.provider === "uzum_nasiya" && order.payment.inProgress
+    ? "reviewing"
+    : "pending";
 }
 
 /** Whether the page should keep polling in this phase. */

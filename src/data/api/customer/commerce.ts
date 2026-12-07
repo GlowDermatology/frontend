@@ -17,6 +17,8 @@ import type {
   ApiInboxPage,
   ApiLedgerPage,
   ApiOrderDetail,
+  ApiNasiyaEligibility,
+  ApiNasiyaTariffs,
   ApiOrderPage,
   ApiPayLink,
   ApiQrToken,
@@ -107,13 +109,35 @@ export function apiPay(
   orderId: number,
   provider: PaymentProvider | null,
   idempotencyKey: string,
+  /** The installment plan of Uzum Nasiya (required for it, rejected for any other provider). */
+  tariff?: string | null,
 ) {
   return customerFetch<ApiPayLink>(`${V1}/orders/${orderId}/pay/`, {
     method: "POST",
     locale,
     auth: "session",
-    body: { provider },
+    body: tariff ? { provider, tariff } : { provider },
     idempotencyKey,
+    timeoutMs: tariff ? 20_000 : undefined,
+  });
+}
+
+/** `GET me/uzum-nasiya/eligibility/` (§2.7.5): asks Uzum Nasiya, stores nothing. */
+export function apiNasiyaEligibility(locale: Locale) {
+  return customerFetch<ApiNasiyaEligibility>(`${V1}/me/uzum-nasiya/eligibility/`, {
+    locale,
+    auth: "session",
+    timeoutMs: 20_000,
+  });
+}
+
+/** `POST orders/{id}/uzum-nasiya/tariffs/` (§2.7.6): the installment plans of an unpaid order. */
+export function apiNasiyaTariffs(locale: Locale, orderId: number) {
+  return customerFetch<ApiNasiyaTariffs>(`${V1}/orders/${orderId}/uzum-nasiya/tariffs/`, {
+    method: "POST",
+    locale,
+    auth: "session",
+    timeoutMs: 20_000,
   });
 }
 
@@ -157,12 +181,17 @@ export function apiOrder(locale: Locale, orderId: number) {
 }
 
 /** `POST dev/payments/{id}/simulate/` — local/test backends only (contract §2.15). */
-export function apiSimulatePayment(locale: Locale, orderId: number, outcome: "success" | "fail") {
+export function apiSimulatePayment(
+  locale: Locale,
+  orderId: number,
+  outcome: "success" | "fail",
+  provider: PaymentProvider | null = null,
+) {
   return customerFetch<unknown>(`${V1}/dev/payments/${orderId}/simulate/`, {
     method: "POST",
     locale,
     auth: "session",
-    body: { outcome, provider: null },
+    body: { outcome, provider },
     timeoutMs: 15_000,
   });
 }

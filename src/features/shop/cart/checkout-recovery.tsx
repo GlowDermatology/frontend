@@ -17,8 +17,8 @@ import { FormAlert } from "../account/controls";
 import { PhoneGate } from "../account/phone-gate";
 import { useShopAction } from "../account/use-shop-action";
 import { ordersCopy } from "../copy/orders";
-import { paymentFailureText, providerLimitReason } from "../orders/provider-limits";
-import { shopPath } from "../routing/routes";
+import { paymentFailureText, providerLimitReason, providerTitle } from "../orders/provider-limits";
+import { shopHref, shopPath } from "../routing/routes";
 import { recoveryPhase } from "./recovery";
 
 /** Saved purchases belong in the cart too; payment status/actions stay server-authoritative. */
@@ -79,6 +79,13 @@ export function CheckoutRecovery({
 
   const pay = async () => {
     if (busy || pending || !provider) return;
+    if (provider === "uzum_nasiya") {
+      // The installment plan is chosen on the order page before the signing page.
+      window.location.assign(
+        shopHref(locale, { kind: "order", slug: String(order.id) }, { plan: 1 }),
+      );
+      return;
+    }
     onBusyChange(true);
     const result = payKey.settle(
       await run((csrf) =>
@@ -198,7 +205,7 @@ export function CheckoutRecovery({
               >
                 {providers.map((value) => (
                   <option key={value} value={value} disabled={limitFor(value) !== null}>
-                    {copy.order.provider[value]}
+                    {providerTitle(locale, value)}
                     {limitFor(value)
                       ? ` — ${providerLimitReason(locale, value, limitFor(value)!)}`
                       : ""}
@@ -241,7 +248,7 @@ export function CheckoutRecovery({
         </Button>
       </div>
       {error && error.code !== "phone_required" ? (
-        <FormAlert>{paymentFailureText(error, locale)}</FormAlert>
+        <FormAlert>{paymentFailureText(error, locale, provider)}</FormAlert>
       ) : null}
       <PhoneGate
         locale={locale}

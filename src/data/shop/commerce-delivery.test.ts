@@ -199,8 +199,25 @@ describe("startPayment", () => {
   it("sends Uzum as chosen and hands back its hosted card form", async () => {
     api.apiPay.mockResolvedValue(link("uzum", "https://checkout.uzumbank.uz/pay/abc"));
     const result = await startPayment({ ...base, provider: "uzum" });
-    expect(api.apiPay).toHaveBeenCalledWith("uz", 10_311, "uzum", base.idempotencyKey);
+    expect(api.apiPay).toHaveBeenCalledWith("uz", 10_311, "uzum", base.idempotencyKey, null);
     expect(result).toEqual({ ok: true, data: { url: "https://checkout.uzumbank.uz/pay/abc" } });
+  });
+
+  it("sends the chosen Uzum Nasiya plan and refuses a missing or a stray plan", async () => {
+    api.apiPay.mockResolvedValue(link("uzum_nasiya", "https://nasiya.uz/sign/1"));
+    const ok = await startPayment({ ...base, provider: "uzum_nasiya", tariff: "3 Default" });
+    expect(api.apiPay).toHaveBeenCalledWith(
+      "uz",
+      10_311,
+      "uzum_nasiya",
+      base.idempotencyKey,
+      "3 Default",
+    );
+    expect(ok).toEqual({ ok: true, data: { url: "https://nasiya.uz/sign/1" } });
+    api.apiPay.mockClear();
+    expect((await startPayment({ ...base, provider: "uzum_nasiya" })).ok).toBe(false);
+    expect((await startPayment({ ...base, provider: "uzum", tariff: "3 Default" })).ok).toBe(false);
+    expect(api.apiPay).not.toHaveBeenCalled();
   });
 
   it("keeps null (the order's provider) and refuses an unknown provider", async () => {

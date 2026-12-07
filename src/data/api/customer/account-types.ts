@@ -50,6 +50,8 @@ export type ApiOrderDetail = Schemas["CustomerOrderDetail"];
 export type ApiOrderSummary = Schemas["CustomerOrderSummary"];
 export type ApiOrderPage = Schemas["PaginatedCustomerOrderSummaryList"];
 export type ApiPayLink = Schemas["CustomerPayLink"];
+export type ApiNasiyaEligibility = Schemas["UzumNasiyaEligibility"];
+export type ApiNasiyaTariffs = Schemas["UzumNasiyaTariffs"];
 
 export type ApiCashbackSummary = Schemas["CashbackSummary"];
 export type ApiLedgerItem = Schemas["LedgerItem"];

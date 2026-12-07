@@ -33,6 +33,7 @@ import {
   type ShopDeliveryOption,
 } from "@/domain/shop-delivery";
 import { limitViolation, type PaymentLimits, selectedProvider } from "@/domain/payment-limits";
+import { nasiyaCanPlace, nasiyaCheckoutState } from "@/domain/uzum-nasiya";
 import { useIdempotencyKey } from "@/lib/actions/idempotency";
 import { track } from "@/lib/analytics/track";
 import { cn } from "@/lib/cn";
@@ -45,8 +46,16 @@ import { PhoneGate } from "../account/phone-gate";
 import { useShopSession } from "../account/session-context";
 import { failureText, useShopAction } from "../account/use-shop-action";
 import { commonCopy } from "../copy/common";
+import { nasiyaCopy } from "../copy/nasiya";
 import { ordersCopy } from "../copy/orders";
-import { paymentFailureText, providerHint, providerLimitReason } from "../orders/provider-limits";
+import { NasiyaCheckoutPanel, nasiyaBlockedReason } from "../orders/nasiya-notice";
+import {
+  paymentFailureText,
+  providerHint,
+  providerLimitReason,
+  providerTitle,
+} from "../orders/provider-limits";
+import { useNasiyaEligibility } from "../orders/use-nasiya-eligibility";
 import { shopHref, shopPath } from "../routing/routes";
 import {
   checkoutTerms,
@@ -82,7 +91,10 @@ import { DeliveryOptions } from "./delivery-options";
  * confirms), no delivery to the address (`delivery_unavailable`), a missing
  * map pin (`coordinates_required`: the address dialog opens on the map) and
  * an earlier unpaid order. A placed order goes straight to payment
- * (`orders/{id}/pay/`) on the provider page.
+ * (`orders/{id}/pay/`) on the provider page. Uzum Nasiya (installments) asks
+ * for the buyer's eligibility as soon as it is selected and cannot be placed
+ * until the buyer may buy within the limit; its order goes to the order page's
+ * plan picker (`?plan=1`) instead of a provider page.
  */
 
 interface CheckoutViewProps {
@@ -197,6 +209,8 @@ export function CheckoutView({
   const [editing, setEditing] = useState<ShopAddress | "new" | null>(null);
   const [confirmPrice, setConfirmPrice] = useState(false);
   const [gateOpen, setGateOpen] = useState(false);
+  /** What the phone dialog is for: placing the order, or the Uzum Nasiya eligibility check. */
+  const [gateFor, setGateFor] = useState<"order" | "nasiya">("order");
   const [consentNeeded, setConsentNeeded] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [stage, setStage] = useState<"idle" | "placing" | "paying">("idle");
@@ -224,6 +238,21 @@ export function CheckoutView({
   // A provider whose range excludes the total is disabled (with its reason), never chosen silently.
   const provider = selectedProvider(providers, paymentLimits, orderTotal, preferredProvider);
   const noProviderFits = provider === null && providers.length > 0;
+  const nasiyaSelected = provider === "uzum_nasiya";
+  const eligibility = useNasiyaEligibility(locale, nasiyaSelected);
+  const nasiyaState = nasiyaCheckoutState({
+    result: eligibility.result,
+    loading: eligibility.loading,
+    total: orderTotal,
+  });
+  // Uzum Nasiya waits for the eligibility answer: never placed on a guess.
+  const nasiyaBlocked = nasiyaSelected && !nasiyaCanPlace(nasiyaState);
+  const nasiyaReason = nasiyaSelected ? nasiyaBlockedReason(locale, nasiyaState) : null;
+  const nasiyaCopyText = nasiyaCopy[locale];
+  const openGate = (purpose: "order" | "nasiya") => {
+    setGateFor(purpose);
+    setGateOpen(true);
+  };
   const address = addresses.find((item) => item.id === addressId) ?? null;
   const cartSignature = `${cart.quantityTotal}:${cart.itemsSubtotal}:${cart.lines
     .map((line) => `${line.productId}x${line.quantity}`)
@@ -342,6 +371,14 @@ export function CheckoutView({
 
   const pay = async (orderId: number) => {
     const chosenProvider = provider ?? "click";
+    if (chosenProvider === "uzum_nasiya") {
+      // The plan comes first: the order page opens the picker, then the signing page.
+      setStage("paying");
+      window.location.assign(
+        shopHref(locale, { kind: "order", slug: String(orderId) }, { plan: 1 }),
+      );
+      return;
+    }
     setStage("paying");
     const result = payKey.settle(
       await placing.run((csrf) =>
@@ -359,7 +396,7 @@ export function CheckoutView({
       return;
     }
     if (result.code === "phone_required") {
-      setGateOpen(true);
+      openGate("order");
       setStage("idle");
       return;
     }
@@ -410,7 +447,7 @@ export function CheckoutView({
       return;
     }
     if (result.code === "phone_required") {
-      setGateOpen(true);
+      openGate("order");
       return;
     }
     if (result.code === "terms_update_required") {
@@ -465,7 +502,7 @@ export function CheckoutView({
   };
 
   const place = async () => {
-    if (!quote || !placeable(quote) || noProviderFits) return;
+    if (!quote || !placeable(quote) || noProviderFits || nasiyaBlocked) return;
     if (placedOrder) {
       await pay(placedOrder);
       return;
@@ -673,14 +710,25 @@ export function CheckoutView({
                   checked={provider === value}
                   onChange={() => setPreferredProvider(value)}
                   disabled={limit !== null}
-                  title={copy.order.provider[value]}
-                  hint={limit ? providerLimitReason(locale, value, limit) : providerHint(t, value)}
+                  title={providerTitle(locale, value)}
+                  hint={
+                    limit ? providerLimitReason(locale, value, limit) : providerHint(locale, value)
+                  }
                   icon={<Icon name="card" size={22} className="text-gold-ink" />}
                 />
               );
             })}
           </div>
           {noProviderFits ? <FormAlert>{t.noProviderForAmount}</FormAlert> : null}
+          {nasiyaSelected ? (
+            <NasiyaCheckoutPanel
+              locale={locale}
+              state={nasiyaState}
+              checking={eligibility.loading}
+              onCheck={eligibility.check}
+              onAddPhone={() => openGate("nasiya")}
+            />
+          ) : null}
         </form>
 
         <section aria-labelledby="cashback-title" className="flex flex-col gap-3">
@@ -837,8 +885,16 @@ export function CheckoutView({
           size="xl"
           lift
           onClick={() => void place()}
-          disabled={busy || !placeable(quote) || needsAddress || quoting.pending || noProviderFits}
+          disabled={
+            busy ||
+            !placeable(quote) ||
+            needsAddress ||
+            quoting.pending ||
+            noProviderFits ||
+            nasiyaBlocked
+          }
           aria-busy={busy || undefined}
+          aria-describedby={nasiyaReason ? "nasiya-place-reason" : undefined}
           className="w-full"
         >
           {stage === "placing"
@@ -847,8 +903,15 @@ export function CheckoutView({
               ? t.redirecting
               : confirmPrice
                 ? t.confirmNewPrice
-                : t.placeOrder}
+                : nasiyaSelected
+                  ? nasiyaCopyText.placeOrder
+                  : t.placeOrder}
         </Button>
+        {nasiyaReason ? (
+          <p id="nasiya-place-reason" className="m-0 text-center text-body-sm text-ink-muted">
+            {nasiyaReason}
+          </p>
+        ) : null}
         <Link
           href={shopPath(locale, { kind: "cart" })}
           className="text-center text-label text-ink underline decoration-gold underline-offset-4"
@@ -875,7 +938,10 @@ export function CheckoutView({
         open={gateOpen}
         onOpenChange={setGateOpen}
         next={shopPath(locale, { kind: "checkout" })}
-        onAttached={() => void place()}
+        onAttached={() => {
+          if (gateFor === "nasiya") eligibility.check();
+          else void place();
+        }}
       />
     </div>
   );

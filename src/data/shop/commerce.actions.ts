@@ -26,6 +26,8 @@ import {
   apiDeliveryQuote,
   apiMarkAllRead,
   apiMarkRead,
+  apiNasiyaEligibility,
+  apiNasiyaTariffs,
   apiOrder,
   apiPay,
   apiQr,
@@ -41,6 +43,12 @@ import { guardCustomerAction } from "@/data/customer-auth/session";
 import { dataSource } from "@/data/source";
 import type { ActionResult } from "@/data/types";
 import { isPaymentProvider } from "@/domain/order";
+import {
+  mapNasiyaEligibility,
+  mapNasiyaOffer,
+  type NasiyaEligibility,
+  type NasiyaOffer,
+} from "@/domain/uzum-nasiya";
 import type { DeliveryChoice } from "@/domain/shop-delivery";
 import type {
   Fulfilment,
@@ -263,12 +271,15 @@ export async function placeOrder(input: {
  * `POST orders/{id}/pay/` → where the browser goes to pay: the provider's
  * https page (Click, Payme, Uzum or Alifpay), which returns to this site's order page
  * (`PAYMENT_WEB_RETURN_URL`). With the local payment sandbox on, the order
- * page itself (`?sandbox=1`) stands in for the provider.
+ * page itself (`?sandbox=1`) stands in for the provider. Uzum Nasiya needs the
+ * `tariff` the customer chose (§2.7.6); its link is the contract's signing page.
  */
 export async function startPayment(input: {
   locale: string;
   orderId: number;
   provider: PaymentProvider | null;
+  /** The installment plan: required for `uzum_nasiya`, refused for any other provider. */
+  tariff?: string | null;
   idempotencyKey: string;
   csrf: string;
 }): Promise<ActionResult<{ url: string }>> {
@@ -279,8 +290,16 @@ export async function startPayment(input: {
   if (!orderId) return invalid(locale);
   const provider = input.provider ?? null;
   if (provider !== null && !isPaymentProvider(provider)) return invalid(locale);
+  const tariff = typeof input.tariff === "string" ? input.tariff.trim().slice(0, 100) : "";
+  if (provider === "uzum_nasiya" ? tariff === "" : tariff !== "") return invalid(locale);
   try {
-    const { data } = await apiPay(locale, orderId, provider, String(input.idempotencyKey));
+    const { data } = await apiPay(
+      locale,
+      orderId,
+      provider,
+      String(input.idempotencyKey),
+      tariff || null,
+    );
     if (paymentSandboxEnabled()) {
       const url = shopHref(locale, { kind: "order", slug: String(orderId) }, { sandbox: 1 });
       return { ok: true, data: { url } };
@@ -293,11 +312,54 @@ export async function startPayment(input: {
   }
 }
 
+/**
+ * `GET me/uzum-nasiya/eligibility/`: whether the customer may buy in
+ * installments and with what limit. 409 `phone_required`, 503
+ * `provider_unavailable` come back as failures.
+ */
+export async function nasiyaEligibility(input: {
+  locale: string;
+  csrf: string;
+}): Promise<ActionResult<NasiyaEligibility>> {
+  const locale = localeOf(input.locale);
+  const guard = await guardCustomerAction(input.csrf);
+  if (!guard.ok) return guard;
+  try {
+    return { ok: true, data: mapNasiyaEligibility((await apiNasiyaEligibility(locale)).data) };
+  } catch (error) {
+    return toShopFailure(error, locale);
+  }
+}
+
+/**
+ * `POST orders/{id}/uzum-nasiya/tariffs/`: every installment plan of an unpaid
+ * order, the unavailable ones with their reason. The buyer refusals (409
+ * `nasiya_registration_required`, `nasiya_refused`) keep their `details`.
+ */
+export async function nasiyaTariffs(input: {
+  locale: string;
+  orderId: number;
+  csrf: string;
+}): Promise<ActionResult<NasiyaOffer>> {
+  const locale = localeOf(input.locale);
+  const guard = await guardCustomerAction(input.csrf);
+  if (!guard.ok) return guard;
+  const orderId = positiveInt(input.orderId);
+  if (!orderId) return invalid(locale);
+  try {
+    return { ok: true, data: mapNasiyaOffer((await apiNasiyaTariffs(locale, orderId)).data) };
+  } catch (error) {
+    return toShopFailure(error, locale);
+  }
+}
+
 /** The local payment sandbox: runs the dev simulate endpoint (contract §2.15). */
 export async function simulatePayment(input: {
   locale: string;
   orderId: number;
   outcome: "success" | "fail";
+  /** The provider of the payment being simulated (`null`: the order's own). */
+  provider?: PaymentProvider | null;
   csrf: string;
 }): Promise<ActionResult<null>> {
   const locale = localeOf(input.locale);
@@ -306,7 +368,12 @@ export async function simulatePayment(input: {
   const orderId = positiveInt(input.orderId);
   if (!orderId || !paymentSandboxEnabled()) return invalid(locale);
   try {
-    await apiSimulatePayment(locale, orderId, input.outcome === "fail" ? "fail" : "success");
+    await apiSimulatePayment(
+      locale,
+      orderId,
+      input.outcome === "fail" ? "fail" : "success",
+      isPaymentProvider(input.provider) ? input.provider : null,
+    );
     return { ok: true, data: null };
   } catch (error) {
     return toShopFailure(error, locale);

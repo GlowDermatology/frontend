@@ -405,6 +405,7 @@ async function OrderBody({
         <PaymentSandbox
           locale={locale}
           orderId={order.id}
+          provider={order.payment.provider}
           returnUrl={shopHref(locale, { kind: "order", slug: String(order.id) }, { paid: 1 })}
         />
       ) : null}
@@ -480,6 +481,8 @@ async function OrderBody({
             providers={settings?.paymentProviders ?? [order.payment.provider]}
             total={order.total}
             paymentLimits={settings?.paymentLimits ?? {}}
+            startWithPlans={first(query.plan) === "1"}
+            payBy={order.payBy}
           />
           <Panel title={t.paymentTitle} titleId="order-payment">
             <dl className="m-0 flex flex-col gap-2 text-body-sm">

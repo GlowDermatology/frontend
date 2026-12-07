@@ -3,8 +3,8 @@
  * GENERATED FILE — do not edit by hand. Regenerate with `npm run gen:api`.
  *
  * Source: openapi/schema.yaml of the backend repository
- * Commit: 59f3906b2937172b1e2f3bf4172bc715a60f4fe6
- * Generated: 2026-12-05T15:57:54.443Z (openapi-typescript)
+ * Commit: 82a8771a79626444a7e81acb99af561e1f141e67
+ * Generated: 2026-12-05T22:38:26.463Z (openapi-typescript)
  */
 
 export interface paths {
@@ -4169,6 +4169,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/uzum-nasiya/eligibility/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Signed-in customer routes (**C**). */
+        get: operations["customer_uzum_nasiya_eligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/wishlist/": {
         parameters: {
             query?: never;
@@ -4266,6 +4283,23 @@ export interface paths {
         put?: never;
         /** @description Signed-in customer routes (**C**). */
         post: operations["customer_orders_reorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/uzum-nasiya/tariffs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Signed-in customer routes (**C**). */
+        post: operations["customer_orders_uzum_nasiya_tariffs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6357,6 +6391,8 @@ export interface components {
         };
         CustomerPayRequest: {
             provider?: (components["schemas"]["PaymentProviderEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description Required for `uzum_nasiya` (an available `tariff` id of `orders/{id}/uzum-nasiya/tariffs/`), rejected for any other provider. */
+            tariff?: string | null;
         };
         CustomerProductImage: {
             /** @description Alt text in this language (else Uzbek); without one, the product name. */
@@ -7584,9 +7620,11 @@ export interface components {
          *     * `fake_mode` - fake_mode
          *     * `uzum_fake` - uzum_fake
          *     * `alifpay_fake` - alifpay_fake
+         *     * `uzum_nasiya_fake` - uzum_nasiya_fake
+         *     * `uzum_nasiya_cancel_refused` - uzum_nasiya_cancel_refused
          * @enum {string}
          */
-        ManualReasonEnum: "payme" | "no_paydoc" | "fake_mode" | "uzum_fake" | "alifpay_fake";
+        ManualReasonEnum: "payme" | "no_paydoc" | "fake_mode" | "uzum_fake" | "alifpay_fake" | "uzum_nasiya_fake" | "uzum_nasiya_cancel_refused";
         Me: {
             /**
              * @description How the current session's sign-in was proven: `password` (email + password) or the social provider (`google`, `facebook`); `null` for a session opened before the method was recorded. Only a `password` session may link a social identity (`auth/oauth/{provider}/link/`).
@@ -8673,9 +8711,10 @@ export interface components {
          *     * `payme` - payme
          *     * `uzum` - uzum
          *     * `alifpay` - alifpay
+         *     * `uzum_nasiya` - uzum_nasiya
          * @enum {string}
          */
-        PaymentProviderEnum: "click" | "payme" | "uzum" | "alifpay";
+        PaymentProviderEnum: "click" | "payme" | "uzum" | "alifpay" | "uzum_nasiya";
         /**
          * @description * `pending` - pending
          *     * `paid` - paid
@@ -9098,6 +9137,7 @@ export interface components {
             oauth: components["schemas"]["IntegrationModeEnum"];
             payme: components["schemas"]["IntegrationModeEnum"];
             uzum: components["schemas"]["IntegrationModeEnum"];
+            uzum_nasiya: components["schemas"]["IntegrationModeEnum"];
             vault: components["schemas"]["IntegrationModeEnum"];
             yandex: components["schemas"]["IntegrationModeEnum"];
         };
@@ -9257,13 +9297,15 @@ export interface components {
             completed_at: string | null;
             id: number;
             /**
-             * @description Why the refund is (or was) `manual_required`: `payme` (a Payme cabinet refund), `no_paydoc` (a Click payment without Click's payment id), `fake_mode` (Click fake under the production settings), `uzum_fake` (Uzum fake under the production settings), `alifpay_fake` (Alifpay fake under the production settings); `null` for a refund that was never manual.
+             * @description Why the refund is (or was) `manual_required`: `payme` (a Payme cabinet refund), `no_paydoc` (a Click payment without Click's payment id), `fake_mode` (Click fake under the production settings), `uzum_fake` (Uzum fake under the production settings), `alifpay_fake` (Alifpay fake under the production settings), `uzum_nasiya_fake` (Uzum Nasiya fake under the production settings), `uzum_nasiya_cancel_refused` (Nasiya refused to cancel the contract: settle it in its cabinet); `null` for a refund that was never manual.
              *
              *     * `payme` - payme
              *     * `no_paydoc` - no_paydoc
              *     * `fake_mode` - fake_mode
              *     * `uzum_fake` - uzum_fake
              *     * `alifpay_fake` - alifpay_fake
+             *     * `uzum_nasiya_fake` - uzum_nasiya_fake
+             *     * `uzum_nasiya_cancel_refused` - uzum_nasiya_cancel_refused
              */
             manual_reason: (components["schemas"]["ManualReasonEnum"] | components["schemas"]["NullEnum"]) | null;
             provider: components["schemas"]["PaymentProviderEnum"];
@@ -10521,6 +10563,55 @@ export interface components {
         };
         UnreadCount: {
             unread_count: number;
+        };
+        UzumNasiyaEligibility: {
+            /** @description The available installment limit in so'm, as Uzum Nasiya reports it. */
+            balance: number | null;
+            can_buy: boolean;
+            /**
+             * @description `verified`: may buy; `needs_registration`: register in Nasiya's WebView first (`registration_url`); `refused`: Nasiya does not sell to this customer.
+             *
+             *     * `verified` - verified
+             *     * `needs_registration` - needs_registration
+             *     * `refused` - refused
+             */
+            category: components["schemas"]["UzumNasiyaEligibilityCategoryEnum"];
+            /** @description Nasiya's registration WebView; only for `needs_registration`. */
+            registration_url: string | null;
+            /** @description Uzum Nasiya's own buyer status code (for support). */
+            status: number;
+        };
+        /**
+         * @description * `verified` - verified
+         *     * `needs_registration` - needs_registration
+         *     * `refused` - refused
+         * @enum {string}
+         */
+        UzumNasiyaEligibilityCategoryEnum: "verified" | "needs_registration" | "refused";
+        UzumNasiyaTariff: {
+            available: boolean;
+            /** @description The first payment in so'm. */
+            deposit: number | null;
+            /** @description Why the plan is not available (empty when it is); show it, never hide the plan. */
+            error_message: string;
+            /** Format: date */
+            first_payment_date: string | null;
+            /** @description The monthly payment in so'm. */
+            month: number | null;
+            name: string;
+            period_months: number;
+            /** @description The id to send as `tariff` to `orders/{id}/pay/`. */
+            tariff: string;
+            title_ru: string;
+            title_uz: string;
+            /** @description What the customer pays Nasiya in total (with markup), in so'm. */
+            total: number | null;
+        };
+        UzumNasiyaTariffs: {
+            /** @description The order total in so'm (what the shop receives). */
+            amount: number;
+            order_id: number;
+            tariffs: components["schemas"]["UzumNasiyaTariff"][];
         };
         Verification: {
             customer_exists: boolean;
@@ -20777,8 +20868,9 @@ export interface operations {
                  *     * `payme` - payme
                  *     * `uzum` - uzum
                  *     * `alifpay` - alifpay
+                 *     * `uzum_nasiya` - uzum_nasiya
                  */
-                provider?: "click" | "payme" | "uzum" | "alifpay";
+                provider?: "click" | "payme" | "uzum" | "alifpay" | "uzum_nasiya";
                 /**
                  * @description * `requested` - requested
                  *     * `submitting` - submitting
@@ -34557,6 +34649,96 @@ export interface operations {
             };
         };
     };
+    customer_uzum_nasiya_eligibility: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id": string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform": "android" | "ios" | "web";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UzumNasiyaEligibility"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
     customer_me_wishlist_list: {
         parameters: {
             query?: {
@@ -35161,6 +35343,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerCart"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_orders_uzum_nasiya_tariffs: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description App version, required with `ios`/`android` (below the platform's minimum → 426 `app_update_required`); optional for `web`, where no minimum applies. */
+                "X-GD-App-Version"?: string;
+                /** @description Firebase installation id of this app install (an identifier, not a secret). */
+                "X-GD-Device-Id": string;
+                /** @description Device platform (`OrderChannel` literals); `web` = the website's server-side BFF. */
+                "X-GD-Platform": "android" | "ios" | "web";
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UzumNasiyaTariffs"];
                 };
             };
             400: {

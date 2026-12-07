@@ -33,8 +33,17 @@ const KNOWN_PROVIDERS: Record<PaymentProvider, true> = {
   payme: true,
   uzum: true,
   alifpay: true,
+  uzum_nasiya: true,
 };
 export const PAYMENT_PROVIDERS = Object.keys(KNOWN_PROVIDERS) as ReadonlyArray<PaymentProvider>;
+
+/**
+ * What checkout offers when the public settings could not be read: the card providers only.
+ * Uzum Nasiya (installments) is never a default; it appears only when the backend lists it.
+ */
+export const FALLBACK_CHECKOUT_PROVIDERS: ReadonlyArray<PaymentProvider> = PAYMENT_PROVIDERS.filter(
+  (provider) => provider !== "uzum_nasiya",
+);
 
 /** Brand names: the same in every language. */
 export const PAYMENT_PROVIDER_NAME: Record<PaymentProvider, string> = {
@@ -42,6 +51,7 @@ export const PAYMENT_PROVIDER_NAME: Record<PaymentProvider, string> = {
   payme: "Payme",
   uzum: "Uzum",
   alifpay: "Alifpay",
+  uzum_nasiya: "Uzum Nasiya",
 };
 
 /** Whether an API value is a provider this build knows (unknown future values are dropped). */
@@ -246,6 +256,8 @@ const KNOWN_MANUAL_REASONS: Record<ManualRefundReason, true> = {
   fake_mode: true,
   uzum_fake: true,
   alifpay_fake: true,
+  uzum_nasiya_fake: true,
+  uzum_nasiya_cancel_refused: true,
 };
 export const MANUAL_REFUND_REASONS = Object.keys(
   KNOWN_MANUAL_REASONS,
@@ -258,6 +270,8 @@ const MANUAL_REASON_PROVIDER: Record<ManualRefundReason, PaymentProvider> = {
   fake_mode: "click",
   uzum_fake: "uzum",
   alifpay_fake: "alifpay",
+  uzum_nasiya_fake: "uzum_nasiya",
+  uzum_nasiya_cancel_refused: "uzum_nasiya",
 };
 
 /** A refund of the order's payment (contract §2.2 `Refund`). */

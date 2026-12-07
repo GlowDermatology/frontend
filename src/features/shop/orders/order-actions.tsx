@@ -21,12 +21,15 @@ import { ordersCopy } from "../copy/orders";
 import { paymentFailureText, providerLimitReason } from "./provider-limits";
 import { shopPath } from "../routing/routes";
 import { cartBadgeQuantity } from "../cart/recovery";
+import { NasiyaPlans } from "./nasiya-plans";
 
 /**
  * The order page's commands (`actions` of `OrderDetail`, contract §2.8):
  * pay (the provider page; the other provider while none is in flight),
  * cancel an unpaid order (confirmation), order again (the lines go back to
- * the cart). Payment runs through the phone gate like checkout.
+ * the cart). Payment runs through the phone gate like checkout. Uzum Nasiya
+ * does not go straight to its page: "pay" opens the plan picker first
+ * (`startWithPlans`: checkout just placed the order with it).
  */
 export function OrderActions({
   locale,
@@ -36,6 +39,8 @@ export function OrderActions({
   providers,
   total,
   paymentLimits,
+  startWithPlans = false,
+  payBy = null,
 }: {
   locale: Locale;
   orderId: number;
@@ -45,6 +50,9 @@ export function OrderActions({
   /** The order total (so‘m): a provider whose range excludes it is disabled with its reason. */
   total: number;
   paymentLimits: PaymentLimits;
+  /** Open the Uzum Nasiya plan picker at once (`?plan=1`, set by checkout). */
+  startWithPlans?: boolean;
+  payBy?: string | null;
 }) {
   const copy = ordersCopy[locale].order;
   const router = useRouter();
@@ -56,9 +64,19 @@ export function OrderActions({
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [gate, setGate] = useState<PaymentProvider | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [planning, setPlanning] = useState(startWithPlans && actions.pay);
+  /** Remounts the plan picker to ask for the plans again (after the phone number was added). */
+  const [planRound, setPlanRound] = useState(0);
+  /** The provider of the last payment attempt: its failures are worded for it. */
+  const [attempted, setAttempted] = useState<PaymentProvider | null>(null);
   const self = shopPath(locale, { kind: "order", slug: String(orderId) });
 
   const pay = async (chosen: PaymentProvider) => {
+    if (chosen === "uzum_nasiya") {
+      setPlanning(true);
+      return;
+    }
+    setAttempted(chosen);
     const result = payKey.settle(
       await run((csrf) =>
         startPayment({ locale, orderId, provider: chosen, idempotencyKey: payKey.key, csrf }),
@@ -92,7 +110,8 @@ export function OrderActions({
 
   if (!actions.pay && !actions.cancel && !actions.reorder && !notice) return null;
   const others = providers.filter((value) => value !== provider);
-  const message = error && error.code !== "phone_required" ? paymentFailureText(error, locale) : "";
+  const message =
+    error && error.code !== "phone_required" ? paymentFailureText(error, locale, attempted) : "";
   const limitOf = (value: PaymentProvider) => limitViolation(paymentLimits, value, total);
   const reasons = [provider, ...others].flatMap((value) => {
     const limit = limitOf(value);
@@ -101,7 +120,17 @@ export function OrderActions({
 
   return (
     <div className="flex flex-col gap-3">
-      {actions.pay ? (
+      {actions.pay && planning ? (
+        <NasiyaPlans
+          key={planRound}
+          locale={locale}
+          orderId={orderId}
+          payBy={payBy}
+          onBack={() => setPlanning(false)}
+          onPhoneRequired={() => setGate("uzum_nasiya")}
+        />
+      ) : null}
+      {actions.pay && !planning ? (
         <>
           <Button
             size="xl"
@@ -183,7 +212,12 @@ export function OrderActions({
         onAttached={() => {
           const chosen = gate ?? provider;
           setGate(null);
-          void pay(chosen);
+          if (chosen === "uzum_nasiya") {
+            setPlanRound((value) => value + 1);
+            setPlanning(true);
+          } else {
+            void pay(chosen);
+          }
         }}
       />
     </div>

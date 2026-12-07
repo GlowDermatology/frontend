@@ -656,6 +656,7 @@ const TXN_PREFIX: Record<PaymentProvider, string> = {
   payme: "PME",
   uzum: "UZM",
   alifpay: "ALF",
+  uzum_nasiya: "UZN",
 };
 
 /** Provider transaction id of a paid order (№10248 keeps the contract's value). */

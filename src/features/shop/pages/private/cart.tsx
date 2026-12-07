@@ -5,7 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { getAddresses, getCart, getRegions } from "@/data/shop/account";
 import { getSettings } from "@/data/shop/catalog";
 import { privateRead } from "@/data/shop/private";
-import { PAYMENT_PROVIDERS } from "@/domain/order";
+import { FALLBACK_CHECKOUT_PROVIDERS } from "@/domain/order";
 import { offeredFulfilments } from "@/domain/shop-delivery";
 import type { Locale } from "@/lib/i18n/locales";
 
@@ -78,7 +78,7 @@ async function CheckoutBody({ locale }: { locale: Locale }) {
           ? offeredFulfilments(settings.fulfilmentMethods, settings.deliveryProviders)
           : ["pickup"]
       }
-      providers={settings?.paymentProviders ?? PAYMENT_PROVIDERS}
+      providers={settings?.paymentProviders ?? FALLBACK_CHECKOUT_PROVIDERS}
       paymentLimits={settings?.paymentLimits ?? {}}
       pickupAddress={settings?.pickupAddress ?? ""}
       termsVersion={settings?.termsVersion ?? null}

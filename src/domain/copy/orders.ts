@@ -46,6 +46,8 @@ const uz = {
     click: "Mijozga qo‘lda to‘lang, so‘ng «Qaytarildi» deb belgilang",
     uzum: "Mijozga qo‘lda to‘lang, so‘ng «Qaytarildi» deb belgilang",
     alifpay: "Mijozga qo‘lda to‘lang, so‘ng «Qaytarildi» deb belgilang",
+    uzum_nasiya:
+      "Shartnomani Uzum Nasiya kabinetida bekor qiling, so‘ng «Qaytarildi» deb belgilang",
   },
   manualRefundNote: {
     payme: "Payme kabinetida qo‘lda qaytariladi",
@@ -53,6 +55,8 @@ const uz = {
     fake_mode: "Click sinov rejimida · qo‘lda to‘lanadi",
     uzum_fake: "Uzum sinov rejimida · qo‘lda to‘lanadi",
     alifpay_fake: "Alifpay sinov rejimida · qo‘lda to‘lanadi",
+    uzum_nasiya_fake: "Uzum Nasiya sinov rejimida · qo‘lda hal qilinadi",
+    uzum_nasiya_cancel_refused: "Uzum Nasiya shartnomani bekor qilmadi · kabinetda hal qilinadi",
   },
   shipmentStage: {
     awaiting_dispatch: "Kuryer chaqirilishini kutmoqda",
@@ -143,6 +147,8 @@ export const orderLabelsCopy = {
       click: "Выплатите клиенту вручную, затем отметьте возврат как «Возвращено»",
       uzum: "Выплатите клиенту вручную, затем отметьте возврат как «Возвращено»",
       alifpay: "Выплатите клиенту вручную, затем отметьте возврат как «Возвращено»",
+      uzum_nasiya:
+        "Отмените договор в кабинете Uzum Nasiya, затем отметьте возврат как «Возвращено»",
     },
     manualRefundNote: {
       payme: "Возврат вручную в кабинете Payme",
@@ -150,6 +156,8 @@ export const orderLabelsCopy = {
       fake_mode: "Click в тестовом режиме · выплата вручную",
       uzum_fake: "Uzum в тестовом режиме · выплата вручную",
       alifpay_fake: "Alifpay в тестовом режиме · выплата вручную",
+      uzum_nasiya_fake: "Uzum Nasiya в тестовом режиме · решается вручную",
+      uzum_nasiya_cancel_refused: "Uzum Nasiya не отменил договор · решается в кабинете",
     },
     shipmentStage: {
       awaiting_dispatch: "Ожидает вызова курьера",
@@ -231,6 +239,8 @@ export const orderLabelsCopy = {
       click: "Pay the customer by hand, then mark the refund “Refunded”",
       uzum: "Pay the customer by hand, then mark the refund “Refunded”",
       alifpay: "Pay the customer by hand, then mark the refund “Refunded”",
+      uzum_nasiya:
+        "Cancel the contract in the Uzum Nasiya cabinet, then mark the refund “Refunded”",
     },
     manualRefundNote: {
       payme: "Refunded by hand in the Payme cabinet",
@@ -238,6 +248,9 @@ export const orderLabelsCopy = {
       fake_mode: "Click is in test mode · paid out by hand",
       uzum_fake: "Uzum is in test mode · paid out by hand",
       alifpay_fake: "Alifpay is in test mode · paid out by hand",
+      uzum_nasiya_fake: "Uzum Nasiya is in test mode · settled by hand",
+      uzum_nasiya_cancel_refused:
+        "Uzum Nasiya refused to cancel the contract · settle it in its cabinet",
     },
     shipmentStage: {
       awaiting_dispatch: "Waiting for a courier call",

@@ -9,13 +9,14 @@ import { Icon } from "@/components/ui/icon";
 import { ActionMenu } from "@/components/ui/menu";
 import { RENDITION_SHAPES } from "@/domain/crop";
 import { isDefaultImageLabel, type ProductImage, type ProductImageMedia } from "@/domain/product";
-import type { SceneStatus, SceneTemplate } from "@/domain/scene";
+import type { SceneJob, SceneStatus, SceneTemplate } from "@/domain/scene";
 import { imageFileProblem, IMAGE_TYPES, MAX_IMAGES } from "@/data/products.schema";
 import { cn } from "@/lib/cn";
 import { useAdminLocale, useCopy } from "@/lib/i18n/admin-context";
 
 import { productsCopy } from "./copy";
 import { renditionsCopy } from "./renditions/copy";
+import type { PendingRendition } from "./persist-product";
 import { RenditionsDialog } from "./renditions/renditions-dialog";
 import { scenesCopy } from "./scenes/copy";
 import { SceneDialog } from "./scenes/scene-dialog";
@@ -40,15 +41,27 @@ interface ImageManagerProps {
    * sizes, source and screen shapes. A tile without an entry is not saved yet.
    */
   media?: ReadonlyMap<string, ProductImageMedia>;
-  /** A photo the server changed outside the save (its screen shapes): adopt it (`adoptImage`). */
-  onAdopt?: (image: ProductImage) => void;
+  /**
+   * «Qo‘llash» in the renditions dialog: the photo's screen shapes, a local choice the editor keeps
+   * until the product's save writes it. Nothing is requested when it is applied.
+   */
+  onRenditionApply?: (imageId: string, pending: PendingRendition) => void;
+  /** The screen shapes applied but not saved yet, by photo id: the tile says so, the dialog reopens as left. */
+  pendingRenditions?: ReadonlyMap<string, PendingRendition>;
   /**
    * Product scenes (admin contract §2.20): switched on, the saved tiles offer «Sahna yaratish»
    * and the renditions dialog «AI bilan moslash». Off (or absent), only manual cropping.
    */
   scenes?: { status: SceneStatus; templates: ReadonlyArray<SceneTemplate> };
-  /** An accepted scene: a new gallery photo, first with `makeMain` (`adoptNewImage`). */
-  onSceneAccepted?: (image: ProductImage, makeMain: boolean) => void;
+  /**
+   * An accepted scene: the editor adds it to the form as a `scene-<jobId>` tile (first with
+   * `makeMain`); the product's save accepts the job. Nothing is written when it is added.
+   */
+  onSceneAccepted?: (entry: {
+    job: SceneJob;
+    makeMain: boolean;
+    acknowledgeGenerated: boolean;
+  }) => void;
   /**
    * Save the product now (the editor's form submit). Given, unsaved photos get a notice with this
    * button: fitting and scenes need a saved photo.
@@ -92,7 +105,8 @@ export function ImageManager({
   labelledBy,
   productId = null,
   media,
-  onAdopt,
+  onRenditionApply,
+  pendingRenditions,
   scenes,
   onSceneAccepted,
   onSave,
@@ -102,9 +116,18 @@ export function ImageManager({
   const r = useCopy(renditionsCopy);
   const sc = useCopy(scenesCopy);
   const [fit, setFit] = useState<FitTarget | null>(null);
-  // The scene dialog stays mounted per photo (its job outlives a close); `open` toggles.
-  const [sceneTarget, setSceneTarget] = useState<{ id: string; open: boolean } | null>(null);
+  // The scene dialog is mounted afresh per opening (`round`), so it re-reads the remembered job
+  // (one a save accepted is forgotten); `open` toggles for the close animation.
+  const [sceneTarget, setSceneTarget] = useState<{
+    id: string;
+    open: boolean;
+    round: number;
+  } | null>(null);
   const scenesOn = Boolean(scenes?.status.enabled);
+  // Scenes already added to the form (tile id `scene-<jobId>`): the dialog offers each only once.
+  const addedJobIds = new Set(
+    images.filter((image) => image.id.startsWith("scene-")).map((image) => image.id.slice(6)),
+  );
   // Photos the server does not hold yet (no entry in the saved baseline): fitting and scenes wait.
   const unsavedCount = images.filter((image) => !media?.has(image.id)).length;
   const locale = useAdminLocale();
@@ -286,6 +309,13 @@ export function ImageManager({
                   </span>
                 </span>
               )}
+              {pendingRenditions?.has(image.id) && (
+                <span className="absolute top-9 left-2">
+                  <span className={tileBadge} data-badge="renditions-unsaved">
+                    {r.badges.unsaved}
+                  </span>
+                </span>
+              )}
               {info && (info.source !== "upload" || shapes.length > 0) && (
                 <span className="absolute bottom-1.5 left-1.5 flex flex-wrap gap-1">
                   {info.source !== "upload" && (
@@ -352,7 +382,12 @@ export function ImageManager({
                             key: "scene",
                             label: sc.menuItem,
                             disabledReason: productId && info ? null : sc.saveFirst,
-                            onSelect: () => setSceneTarget({ id: image.id, open: true }),
+                            onSelect: () =>
+                              setSceneTarget((current) => ({
+                                id: image.id,
+                                open: true,
+                                round: (current?.round ?? 0) + 1,
+                              })),
                           },
                         ]
                       : []),
@@ -440,13 +475,14 @@ export function ImageManager({
           media={fitMedia}
           label={labelOf(fitImage, fitIndex)}
           placeholder={artOf(fitImage)}
-          onSaved={(saved) => onAdopt?.(saved)}
+          pending={pendingRenditions?.get(fit.id)}
+          onApply={(pending) => onRenditionApply?.(fit.id, pending)}
           fitEnabled={scenesOn}
         />
       )}
       {sceneTarget && productId && sceneImage && scenes && (
         <SceneDialog
-          key={sceneTarget.id}
+          key={`${sceneTarget.id}-${sceneTarget.round}`}
           open={sceneTarget.open}
           onOpenChange={(open) =>
             setSceneTarget((current) => (current ? { ...current, open } : null))
@@ -459,7 +495,8 @@ export function ImageManager({
           templates={scenes.templates}
           imageCount={images.length}
           placeholder={artOf(sceneImage)}
-          onAccepted={(accepted, makeMain) => onSceneAccepted?.(accepted, makeMain)}
+          addedJobIds={addedJobIds}
+          onAccepted={(entry) => onSceneAccepted?.(entry)}
         />
       )}
     </div>

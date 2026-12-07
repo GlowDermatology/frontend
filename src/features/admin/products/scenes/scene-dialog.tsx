@@ -22,6 +22,7 @@ import {
   requestOfJob,
   sceneFailureHint,
   TEMPLATE_NAME_MAX,
+  type SceneJob,
   type SceneRequest,
   type SceneStatus,
   type SceneTemplate,
@@ -33,6 +34,7 @@ import { useCopy } from "@/lib/i18n/admin-context";
 import { NewTemplateCard, TemplateCard } from "../../scene-templates/template-card";
 import { TemplateEditor } from "../../scene-templates/template-editor";
 import { scenesCopy } from "./copy";
+import { shouldDiscardOnClose } from "./scene-entry";
 import { useSceneJob } from "./use-scene-job";
 
 interface SceneDialogProps {
@@ -47,8 +49,13 @@ interface SceneDialogProps {
   /** Photos in the form now (pending uploads included): at `MAX_IMAGES` nothing can be added. */
   imageCount: number;
   placeholder?: ReactNode;
-  /** The accepted scene (a new gallery photo): the editor adds it (`adoptNewImage`). */
-  onAccepted: (image: ProductImage, makeMain: boolean) => void;
+  /** Scene jobs already added to the form (tile `scene-<jobId>`): each can be added only once. */
+  addedJobIds: ReadonlySet<string>;
+  /**
+   * «Galereyaga qo‘shish»: the editor adds the scene to the form's gallery; nothing is written
+   * until the product is saved (the save accepts the job).
+   */
+  onAccepted: (entry: { job: SceneJob; makeMain: boolean; acknowledgeGenerated: boolean }) => void;
 }
 
 /** The part of a 4:5 picture a crop keeps, drawn by CSS (the frame has the crop's shape). */
@@ -78,10 +85,12 @@ function CroppedPicture({ src, crop, ratio }: { src: string; crop: Crop; ratio: 
  * «Sahna yaratish»: pick a studio or AI template, generate (a background job, 5–60 s; the dialog
  * can be closed and the job is resumed from sessionStorage), review the candidate in 4:5 and as
  * its square crop (before / after), confirm the parts the AI drew (pink overlay) when there are
- * any, then add it to the gallery (optionally as the main photo), ask for another version or
- * cancel. Failed and expired jobs offer a retry; the server's failure message is shown as is, with
- * a hint for the codes that need a new photo or an AI template. Stays mounted per photo, so the
- * job outlives a close.
+ * any, then add it to the form's gallery (optionally as the main photo; the product's save
+ * accepts the job), ask for another version or cancel. Failed and expired jobs offer a retry;
+ * the server's failure message is shown as is, with a hint for the codes that need a new photo
+ * or an AI template. The editor mounts it afresh per opening; the job outlives a close through
+ * sessionStorage. A job already added to the gallery is kept on cancel (the save needs it) and
+ * cannot be repeated.
  */
 export function SceneDialog({
   open,
@@ -94,6 +103,7 @@ export function SceneDialog({
   templates,
   imageCount,
   placeholder,
+  addedJobIds,
   onAccepted,
 }: SceneDialogProps) {
   const t = useCopy(scenesCopy);
@@ -116,7 +126,6 @@ export function SceneDialog({
   const [compare, setCompare] = useState<"before" | "after">("after");
   const [acknowledged, setAcknowledged] = useState(false);
   const [makeMain, setMakeMain] = useState(false);
-  const [acceptError, setAcceptError] = useState<string | null>(null);
   /** The template editor: a template's id, or `null` for «Yangi shablon»; closed when `null`. */
   const [editing, setEditing] = useState<{ id: string | null } | null>(null);
 
@@ -140,26 +149,26 @@ export function SceneDialog({
   const start = async (next: SceneRequest) => {
     setRequest(next);
     setAcknowledged(false);
-    setAcceptError(null);
     setTemplateName(null);
     setSaveError(null);
     setCompare("after");
     await scene.start(next);
   };
 
-  const accept = async () => {
-    if (!job) return;
-    setAcceptError(null);
-    const result = await scene.accept({ makeMain, acknowledgeGenerated: acknowledged });
-    if (!result.ok) {
-      setAcceptError(result.fieldErrors?.acknowledgeGenerated ?? result.error);
-      return;
-    }
-    onAccepted(result.data.image, makeMain);
+  /**
+   * Adds the candidate to the form's gallery, no request. The job stays remembered (`scene.reset`
+   * is not called), so reopening the photo shows it, with the add button off until the save.
+   */
+  const accept = () => {
+    if (!job?.result?.url) return;
+    // A job without its own source photo id still belongs to the photo this dialog opened for.
+    onAccepted({
+      job: { ...job, sourceImageId: job.sourceImageId ?? image.id },
+      makeMain,
+      acknowledgeGenerated: acknowledged,
+    });
     toast({ tone: "success", title: t.acceptedToast, description: t.acceptedLead });
     onOpenChange(false);
-    scene.reset();
-    setTemplateId(null);
   };
 
   const saveTemplate = async () => {
@@ -185,7 +194,7 @@ export function SceneDialog({
   };
 
   const cancel = async () => {
-    if (view === "review") await scene.discard();
+    if (view === "review" && shouldDiscardOnClose(job, addedJobIds)) await scene.discard();
     onOpenChange(false);
   };
 
@@ -532,20 +541,12 @@ export function SceneDialog({
               />
               {t.makeMain}
             </label>
-            {acceptError && (
-              <p
-                role="alert"
-                className="m-0 rounded-md bg-danger-soft px-3 py-2.5 text-body-sm text-ink"
-              >
-                {acceptError}
-              </p>
-            )}
             <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => void cancel()}
-                disabledReason={scene.busy ? t.accepting : null}
+                disabledReason={scene.busy ? t.busy : null}
               >
                 {t.cancel}
               </Button>
@@ -553,7 +554,9 @@ export function SceneDialog({
                 type="button"
                 variant="outline"
                 onClick={() => void again()}
-                disabledReason={scene.busy ? t.accepting : null}
+                disabledReason={
+                  job && addedJobIds.has(job.id) ? t.alreadyAdded : scene.busy ? t.busy : null
+                }
               >
                 <Icon name="refresh" size={16} />
                 {t.again}
@@ -562,12 +565,18 @@ export function SceneDialog({
                 type="button"
                 busy={scene.busy}
                 disabledReason={
-                  full ? t.full(MAX_IMAGES) : ack && !acknowledged ? t.acknowledgeFirst : null
+                  job && addedJobIds.has(job.id)
+                    ? t.alreadyAdded
+                    : full
+                      ? t.full(MAX_IMAGES)
+                      : ack && !acknowledged
+                        ? t.acknowledgeFirst
+                        : null
                 }
-                onClick={() => void accept()}
+                onClick={accept}
               >
                 <Icon name="plus" size={18} />
-                {scene.busy ? t.accepting : t.accept}
+                {t.accept}
               </Button>
             </div>
           </>

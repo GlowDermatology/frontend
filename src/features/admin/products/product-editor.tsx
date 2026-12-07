@@ -33,17 +33,18 @@ import {
   reorderProductImages,
   saveProduct,
   updateProductImageAlt,
+  updateProductImageRenditions,
   uploadProductImage,
 } from "@/data/products.actions";
+import { acceptSceneJob } from "@/data/scenes.actions";
 import { productFormSchemas, type ProductFormValues } from "@/data/products.schema";
 import { buildDraft, formPathOf, keyOf, type AssistantStatus } from "@/domain/assistant";
 import { MAX_PRODUCT_ATTRIBUTES, type CatalogAttribute } from "@/domain/attribute";
 import type { Category } from "@/domain/category";
-import type { SceneStatus, SceneTemplate } from "@/domain/scene";
+import type { SceneJob, SceneStatus, SceneTemplate } from "@/domain/scene";
 import {
   CONTENT_LANGUAGES,
   emptyAlt,
-  type ProductImage,
   emptyTexts,
   isTextComplete,
   lastChangeActor,
@@ -51,6 +52,7 @@ import {
   productDisplayName,
   productRecommendedToAsk,
   type ContentLanguage,
+  isDefaultImageLabel,
   type Product,
   type ProductTextField,
 } from "@/domain/product";
@@ -77,17 +79,19 @@ import { assistantCopy } from "./assistant/copy";
 import { markedLanguages } from "./assistant/review";
 import { useProductAssistant } from "./assistant/use-product-assistant";
 import { AttributeMultiSelect, type AttributeMultiSelectTexts } from "./attribute-multi-select";
-import { adoptImage, adoptNewImage, formEntry, formImage, mediaById } from "./adopt-image";
+import { formEntry, formImage, mediaById } from "./adopt-image";
 import { afterDialogsClose, altLanguageToShow, languageToShow } from "./form-reveal";
 import { productsCopy, type ProductsCopy } from "./copy";
 import { ImageManager } from "./image-manager";
+import { forgetSceneJob, sceneStoreKey } from "./scenes/use-scene-job";
+import { sceneEntry } from "./scenes/scene-entry";
 import { LanguageTabs } from "./language-tabs";
 import {
-  addServerImage,
   clearPendingImages,
   createPendingImages,
   persistProduct,
   type PersistActions,
+  type PendingRendition,
 } from "./persist-product";
 
 function toFormValues(product: Product | null): ProductFormValues {
@@ -295,40 +299,37 @@ export function ProductEditor({
   }, [saved, reset]);
 
   /**
-   * A photo the server changed outside the save (the renditions dialog): it joins the baseline
-   * only. The reset guard is moved first, so the effect above does not reset the form: unsaved
-   * texts, alt edits and pending uploads stay, and the form's values (hence `isDirty` and what
-   * `persistProduct` compares) are untouched. See `adopt-image.ts`.
+   * Screen shapes applied in the renditions dialog, by photo id, until the product's save writes
+   * them (`persistProduct`). Applying is local: no request, the baseline is untouched. It clears
+   * after a successful save; after a failed one it stays (`pending.renditionsDone` keeps what was
+   * already written from being written twice).
    */
-  const adopt = (image: ProductImage) => {
-    if (!saved) return;
-    const next = adoptImage(saved, image);
-    if (next === saved) return;
-    formBaseline.current = next;
-    setSaved(next);
-  };
+  const [renditionEdits, setRenditionEdits] = useState<Map<string, PendingRendition>>(new Map());
   const imageMedia = mediaById(saved?.images);
 
   /**
-   * An accepted scene: a new photo the server already holds (first with `makeMain`). It joins the
-   * baseline; a clean form is rebuilt from it by the ordinary reset, a dirty one keeps its edits
-   * (the reset guard moves) and gets the photo in its list too. See `adopt-image.ts`.
+   * «Galereyaga qo‘shish» in the scene dialog: a local add, no request. The candidate becomes a
+   * `scene-<jobId>` tile in the form (first with `makeMain`) and is remembered in `pending.scenes`;
+   * the product's save accepts the job and the new photo takes the tile's place. The form turns
+   * dirty, so Save and the leave guard react as for any other edit.
    */
-  const acceptScene = (image: ProductImage, makeMain: boolean) => {
-    if (!saved) return;
-    const next = adoptNewImage(saved, image, makeMain);
-    if (next === saved) return;
-    addServerImage(pending, image.id, makeMain);
-    const known = images.fields.some((field) => field.id === image.id);
-    if (!isDirty || known) {
-      if (known) formBaseline.current = next;
-      setSaved(next);
-      return;
-    }
-    formBaseline.current = next;
-    setSaved(next);
-    if (makeMain) images.prepend(formEntry(image));
-    else images.append(formEntry(image));
+  const acceptScene = (entry: {
+    job: SceneJob;
+    makeMain: boolean;
+    acknowledgeGenerated: boolean;
+  }) => {
+    const { job, makeMain, acknowledgeGenerated } = entry;
+    if (!job.result?.url || !job.sourceImageId) return;
+    const tile = sceneEntry(job, "");
+    if (pending.scenes.has(tile.id)) return;
+    pending.scenes.set(tile.id, {
+      jobId: job.id,
+      sourceImageId: job.sourceImageId,
+      acknowledgeGenerated,
+      key: crypto.randomUUID(),
+    });
+    if (makeMain) images.prepend(tile);
+    else images.append(tile);
   };
 
   // The Billz message sits under the header: bring it into view when it appears.
@@ -372,6 +373,20 @@ export function ProductEditor({
       const formData = new FormData();
       formData.set("file", file, file.name);
       return runAction((csrf) => uploadProductImage(id, formData, csrf));
+    },
+    acceptScene: async (jobId, acknowledgeGenerated, key) => {
+      const accepted = await runAction((csrf) =>
+        acceptSceneJob(jobId, { makeMain: false, acknowledgeGenerated }, key, csrf),
+      );
+      return accepted.ok ? { ok: true, data: accepted.data.image } : accepted;
+    },
+    updateRenditions: (id, imageId, changes, key) =>
+      runAction((csrf) => updateProductImageRenditions(id, imageId, changes, key, csrf)),
+    acceptFit: async (jobId, key) => {
+      const accepted = await runAction((csrf) =>
+        acceptSceneJob(jobId, { makeMain: false, acknowledgeGenerated: false }, key, csrf),
+      );
+      return accepted.ok ? { ok: true, data: accepted.data.image } : accepted;
     },
     remove: (id, imageId) => runAction((csrf) => deleteProductImage(id, imageId, csrf)),
     reorder: (id, imageIds) => runAction((csrf) => reorderProductImages(id, imageIds, csrf)),
@@ -441,13 +456,24 @@ export function ProductEditor({
 
   const save = async (values: ProductFormValues): Promise<boolean> => {
     setFormError(null);
-    const { result, createdId } = await persistProduct({
+    const { result, createdId, acceptedScenes } = await persistProduct({
       saved,
       targetId,
       values,
       pending,
+      renditions: renditionEdits,
+      imageLabel: (image, index) =>
+        image.label && !isDefaultImageLabel(image.label)
+          ? image.label
+          : copy.imageManager.alt(index + 1),
       actions,
     });
+    // Scenes the save accepted (also before a later step failed) are done: the dialog must not
+    // offer their jobs again.
+    // (The dialog's key is the saved product's id: scenes need a saved photo.)
+    for (const entry of acceptedScenes) {
+      if (saved) forgetSceneJob(sceneStoreKey(saved.id, entry.sourceImageId, "scene"));
+    }
     if (createdId) setTargetId(createdId);
     if (!result.ok) {
       const entries = Object.entries(result.fieldErrors ?? {});
@@ -469,6 +495,11 @@ export function ProductEditor({
       }
       return false;
     }
+    // An accepted fit job is done: the dialog must not find it again.
+    for (const [imageId, edit] of renditionEdits) {
+      if (edit.kind === "fit" && saved) forgetSceneJob(sceneStoreKey(saved.id, imageId, "fit"));
+    }
+    setRenditionEdits(new Map());
     clearPendingImages(pending);
     errorsUi.clear();
     ai.clear();
@@ -500,7 +531,9 @@ export function ProductEditor({
         },
       )().catch(() => resolve(false));
     });
-  useUnsavedGuard(isDirty && !saving, { onSave: saveAndLeave });
+  // Unsaved: form edits, or screen shapes applied and waiting for this save.
+  const unsaved = isDirty || renditionEdits.size > 0;
+  useUnsavedGuard(unsaved && !saving, { onSave: saveAndLeave });
 
   const complete = Object.fromEntries(
     CONTENT_LANGUAGES.map((l) => [l, isTextComplete(texts[l])]),
@@ -783,6 +816,13 @@ export function ProductEditor({
                   if (id) {
                     pending.files.delete(id);
                     pending.uploaded.delete(id);
+                    pending.scenes.delete(id);
+                    setRenditionEdits((current) => {
+                      if (!current.has(id)) return current;
+                      const next = new Map(current);
+                      next.delete(id);
+                      return next;
+                    });
                   }
                   images.remove(index);
                 }}
@@ -795,7 +835,12 @@ export function ProductEditor({
                 error={imagesError}
                 productId={saved?.id ?? null}
                 media={imageMedia}
-                onAdopt={adopt}
+                onRenditionApply={(imageId, edit) => {
+                  // New shapes for a photo an earlier, failed save already wrote: write these too.
+                  pending.renditionsDone.delete(imageId);
+                  setRenditionEdits((current) => new Map(current).set(imageId, edit));
+                }}
+                pendingRenditions={renditionEdits}
                 scenes={scenes}
                 onSceneAccepted={acceptScene}
                 onSave={() => formRef.current?.requestSubmit()}

@@ -3,14 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  acceptSceneJob,
   saveSceneTemplate,
   discardSceneJob,
   pollSceneJob,
   startSceneJob,
 } from "@/data/scenes.actions";
 import type { ActionResult } from "@/data/types";
-import type { ProductImage } from "@/domain/product";
 import type { SceneTemplate } from "@/domain/scene";
 import {
   isSceneJobActive,
@@ -32,8 +30,9 @@ import { scenesCopy } from "./copy";
 /**
  * One photo's scene job (admin contract §2.20) for a dialog: start, poll (the shared job poller,
  * paused while the route is hidden), resume after a reload by the job id kept in sessionStorage
- * per product and photo, accept and discard. A job ends being remembered when it is accepted,
- * discarded, failed or expired. Several hooks may exist for one photo (the scene dialog, the
+ * per product and photo, and discard. The hook never accepts: the product save accepts a job the
+ * admin added to the gallery (`persistProduct`), after which the editor forgets it. A job also
+ * ends being remembered when it is discarded, failed or expired. Several hooks may exist for one photo (the scene dialog, the
  * renditions dialog's «AI bilan moslash»): each remembers its own `slot`.
  */
 
@@ -96,10 +95,6 @@ export interface SceneJobHook {
   error: { message: string; code?: string; fieldErrors?: Record<string, string> } | null;
   busy: boolean;
   start: (request: SceneRequest) => Promise<SceneJob | null>;
-  accept: (options: {
-    makeMain: boolean;
-    acknowledgeGenerated: boolean;
-  }) => Promise<ActionResult<{ job: SceneJob; image: ProductImage }>>;
   /** Discards a reviewable candidate (nothing to do otherwise) and forgets the job. */
   discard: () => Promise<void>;
   /** A finished typed scene → an AI template for everyone. */
@@ -119,7 +114,6 @@ interface Options {
 export function useSceneJob({ productId, imageId, slot, enabled }: Options): SceneJobHook {
   const t = useCopy(scenesCopy);
   const startKey = useIdempotencyKey();
-  const acceptKey = useIdempotencyKey();
   const discardKey = useIdempotencyKey();
   const saveKey = useIdempotencyKey();
   const [job, setJob] = useState<SceneJob | null>(null);
@@ -187,30 +181,6 @@ export function useSceneJob({ productId, imageId, slot, enabled }: Options): Sce
     return result.data;
   }
 
-  async function accept(options: { makeMain: boolean; acknowledgeGenerated: boolean }) {
-    if (!job) return { ok: false as const, error: "" };
-    setBusy(true);
-    try {
-      const result = acceptKey.settle(
-        await runAction((csrf) => acceptSceneJob(job.id, options, acceptKey.key, csrf)),
-      );
-      if (result.ok) {
-        forgetSceneJob(storeKey);
-        setJob(result.data.job);
-      } else if (result.code === "scene_job_not_ready") {
-        // Expired or reviewed elsewhere meanwhile: show the job as it is now.
-        const fresh = await runAction((csrf) => pollSceneJob(job.id, csrf));
-        if (fresh.ok) {
-          setJob(fresh.data);
-          if (!keepsSceneJob(fresh.data)) forgetSceneJob(storeKey);
-        }
-      }
-      return result;
-    } finally {
-      setBusy(false);
-    }
-  }
-
   /** «Shablon sifatida saqlash» for a finished typed scene; the job then shows it as saved. */
   async function saveTemplate(name: string) {
     const current = job;
@@ -249,7 +219,6 @@ export function useSceneJob({ productId, imageId, slot, enabled }: Options): Sce
     error,
     busy: busy || starting,
     start,
-    accept,
     discard,
     saveTemplate,
     reset: () => {

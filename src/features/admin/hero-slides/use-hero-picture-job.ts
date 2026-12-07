@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { applyHeroPicture, startHeroPicture } from "@/data/hero-slides.actions";
+import { startHeroPicture } from "@/data/hero-slides.actions";
 import { discardSceneJob, pollSceneJob } from "@/data/scenes.actions";
-import type { AdminHeroSlide, HeroImageShape } from "@/domain/hero-admin";
+import type { HeroImageShape } from "@/domain/hero-admin";
 import type { HeroPictureRequest } from "@/domain/hero-ai";
 import { sceneView, type SceneJob, type SceneView } from "@/domain/scene";
 
@@ -22,7 +22,8 @@ import { useIdempotencyKey } from "../shared/idempotency";
 /**
  * One picture's AI job of a slide (admin contract §2.22 «AI pictures»): start, poll (the shared job
  * poller, paused while the route is hidden), resume when the editor opens again by the job id kept
- * in sessionStorage per slide and shape, use the finished picture as the draft's, or discard it.
+ * in sessionStorage per slide and shape, or discard it. Using the finished picture is not done
+ * here: the editor applies the job (`applyHeroPicture`) with «Saqlash», then `reset`s it.
  */
 
 export function heroPictureStoreKey(slideId: string, shape: HeroImageShape): string {
@@ -33,11 +34,9 @@ export interface HeroPictureJobHook {
   job: SceneJob | null;
   view: SceneView;
   error: { message: string; code?: string; fieldErrors?: Record<string, string> } | null;
-  /** Using or discarding the picture. */
-  busy: "apply" | "discard" | null;
+  /** Discarding the picture. */
+  busy: "discard" | null;
   start: (request: Omit<HeroPictureRequest, "slideId" | "shape">) => Promise<SceneJob | null>;
-  /** «Shu rasmni ishlatish»: the slide with its new draft picture, or `null` when refused. */
-  apply: () => Promise<AdminHeroSlide | null>;
   /** Discards a finished picture (nothing to do otherwise) and forgets the job. */
   discard: () => Promise<void>;
   reset: () => void;
@@ -49,7 +48,6 @@ export function useHeroPictureJob(
   enabled: boolean,
 ): HeroPictureJobHook {
   const startKey = useIdempotencyKey();
-  const applyKey = useIdempotencyKey();
   const discardKey = useIdempotencyKey();
   const [job, setJob] = useState<SceneJob | null>(null);
   const [starting, setStarting] = useState(false);
@@ -123,27 +121,6 @@ export function useHeroPictureJob(
     return result.data;
   }
 
-  async function apply(): Promise<AdminHeroSlide | null> {
-    const current = job;
-    if (!current || busy) return null;
-    setBusy("apply");
-    setError(null);
-    try {
-      const result = applyKey.settle(
-        await runAction((csrf) => applyHeroPicture(current.id, slideId, applyKey.key, csrf)),
-      );
-      if (!result.ok) {
-        setError({ message: result.error, code: result.code });
-        return null;
-      }
-      forgetSceneJob(storeKey);
-      setJob(null);
-      return result.data;
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function discard(): Promise<void> {
     const current = job;
     forgetSceneJob(storeKey);
@@ -169,5 +146,5 @@ export function useHeroPictureJob(
     setError(null);
   }
 
-  return { job, view: sceneView(job, starting), error, busy, start, apply, discard, reset };
+  return { job, view: sceneView(job, starting), error, busy, start, discard, reset };
 }

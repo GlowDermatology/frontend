@@ -17,6 +17,7 @@ import {
   initialShapes,
   moved,
   renditionChanges,
+  shapesWithChanges,
 } from "./model";
 
 vi.mock("@/data/products.actions", () => ({ updateProductImageRenditions: vi.fn() }));
@@ -131,5 +132,28 @@ describe("CropFrame and the tiles", () => {
     expect(html).toContain("4:5 · 1:1");
     expect(html).toContain('aria-label="Ekran kesimlari: 4:5, 1:1"');
     expect(html).toContain("AI sahna");
+  });
+});
+
+describe("shapesWithChanges", () => {
+  it("round-trips through renditionChanges", () => {
+    const m = media({
+      renditions: { portrait: { ...SQUARE, crop: [0, 0, 0.8, 1] }, square: SQUARE },
+    });
+    const cases = [
+      { portrait: [0.1, 0.1, 0.5, 0.625] as const },
+      { square: "auto" as const },
+      { portrait: null },
+    ];
+    for (const changes of cases) {
+      expect(renditionChanges(shapesWithChanges(m, changes), m)).toEqual(changes);
+    }
+  });
+
+  it("leaves unnamed shapes as initialShapes has them", () => {
+    const m = media({ renditions: { portrait: null, square: SQUARE } });
+    const shapes = shapesWithChanges(m, { portrait: [0.1, 0.1, 0.5, 0.625] });
+    expect(shapes.square).toEqual(initialShapes(m).square);
+    expect(shapes.portrait.touched).toBe(true);
   });
 });

@@ -3,12 +3,12 @@
 import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CropFrame } from "@/components/ui/crop-frame";
 import { Dialog, DialogClose } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
-import { removeHeroSlidePicture, setHeroSlidePicture } from "@/data/hero-slides.actions";
 import { IMAGE_TYPES, imageFileProblem } from "@/data/products.schema";
 import { autoCrop, type Crop, type ImageSize } from "@/domain/crop";
 import type { SceneTemplate } from "@/domain/scene";
@@ -17,17 +17,15 @@ import {
   HERO_SHAPE_RATIO,
   heroCrop,
   heroPhotoFits,
-  type AdminHeroSlide,
   type HeroImageShape,
 } from "@/domain/hero-admin";
 import { cn } from "@/lib/cn";
 import { useAdminLocale, useCopy } from "@/lib/i18n/admin-context";
 
 import { bannersCopy } from "../banners/copy";
-import { runAction } from "../shared/action-client";
-import { useIdempotencyKey } from "../shared/idempotency";
 import { AiPictureDialog } from "./ai-picture-dialog";
 import { heroSlidesCopy } from "./copy";
+import type { PendingPicture } from "./persist-pictures";
 import { useHeroPictureJob } from "./use-hero-picture-job";
 
 interface Picked {
@@ -74,30 +72,39 @@ const FRAME: Record<HeroImageShape, string> = {
 /**
  * One picture of a slide's draft (5:4 or 4:5): the stored picture, «choose / replace» and «remove».
  * A picked photo (any JPEG, PNG or WebP up to 5 MB) opens the cropper at the picture's fixed shape;
- * «Yuklash» sends the photo with the crop, and the server stores the cut picture at once (pictures
- * are not part of «Saqlash»). `error` is a refusal that belongs here (publishing without the 5:4
- * picture); the cropper shows its own.
+ * «Yuklash» does not send anything: it hands the photo and its crop to the editor as a pending
+ * picture (`onPending`), which the editor sends with «Saqlash». A pending picture (or a pending
+ * removal) is shown here with an «Saqlanmagan» badge and can be taken back. The checks that need the
+ * photo itself (type, size, readable) stay here, at pick time. `error` is a refusal that belongs
+ * here (publishing without the 5:4 picture, a refused upload); the cropper shows its own.
  */
 export function PictureField({
   slideId,
   shape,
   image,
+  pending,
+  onPending,
   error,
   disabled = false,
-  onSlide,
   onErrorClear,
   ai,
+  spentJobId = null,
 }: {
+  /** The slide the AI job belongs to (it is remembered per slide and shape). */
   slideId: string;
   shape: HeroImageShape;
   image: HeroImage | null;
+  /** What «Saqlash» will do with this picture; absent: nothing. */
+  pending?: PendingPicture;
+  /** A picture chosen, removed or made by AI (waits for «Saqlash»), or `null` to take it back. */
+  onPending: (next: PendingPicture | null) => void;
   error?: string | null;
   disabled?: boolean;
-  /** The slide as the server has it after an upload or a removal. */
-  onSlide: (slide: AdminHeroSlide) => void;
   onErrorClear?: () => void;
   /** Absent: no AI button. */
   ai?: PictureAi;
+  /** An AI job the editor has just saved: its finished picture is not offered again. */
+  spentJobId?: string | null;
 }) {
   const copy = useCopy(heroSlidesCopy);
   const t = copy.picture;
@@ -105,19 +112,24 @@ export function PictureField({
   const toast = useToast();
   const idBase = useId();
   const input = useRef<HTMLInputElement>(null);
-  const uploadKey = useIdempotencyKey();
-  const removeKey = useIdempotencyKey();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [cropError, setCropError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [removing, setRemoving] = useState(false);
   const aiOff = useCopy(bannersCopy).generator;
   // Mounted with the field (not the dialog): a job left running resumes when the editor opens.
   const generator = useHeroPictureJob(slideId, shape, Boolean(ai?.available));
   const [generating, setGenerating] = useState(false);
+  // The editor saved this job's picture: the finished job is spent, so the field starts afresh.
+  const resetJob = generator.reset;
+  const jobId = generator.job?.id ?? null;
+  useEffect(() => {
+    if (spentJobId && spentJobId === jobId) resetJob();
+  }, [spentJobId, jobId, resetJob]);
   const ratio = HERO_SHAPE_RATIO[shape];
   const shown = problem ?? error ?? null;
+  // What the frame shows: the pending picture, nothing for a pending removal, else the stored one.
+  const shownImage =
+    pending?.kind === "remove" ? null : pending ? pending.previewUrl : (image?.src ?? null);
+  const hasPicture = pending ? pending.kind !== "remove" : Boolean(image);
   const errorId = shown ? `${idBase}-error` : undefined;
 
   const drop = () =>
@@ -143,49 +155,28 @@ export function PictureField({
       return;
     }
     setProblem(null);
-    setCropError(null);
-    uploadKey.renew();
     setPicked({ file, url, size, crop: heroCrop(shape, autoCrop(ratio, size), size) });
   };
 
-  const upload = async () => {
-    if (!picked || uploading) return;
-    setUploading(true);
-    setCropError(null);
-    const form = new FormData();
-    form.set("image", picked.file, picked.file.name);
-    form.set("shape", shape);
-    form.set("crop", JSON.stringify(picked.crop));
-    // Read by the demo source only (it keeps no bytes, so it cannot measure the photo).
-    form.set("width", String(picked.size.width));
-    form.set("height", String(picked.size.height));
-    const result = uploadKey.settle(
-      await runAction((csrf) => setHeroSlidePicture(slideId, form, uploadKey.key, csrf)),
-    );
-    setUploading(false);
-    if (!result.ok) {
-      setCropError(result.fieldErrors?.crop ?? result.fieldErrors?.image ?? result.error);
-      return;
-    }
-    drop();
-    onSlide(result.data);
-    toast({ tone: "success", title: copy.toast.pictureSaved, description: t.names[shape] });
+  const upload = () => {
+    if (!picked) return;
+    // The editor owns `previewUrl` from here: it revokes it once the picture is saved or dropped.
+    onPending({
+      kind: "upload",
+      file: picked.file,
+      crop: picked.crop,
+      size: picked.size,
+      previewUrl: picked.url,
+      key: crypto.randomUUID(),
+    });
+    setPicked(null);
+    setProblem(null);
+    toast({ tone: "success", title: copy.toast.pictureReady, description: t.names[shape] });
   };
 
-  const remove = async () => {
-    if (removing) return;
-    setRemoving(true);
+  const remove = () => {
     setProblem(null);
-    const result = removeKey.settle(
-      await runAction((csrf) => removeHeroSlidePicture(slideId, shape, removeKey.key, csrf)),
-    );
-    setRemoving(false);
-    if (!result.ok) {
-      setProblem(result.error);
-      toast({ tone: "danger", title: copy.toast.failed, description: result.error });
-      return;
-    }
-    onSlide(result.data);
+    onPending({ kind: "remove", key: crypto.randomUUID() });
     toast({ tone: "success", title: copy.toast.pictureRemoved, description: t.names[shape] });
   };
 
@@ -211,14 +202,15 @@ export function PictureField({
             shown && "border-danger",
           )}
         >
-          {image ? (
+          {shownImage ? (
             <Image
-              src={image.src}
+              src={shownImage}
               alt={t.alt[shape]}
               fill
               sizes="150px"
               className="object-cover"
               data-picture-current=""
+              data-picture-pending={pending ? pending.kind : undefined}
             />
           ) : (
             <>
@@ -237,7 +229,7 @@ export function PictureField({
               onClick={() => input.current?.click()}
             >
               <Icon name="upload" size={16} className="text-gold-ink" />
-              {image ? t.replace : t.choose}
+              {hasPicture ? t.replace : t.choose}
             </Button>
             {ai ? (
               <Button
@@ -257,20 +249,35 @@ export function PictureField({
                 {aiOff.open}
               </Button>
             ) : null}
-            {image ? (
+            {image && pending?.kind !== "remove" ? (
+              <Button variant="ghost" size="sm" disabled={disabled} onClick={remove}>
+                <Icon name="trash" size={16} />
+                {t.remove}
+              </Button>
+            ) : null}
+            {pending ? (
               <Button
                 variant="ghost"
                 size="sm"
-                busy={removing}
-                disabled={disabled && !removing}
-                onClick={() => void remove()}
+                disabled={disabled}
+                data-picture-undo={shape}
+                onClick={() => onPending(null)}
               >
-                <Icon name="trash" size={16} />
-                {removing ? t.removing : t.remove}
+                <Icon name="refresh" size={16} />
+                {t.undo}
               </Button>
             ) : null}
           </span>
-          {image ? (
+          {pending ? (
+            <span className="flex flex-wrap items-center gap-2" data-picture-unsaved={shape}>
+              <Badge tone="gold" dot={false}>
+                {t.unsaved}
+              </Badge>
+              {pending.kind === "remove" ? (
+                <span className="text-caption font-normal text-ink-muted">{t.willRemove}</span>
+              ) : null}
+            </span>
+          ) : image ? (
             <span className="text-caption font-normal text-ink-muted tabular-nums">
               {t.size(image.width, image.height)}
             </span>
@@ -330,19 +337,21 @@ export function PictureField({
           layout={ai.layout}
           templates={ai.templates}
           job={generator}
-          onUsed={(slide) => {
+          pickedJobId={pending?.kind === "ai" ? pending.jobId : null}
+          onPicked={({ jobId, previewUrl }) => {
             setProblem(null);
             onErrorClear?.();
-            onSlide(slide);
-            toast({ tone: "success", title: copy.ai.picture.used, description: t.names[shape] });
+            onPending({ kind: "ai", jobId, previewUrl, key: crypto.randomUUID() });
+            toast({ tone: "success", title: copy.toast.pictureReady, description: t.names[shape] });
           }}
+          onUnpick={() => onPending(null)}
         />
       ) : null}
 
       <Dialog
         open={picked !== null}
         onOpenChange={(open) => {
-          if (!open && !uploading) drop();
+          if (!open) drop();
         }}
         title={copy.crop.title[shape]}
         description={copy.crop.lead}
@@ -364,30 +373,15 @@ export function PictureField({
               hint={copy.crop.hint}
               zoomLabel={copy.crop.zoom}
               zoomText={copy.crop.zoomText}
-              disabled={uploading}
-              describedBy={cropError ? `${idBase}-crop-error` : undefined}
-              invalid={Boolean(cropError)}
               className={cn(shape === "mobile" && "mx-auto w-full max-w-[300px]")}
             />
-            {cropError ? (
-              <p
-                id={`${idBase}-crop-error`}
-                role="alert"
-                className="m-0 flex items-start gap-1.5 text-body-sm font-semibold text-ink"
-              >
-                <Icon name="alert-circle" size={16} className="mt-px shrink-0 text-danger" />
-                {cropError}
-              </p>
-            ) : null}
             <div className="flex flex-wrap justify-end gap-2">
               <DialogClose asChild>
-                <Button variant="outline" disabledReason={uploading && copy.crop.cancelBusy}>
-                  {copy.crop.cancel}
-                </Button>
+                <Button variant="outline">{copy.crop.cancel}</Button>
               </DialogClose>
-              <Button busy={uploading} onClick={() => void upload()}>
-                <Icon name="upload" size={18} />
-                {uploading ? copy.crop.uploading : copy.crop.upload}
+              <Button onClick={upload}>
+                <Icon name="check" size={18} />
+                {copy.crop.upload}
               </Button>
             </div>
           </div>
